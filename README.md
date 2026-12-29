@@ -53,3 +53,5 @@ Pour lancer la démo, sans le jeu, avec Node.js : `npm install`, puis `npm run d
 [UEX](https://uexcorp.space), [FleetYards](https://fleetyards.net), le [wiki Star Citizen](https://starcitizen.tools) et l'API de la communauté, pour les données. OpenTrack, pour le suivi de la tête. La liste complète est dans la licence.
 
 Helm est développé avec Claude, l'IA d'Anthropic.
+
+*This is an unofficial Fansite. Star Citizen, its images and its names: © 2012-2026 Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.*
