@@ -32,7 +32,7 @@ function stations(c, L, x, h, touche, t, pris) {
   let haut = 0;
   for (const [i, s] of L.entries()) {
     const X = x + (i - (L.length - 1) / 2) * 24, l = boite(c, s.n, 0, 0, t)[2] / 2 + 10, [p, b] = [[X, h - 29], [X + l, h - 9], [X - l, h - 9], [X, h - 49], [X, h - 69]].map((p) => [p, boite(c, s.n, p[0], p[1], t)]).find(([p, b]) => b[0] > 4 && b[0] + b[2] < LA - 4 && !pris.some((q) => seTouchent(b, q))) || [[X, h - 29], boite(c, s.n, X, h - 29, t)];
-    c.fillStyle = "#04161f"; c.strokeStyle = "#a9e4ff"; c.lineWidth = 2; c.beginPath(); c.rect(X - 6, h - 20, 12, 12); c.fill(); c.stroke(); mot(c, s.n, p[0], p[1], "#e6faff", t); pris.push(b); touche.push([X, h - 14, "lieu", s.n, 24]); haut = Math.max(haut, p[0] === X ? h - p[1] + 13 : 22);
+    c.fillStyle = "#04161f"; c.strokeStyle = "#a9e4ff"; c.lineWidth = 2; c.beginPath(); c.rect(X - 6, h - 20, 12, 12); c.fill(); c.stroke(); mot(c, s.n, p[0], p[1], "#e6faff", t); pris.push(b); touche.push([X, h - 14, "lieu", s.n, 24, Math.sign(p[0] - X)]); haut = Math.max(haut, p[0] === X ? h - p[1] + 13 : 22);
   }
   return haut;
 }

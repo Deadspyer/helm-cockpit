@@ -32,10 +32,10 @@ class DeviceCheck extends EventEmitter {
       this.scWas = sc;
     });
   }
-  // Manettes du profil, version du jeu choisie dans TOUCHES
+  // Manettes du profil, version du jeu choisie dans TOUCHES. null : profil illisible ; liste vide : clavier et souris seulement
   expected() {
     let p;
-    try { p = parse(fs.readFileSync(jeu.profil(this.settings), "utf8")); } catch { return []; }
+    try { p = parse(fs.readFileSync(jeu.profil(this.settings), "utf8")); } catch { return null; }
     return Object.entries(p.ids).filter(([k]) => k.startsWith("js")).map(([k, v]) => ({ js: +k.slice(2), name: p.devices[k] || "", ...v })).sort((a, b) => a.js - b.js);
   }
   // Liste des appareils, ou null si Windows n'a pas répondu jusqu'au bout (erreur, délai)
@@ -54,19 +54,19 @@ class DeviceCheck extends EventEmitter {
       this.emit("result", this.last);
       return this.last;
     }
-    const exp = this.expected();
+    const lu = this.expected(), exp = lu || [];
     const con = await this.connected();
     // Pas de réponse n'est pas « toutes absentes » : le dernier résultat reste, et rien n'est annoncé sans demande
     if (!con) {
       console.warn("[manettes] Windows n'a pas donné la liste des appareils USB");
-      if (!seul) this.emit("result", this.last || { at: Date.now(), atLaunch, profile: exp.length > 0, items: [] });
+      if (!seul) this.emit("result", this.last || { at: Date.now(), atLaunch, profile: !!lu, items: [] });
       return this.last;
     }
     const items = exp.map((e) => {
       const c = con.find((x) => x.vendor === e.vendor && x.product === e.product);
       return { js: e.js, name: (c && c.name) || e.name, ok: !!c };
     });
-    this.last = { at: Date.now(), atLaunch, profile: exp.length > 0, items };
+    this.last = { at: Date.now(), atLaunch, profile: !!lu, items };
     this.emit("result", this.last);
     return this.last;
   }

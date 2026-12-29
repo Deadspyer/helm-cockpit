@@ -35,8 +35,9 @@ body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 .alerte .signe { color: inherit; } .alerte .signe .ico { width: 2.1rem; height: 2.1rem; }
 .alerte .corps { text-shadow: none; } .alerte b { font-size: 1.65rem; line-height: 1.1; letter-spacing: 0.04em; }
 .alerte.danger { color: #fff; background: rgba(192, 21, 36, var(--fond)); }
+.alerte.ok { color: #04170f; background: rgba(52, 211, 153, var(--fond)); } .alerte.info { color: #04141c; background: rgba(76, 201, 240, var(--fond)); }
 /* Fond presque transparent : du texte noir sur orange pâle ne se lit plus. La couleur passe dans le texte */
-.clair .alerte { background: rgba(9, 14, 21, var(--fond)); color: #ffb938; border-left: 0.3rem solid currentColor; } .clair .alerte.danger { color: #ff7480; }
+.clair .alerte { background: rgba(9, 14, 21, var(--fond)); color: #ffb938; border-left: 0.3rem solid currentColor; } .clair .alerte.danger { color: #ff7480; } .clair .alerte.ok { color: #5ee6b5; background: rgba(9, 14, 21, var(--fond)); } .clair .alerte.info { color: #7ad9f7; background: rgba(9, 14, 21, var(--fond)); }
 .clair .alerte .corps { text-shadow: 0 0.06rem 0.2rem rgba(0, 0, 0, 0.85); }
 
 /* Notifications */

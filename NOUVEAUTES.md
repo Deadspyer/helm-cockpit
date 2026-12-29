@@ -11,6 +11,9 @@ Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 
 - **Mentions légales** : les sites qui partagent leurs données s'ouvrent d'un appui, et un bouton mène au serveur Discord de Helm.
 - Les anciens plans de vaisseaux de maps.adi.sc sont retirés. Les modèles 3D restent.
 - Corrigé : la désinstallation ne laisse plus de petit fichier dans le dossier de Helm.
+- Corrigé : sur la CARTE, le numéro d'une station où tu passes deux fois ne cache plus son nom.
+- Corrigé : le bandeau « CLIP GARDÉ » a un fond, il se lit par-dessus l'écran.
+- Corrigé : un volant avec ses pédales s'appelle « Volant et pédales », plus seulement « Pédales ». Sans manette, l'écran PC le dit, au lieu d'annoncer un profil introuvable.
 
 ## 0.6.26.0 (29/12/2026)
 

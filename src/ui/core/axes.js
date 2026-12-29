@@ -34,7 +34,7 @@ const PAS = 100, LACHE = 15, MESURES = 10; // un relevé tous les 100 ms ; lâch
 let liste = [], charge = false, tenir = null, essai = false;
 const vus = new Set(); // déjà signalés depuis le démarrage de Helm
 
-const appareil = (n) => { const s = String(n || ""); return /^left\b/i.test(s) ? "Manche gauche" : /^right\b/i.test(s) ? "Manche droit" : /mongoos|throttle/i.test(s) ? "Manette des gaz" : /pedal|racing|rudder/i.test(s) ? "Pédales" : s || "Manette"; };
+const appareil = (n) => { const s = String(n || ""); return /^left\b/i.test(s) ? "Manche gauche" : /^right\b/i.test(s) ? "Manche droit" : /mongoos|throttle/i.test(s) ? "Manette des gaz" : /wheel|racing/i.test(s) ? (/pedal/i.test(s) ? "Volant et pédales" : "Volant") : /pedal|rudder/i.test(s) ? "Pédales" : s || "Manette"; };
 function typeDe(nom, axe) {
   if (/pedal|racing|rudder|wheel/i.test(nom)) return axe === "x" ? "volant" : "pedale";
   if (/mongoos|throttle/i.test(nom)) return axe === "x" || axe === "y" ? "mini" : "levier";
@@ -125,7 +125,7 @@ function prevenir(x, valeur, comment) {
   const z = Math.max(2, Math.ceil(valeur * 100 + 1)), role = x.roles[0].toLowerCase().replace(" / ", " "), ou = `${x.appareil}, ${TYPES[x.type]}`;
   vus.add(x.cle);
   journal.add(`${x.roles[0]} (${ou}) : ${pc(valeur)} ${comment}. À régler dans le jeu : « ${ligneJeu(x)} »${x.num ? ` du Joystick ${x.num}` : ""}, ${auJeu(z)}`, "warn", { ico: "gauge" });
-  bus.emit("axe-derive", `Ton ${role} dérive, sur ${x.appareil.toLowerCase().replace(/^manche/, "le manche").replace(/^manette/, "la manette").replace(/^pédales/, "les pédales")}. Dans le jeu, mets sa zone morte à ${enMots(z)}.`);
+  bus.emit("axe-derive", `Ton ${role} dérive, sur ${x.appareil.toLowerCase().replace(/^manche/, "le manche").replace(/^manette/, "la manette").replace(/^pédales/, "les pédales").replace(/^volant et pédales/, "le volant et les pédales").replace(/^volant/, "le volant")}. Dans le jeu, mets sa zone morte à ${enMots(z)}.`);
 }
 
 function tic() {

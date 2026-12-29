@@ -46,6 +46,7 @@ function mount(el) {
     if (!el) return;
     if (!r) { el.innerHTML = `<p class="dim">Vérification…</p>`; return; }
     if (!r.profile) { el.innerHTML = `<p class="dim">Profil de touches Star Citizen introuvable.</p>`; return; }
+    if (!r.items.length) { el.innerHTML = `<p class="dim">Aucune manette dans ton profil du jeu : clavier et souris.</p>`; return; }
     el.innerHTML = r.items.map((d) => `<div class="pc-dv ${d.ok ? "ok" : "bad"}"><b class="num">js${d.js}</b><span>${esc(d.name)}</span><i>${d.ok ? "OK" : "ABSENT"}</i></div>`).join("");
   };
   devDraw(store.dev);

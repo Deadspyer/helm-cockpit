@@ -77,7 +77,7 @@ const KEY_FR = { "num+": "Num +", "num-": "Num −", "num*": "Num ×", "num/": "
 const keyFr = (k) => k.replace(/\bnum\+$/, "np_add").split("+").map((p) => KEY_FR[p] || (/^(?:np_|num)\d$/.test(p) ? "Num " + p.slice(3) : /^button(\d+)$/.test(p) ? "bouton " + p.slice(6) : p.length <= 3 ? p.toUpperCase() : p)).join(" + ");
 const devOf = (b) => (b.dev.startsWith("kb") ? "kb" : b.dev.startsWith("mo") ? "mo" : "js");
 // Un seul nom par appareil, dans les trois onglets
-const appareil = (dev, devs) => (dev.startsWith("kb") ? "Clavier" : dev.startsWith("mo") ? "Souris" : String((devs || {})[dev] || dev).replace(/^(LEFT|RIGHT) VPC Stick WarBRD$/, (m, s) => (s === "LEFT" ? "Manche G" : "Manche D")).replace(/^VPC MongoosT.*$/, "Manette des gaz").replace(/^R3 Racing Wheel.*$/, "Pédales"));
+const appareil = (dev, devs) => (dev.startsWith("kb") ? "Clavier" : dev.startsWith("mo") ? "Souris" : String((devs || {})[dev] || dev).replace(/^(LEFT|RIGHT) VPC Stick WarBRD$/, (m, s) => (s === "LEFT" ? "Manche G" : "Manche D")).replace(/^VPC MongoosT.*$/, "Manette des gaz").replace(/^R3 Racing Wheel.*$/, "Volant et pédales"));
 function bindFr(b) {
   const name = appareil(b.dev, data && data.devices);
   if (b.cleared) return name + " : retirée";

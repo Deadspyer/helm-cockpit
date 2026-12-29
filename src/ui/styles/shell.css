@@ -437,6 +437,8 @@ body.bandeau-on #notes { top: 7.2rem; }
 #bandeau.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #bandeau.danger { background: #c01524; color: #fff; }
 #bandeau.warn { background: #ffae1f; color: #1c1200; }
+#bandeau.ok { background: #34d399; color: #04170f; } #bandeau.ok .bn-b { background: #06251a; color: #a5f3d3; }
+#bandeau.info { background: #4cc9f0; color: #04141c; } #bandeau.info .bn-b { background: #062430; color: #b8ecfd; }
 #bandeau > .ico { width: 2.7rem; height: 2.7rem; flex: none; }
 #bandeau > div { flex: 1; min-width: 0; }
 #bandeau b { display: block; font-family: var(--f-num); font-size: 2.1rem; line-height: 1.1; letter-spacing: 0.04em; font-weight: 700; }
