@@ -103,6 +103,7 @@ export const ICON_PATHS = {
   app: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/>',
   play: '<path d="M7 4l13 8-13 8z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 9.7h5M3 14.3h5M16 9.7h5M16 14.3h5"/>',
   pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
   prev: '<path d="M6 5v14"/><path d="M19 5l-10 7 10 7z"/>',
   next: '<path d="M18 5v14"/><path d="M5 5l10 7-10 7z"/>',

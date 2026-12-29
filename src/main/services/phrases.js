@@ -40,7 +40,7 @@ function lire(fd, e) { const h = Buffer.alloc(30), x = Buffer.alloc(e.taille); f
 
 class Phrases extends Paquet {
   constructor(userData, { demo = false, settings = null } = {}) {
-    super({ dir: path.join(userData, "phrases"), zip: "Phrases_Iris.zip", version: "version-phrases.json", max: MAX, demo });
+    super({ release: "phrases", dir: path.join(userData, "phrases"), zip: "Phrases_Iris.zip", version: "version-phrases.json", max: MAX, demo });
     this.fichier = path.join(this.dir, "phrases.zip"); this.settings = settings;
     this.lire();
   }

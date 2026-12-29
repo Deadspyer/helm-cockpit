@@ -177,7 +177,7 @@ export function creerRadio(A) {
     const ac = audioCtx(), g = ac.createGain();
     const niv = A.chaud() ? "tendu" : "seul";
     g.gain.value = Math.max(0.0001, volume() * NIVEAU[niv]); g.connect(ac.destination);
-    const ext = A.externe && A.externe(); if (ext) g.connect(ext); // communication externe : tes équipiers l'entendent aussi
+    for (const n of (A.externe && A.externe()) || []) g.connect(n); // communication externe : tes équipiers l'entendent aussi ; et les clips vidéo
     c = { ...p, ac, g, pos: 0, src: null, t0: 0, apres, niv, parole: 0, occupe: false, debut: performance.now() };
     noter(p.e);
     A.panneau(p.e);

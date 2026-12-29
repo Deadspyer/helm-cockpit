@@ -79,6 +79,7 @@ const { SpeechToText, toWav16k } = require("./services/stt");
 const { souffle, recite } = require("./services/souffle");
 const { MaVoix } = require("./services/mavoix");
 const { AppAudio } = require("./services/appaudio");
+const { Clips } = require("./services/clips");
 const { FleetYards } = require("./services/fleetyards");
 const { Hangar, SITES: SITES_HANGAR } = require("./services/hangar");
 const { Equipement } = require("./services/equipement");
@@ -374,6 +375,13 @@ app.whenReady().then(async () => {
     s.on("pcm", (b) => send("ext:pcm", { k, b }));
     s.on("etat", (e) => send("ext:etat", { k, e }));
   }
+  // Clips vidéo, éteints d'origine : la page filme, services/clips.js range. Le son du jeu est pris à part, pour cette page seulement
+  S.clips = new Clips({ settings, temp: app.getPath("temp"), videos: (DEMO && process.env.HELM_CLIPS_VIDEOS) || app.getPath("videos"), demo: DEMO, essai: (DEMO && process.env.HELM_CLIPS_FENETRE) || "" });
+  S.sonJeu = new AppAudio([(DEMO && process.env.HELM_CLIPS_SON) || "StarCitizen"], { rate: 48000, channels: 2 });
+  S.sonJeu.on("pcm", (b) => versPage("clips:jeu", b));
+  S.sonJeu.on("etat", (e) => console.log(`[clips] son du jeu : ${{ marche: "pris", attente: "le jeu n'est pas ouvert", arret: "arrêté" }[e] || e}`));
+  S.clips.on("souci", (k) => versPage("clips:souci", k));
+let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les canaux des clips)
   // La musique arrive-t-elle vraiment ? Une ligne au journal dès le premier son, ou au bout de dix secondes sans rien
   let temoin = 0;
   S.sonMusique.on("etat", (e) => {
@@ -523,19 +531,21 @@ app.whenReady().then(async () => {
   // Suivi de la tête intégré : la page calcule, ce service publie pour le jeu (protocole TrackIR).
   S.ht = new HeadTrack({ settings, demo: DEMO });
   S.ht.on("status", (s) => send("ht:status", s));
-  const applyHeadtrack = async () => {
-    const on = !!settings.get("headtrack.enabled");
-    await S.ht.apply();
-    // Raccourcis globaux Centrer / Suivi
+  // Raccourcis valables aussi en jeu : le suivi de la tête (centrer, suivre) et les clips (garder, filmer). Une seule liste, reposée en entier
+  const raccourcis = () => {
     globalShortcut.unregisterAll();
-    if (!on) return;
-    for (const [k, cmd] of [["headtrack.centerKey", "center"], ["headtrack.toggleKey", "toggle"]]) {
+    const l = [];
+    if (settings.get("headtrack.enabled")) l.push(["headtrack.centerKey", () => send("ht:command", "center")], ["headtrack.toggleKey", () => send("ht:command", "toggle")]);
+    if (settings.get("clips.on")) l.push(["clips.toucheGarde", () => versPage("clips:touche", "garde")], ["clips.toucheRec", () => versPage("clips:touche", "rec")]);
+    for (const [k, fait] of l) {
       const acc = accelerator(settings.get(k));
-      try { if (acc && !globalShortcut.register(acc, () => send("ht:command", cmd))) console.warn("[suivi tête] raccourci déjà pris :", acc); }
-      catch (e) { console.warn("[suivi tête] raccourci refusé :", acc, e.message); }
+      try { if (acc && !globalShortcut.register(acc, fait)) console.warn("[touches] raccourci déjà pris :", acc); }
+      catch (e) { console.warn("[touches] raccourci refusé :", acc, e.message); }
     }
   };
+  const applyHeadtrack = async () => { await S.ht.apply(); raccourcis(); };
   quand(/^headtrack\.(enabled|centerKey|toggleKey)$/, applyHeadtrack);
+  quand(/^clips\.(on|toucheGarde|toucheRec)$/, raccourcis);
   applyHeadtrack();
   S.nv.on("status", (s) => send("nv:status", s));
   // Voix naturelle : les annonces fixes sont préparées d'avance, sans délai au premier vol
@@ -720,6 +730,8 @@ quand(/^hud\./, () => { S.hud.applique(); S.hudvol.applique(); S.hudcap.applique
   S.tablette.applique();
 
   // État initial envoyé à chaque chargement de la page
+  win.webContents.on("did-start-navigation", (e) => { if (e.isMainFrame && !e.isSameDocument) clipsRepart(); });
+  win.webContents.on("render-process-gone", () => clipsRepart());
   win.webContents.on("did-finish-load", () => {
     send("telemetry:status", S.telemetry.status);
     send("settings:changed", settings.public());
@@ -838,7 +850,7 @@ function registerIpc() {
     }, 200);
     return { ok: true };
   });
-  handle("app:reload", () => win.reload());
+  handle("app:reload", async () => { await S.clips.finit(() => versPage("clips:touche", "fin")); win.reload(); }); // un enregistrement en cours se termine d'abord
   // --- fabrication (plans, missions, réputations)
   // --- Spotify
   handle("spotify:info", () => S.spotify.info());
@@ -939,6 +951,28 @@ handle("hud:vol:etat", () => S.hudvol.etat());
   ipcMain.on("hud:cap", (_e, d) => S.hudcap.montre(d && typeof d === "object" ? d : null));
   ipcMain.on("hud:cap:suit", (_e, p) => S.hudcap.suit(p));
   handle("hud:cap:etat", () => S.hudcap.etat());
+
+  // --- clips vidéo
+  handle("clips:source", (quoi) => S.clips.source(quoi === "ecran" ? "ecran" : "jeu"));
+  // On filme, ou plus : le son du jeu suit. L'écran seulement : la tête haute de Helm, d'habitude absente des captures, y est
+  const filme = (on, quoi, son) => {
+    if (on && son && (!DEMO || process.env.HELM_CLIPS_SON)) S.sonJeu.start(); else S.sonJeu.stop();
+    for (const h of [S.hud, S.hudvol, S.hudcap]) h.expose(!!on && quoi === "ecran");
+    return { ok: true };
+  };
+  handle("clips:filme", filme);
+  clipsRepart = () => { filme(false); S.clips.repart(); };
+  ipcMain.on("clips:lot", (_e, b) => { try { S.clips.recoit(b); } catch (err) { console.warn("[clips] lot :", err.message); } });
+  handle("clips:garde", (sec) => S.clips.garde(Math.max(5, Math.min(600, Number(sec) || 0))));
+  handle("clips:demarre", () => S.clips.demarre());
+  handle("clips:arrete", () => S.clips.arrete());
+  handle("clips:etat", () => S.clips.etat());
+  handle("clips:ouvre", async (n) => { const f = S.clips.fichier(String(n)); if (!f || !fs.existsSync(f)) return { ok: false, msg: "Ce clip n'est plus là" }; const e = await shell.openPath(f); return e ? { ok: false, msg: e } : { ok: true }; });
+  handle("clips:dossier", async () => {
+    const r = await dialog.showOpenDialog(win, { title: "Où ranger tes clips", defaultPath: S.clips.dossier(), properties: ["openDirectory", "createDirectory"] });
+    return r.canceled || !r.filePaths[0] ? ANNULE : S.clips.choisit(r.filePaths[0]);
+  });
+  handle("clips:dossierOuvre", async () => { const d = await S.clips.pret(); if (!d.ok) return d; const e = await shell.openPath(d.d); return e ? { ok: false, msg: e } : { ok: true, repli: d.repli }; });
 
   // --- réglages
   handle("settings:get", () => settings.public());
@@ -1276,8 +1310,10 @@ function captureTool() {
 let quitting = false;
 async function stopServices() {
   try { globalShortcut.unregisterAll(); } catch {}
+  // Un enregistrement en cours : la page rend ce qu'elle tient encore, et le fichier est terminé proprement
+  try { if (S.clips) { await S.clips.finit(() => versPage("clips:touche", "fin")); await S.clips.stop(); } } catch {}
   try { if (S.apps) await S.apps.hwinfoStop(); } catch {}
-  for (const k of ["tablette", "hud", "hudvol", "hudcap", "barre", "telemetry", "discord", "scan", "keys", "perf", "stock", "nv", "ear", "wake", "stt", "moi", "sonMusique", "sonDiscord", "ai", "ht", "gamelog", "maj", "spotify", "radio", "phrases", "mix"]) { try { if (S[k]) (S[k].stopAll || S[k].stop).call(S[k]); } catch {} }
+  for (const k of ["tablette", "hud", "hudvol", "hudcap", "barre", "telemetry", "discord", "scan", "keys", "perf", "stock", "nv", "ear", "wake", "stt", "moi", "sonMusique", "sonDiscord", "sonJeu", "ai", "ht", "gamelog", "maj", "spotify", "radio", "phrases", "mix"]) { try { if (S[k]) (S[k].stopAll || S[k].stop).call(S[k]); } catch {} }
   try { if (S.mock && S.mock.forceShutdown) S.mock.forceShutdown(); } catch {}
   try { if (S.db) { S.db.irisLog("session", "Helm fermé"); S.db.close(); } } catch {}
   console.log("[helm] fermé");

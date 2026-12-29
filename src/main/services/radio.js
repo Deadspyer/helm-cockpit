@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
-const { Paquet, table, lireDossier } = require("./paquet");
+const { Paquet, table } = require("./paquet");
 
 const NOM_SUR = /^(episodes\.json|[A-Za-z0-9_-]+\.mp3)$/; // rien d'autre ne sort du zip, aucun sous-dossier
 const MAX = 400 * 1048576;
@@ -26,7 +26,7 @@ function dezipper(b) {
 
 class Radio extends Paquet {
   constructor(userData, { demo = false, settings = null } = {}) {
-    super({ dir: path.join(userData, "radio"), zip: "Frequence_Orbite.zip", version: "version.json", max: MAX, demo });
+    super({ release: "radio", dir: path.join(userData, "radio"), zip: "Frequence_Orbite.zip", version: "version.json", max: MAX, demo });
     this.settings = settings; this.cat = null;
     this.lire();
   }
@@ -74,4 +74,4 @@ class Radio extends Paquet {
   }
 }
 
-module.exports = { Radio, dezipper, lireDossier };
+module.exports = { Radio, dezipper };

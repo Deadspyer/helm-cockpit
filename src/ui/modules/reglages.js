@@ -27,6 +27,7 @@ import { variables } from "../core/theme.js";
 import * as HT from "../core/headtrack.js";
 import { corps as corpsTablette, ACTES_TAB, retire as retireTablette } from "./tablettes.js";
 import { corps as corpsSurJeu, branche as brancheSurJeu, ACTES_HUD } from "./surjeu.js";
+import { corps as corpsClips, voirClip, ACTES_CLIPS, SEGS_CLIPS } from "./clips.js";
 import { choisirBouton } from "../core/bouton-manette.js";
 import { nomsChoisis, choisitAides } from "../core/radada.js";
 import { exemple as exempleNotes, essaiApproche } from "../core/hud.js";
@@ -37,7 +38,7 @@ const H = window.helm;
 // Sept entrées, un sujet chacune ; celles qui ont plusieurs rubriques les montrent en onglets, en haut du panneau. Chaque réglage
 // à un seul endroit. TOUCHES est un écran entier (modules/touches.js) : son onglet y mène.
 const SECTIONS = [
-  { label: "Star Citizen", icon: "rocket", l: [{ id: "jeu", label: "JEU" }, { id: "touches", label: "TOUCHES" }, { id: "surjeu", label: "PAR-DESSUS LE JEU" }] },
+  { label: "Star Citizen", icon: "rocket", l: [{ id: "jeu", label: "JEU" }, { id: "touches", label: "TOUCHES" }, { id: "surjeu", label: "PAR-DESSUS LE JEU" }, { id: "clips", label: "CLIPS" }] },
   { label: "Iris", icon: "heart", nom: true, l: [{ id: "iris", label: "ASSISTANTE" }, { id: "voix", label: "VOIX" }, { id: "alertes", label: "ALERTES" }, { id: "phrases", label: "MES PHRASES" }] },
   { label: "Suivi de la tête", icon: "head", l: [{ id: "tete", mod: "head" }] },
   { label: "Mes applications", icon: "grid", l: [{ id: "discord", label: "DISCORD", mod: "discord" }, { id: "spotify", label: "SPOTIFY", mod: "spotify" }] },
@@ -178,8 +179,9 @@ const cmdsJeu = () => (store.actions.available ? `${store.actions.set.size} comm
 
 
 // Réglages qui montrent ou cachent d'autres lignes : la rubrique est redessinée
-const REDRAW = new Set(["enchaine.on", "veille.quoi", "hud.on", "hud.taille", "hud.approche", "hud.approcheTaille", "hud.cap", "hud.capTaille", "tablette.on", "display.boot", "display.bootSound", "display.explain", "voice.mode", "nav.auto", "fleetyards.enabled", "holo.follow", "externe.entend", "voice.approachBeep", "pcAlerts.on", "assistant.enabled", "assistant.maVoix", "assistant.proche", "assistant.bruit", "modules.ear", "modules.ai", "radio.enabled", "spotify.baisse", "takeoff.check", "display.themeShip"]);
+const REDRAW = new Set(["clips.on", "clips.quoi", "clips.retour", "clips.qualite", "clips.ips", "clips.taille", "clips.format", "enchaine.on", "veille.quoi", "hud.on", "hud.taille", "hud.approche", "hud.approcheTaille", "hud.cap", "hud.capTaille", "tablette.on", "display.boot", "display.bootSound", "display.explain", "voice.mode", "nav.auto", "fleetyards.enabled", "holo.follow", "externe.entend", "voice.approachBeep", "pcAlerts.on", "assistant.enabled", "assistant.maVoix", "assistant.proche", "assistant.bruit", "modules.ear", "modules.ai", "radio.enabled", "spotify.baisse", "takeoff.check", "display.themeShip"]);
 const SEGS = {
+  ...SEGS_CLIPS,
   "externe.iris": [["eux", "À eux"], ["conv", "À eux ou à moi"], ["tout", "Toujours"]],
   "nav.auto": [["off", "Jamais"], ["idle", "Si inactif"], ["always", "Toujours"]],
   "veille.quoi": [["scenes", "Les scènes"], ["fichier", "Ton fichier"], ["rien", "Rien"]],
@@ -533,6 +535,7 @@ async function body() {
     case "phrases": return phrasesBody();
     case "tablette": return corpsTablette(val, sw);
     case "surjeu": return corpsSurJeu(val, sw, rng, seg);
+    case "clips": return corpsClips(val, sw, seg);
     case "tete": {
       htInfo = await H.ht.status();
       const i = htInfo, on = !!S("headtrack.enabled"), src = S("headtrack.source", "clip");
@@ -729,7 +732,9 @@ async function combo(title, path, cur) {
 }
 
 const ACTS = {
-  ...ACTES_TAB, ...ACTES_HUD,
+  ...ACTES_TAB, ...ACTES_HUD, ...ACTES_CLIPS,
+  clToucheGarde() { return combo("Garder un clip : quelle touche ?", "clips.toucheGarde", S("clips.toucheGarde")); },
+  clToucheRec() { return combo("Filmer, arrêter : quelle touche ?", "clips.toucheRec", S("clips.toucheRec")); },
   boot: () => { demarrage({ seul: true }); },
   veilleVoir: () => { VE.ouvre(); },
   async veilleFichier() { const r = await H.veille.choisir(); if (r && r.ok) { toast("C'est ton écran de veille", "ok"); draw(); } else if (r && !r.canceled) toast(r.msg || "Fichier illisible", "warn"); },
@@ -999,6 +1004,7 @@ function mount(el) {
         || phUne(a)
         || (a.startsWith("tabRetire:") ? () => retireTablette(a.slice(10)) : null)
         || (a.startsWith("eq:") ? () => fiche(a.slice(3)) : null)
+        || (a.startsWith("clVoir:") ? () => voirClip(a.slice(7)) : null)
         || (a.startsWith("sayHear:") ? () => { const x = (S("voice.sayAs", []) || [])[+a.slice(8)]; if (x) hearVoice("iris", x.w); } : null)
         || (a.startsWith("rapDel:") ? () => setSetting("session.rappels", rappels().filter((_, i) => i !== +a.slice(7))) : null)
         || (a.startsWith("sayDel:") ? () => setSetting("voice.sayAs", (S("voice.sayAs", []) || []).filter((_, i) => i !== +a.slice(7))) : null);
@@ -1038,6 +1044,7 @@ function mount(el) {
   bus.on("spotify.lien", () => { if (sec === "spotify" && visible) draw(); });
   bus.on("discord", (v) => { const k = v ? v.status + v.detail : ""; if (k !== lastDc) { lastDc = k; if (sec === "discord" && visible) draw(); } });
   bus.on("tablette", () => { if (sec === "tablette" && visible) draw(); });
+  for (const k of ["clips", "clips-liste"]) bus.on(k, () => { if (sec === "clips" && visible) draw(); });
   let extOn = EXT.etat.on; bus.on("externe", (e) => { const change = e.on !== extOn; extOn = e.on; if (visible && (sec === "discord" || (change && sec === "iris"))) draw(); });
   let lastHt = "";
   H.ht.onStatus((s) => {

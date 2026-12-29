@@ -76,5 +76,7 @@ contextBridge.exposeInMainWorld("helm", {
   hud: { montre: (m) => ipcRenderer.send("hud:montre", m), retire: (t) => ipcRenderer.send("hud:retire", t), suit: (p) => ipcRenderer.send("hud:suit", p), etat: call("hud:etat"),
     vol: (e) => ipcRenderer.send("hud:vol", e), volSuit: (p) => ipcRenderer.send("hud:vol:suit", p), volEtat: call("hud:vol:etat"),
     cap: (e) => ipcRenderer.send("hud:cap", e), capSuit: (p) => ipcRenderer.send("hud:cap:suit", p), capEtat: call("hud:cap:etat") }, // par-dessus le jeu
+  clips: { source: call("clips:source"), filme: call("clips:filme"), lot: (b) => ipcRenderer.send("clips:lot", b), garde: call("clips:garde"), demarre: call("clips:demarre"), arrete: call("clips:arrete"), etat: call("clips:etat"), ouvre: call("clips:ouvre"),
+    dossier: call("clips:dossier"), dossierOuvre: call("clips:dossierOuvre"), onJeu: on("clips:jeu"), onSouci: on("clips:souci"), onTouche: on("clips:touche") },
   scan: { snapshot: call("scan:snapshot"), setZone: call("scan:setZone"), souris: call("scan:souris"), test: call("scan:test"), readText: call("scan:readText"), active: call("scan:active"), onReading: on("scan:reading"), onRock: on("scan:rock") },
 });

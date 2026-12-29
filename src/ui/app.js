@@ -34,6 +34,7 @@ import { initDemarrage } from "./core/protocole.js";
 import { initAtterrissage } from "./core/atterrissage.js";
 import { nomAffiche } from "./core/regle-vaisseau.js";
 import { initExterne } from "./core/externe.js";
+import { initClips } from "./core/clips.js";
 import { initVeille } from "./core/veille.js";
 import { initMinuteur } from "./core/minuteur.js";
 import { startSimulator } from "./core/simulator.js";
@@ -514,6 +515,7 @@ async function bootWeb() {
   const iris = startAssistant(), affiche = suisAjour();
   initPosition(); initMort(); initOxygene(); initHud(); initDemarrage(); initAtterrissage();
   initExterne();
+  initClips();
   initVeille();
   try { initHeadtrack(); } catch (e) { console.error("[suivi tête]", e); }
   try { initAxes(); } catch (e) { console.error("[axes]", e); }

@@ -39,7 +39,9 @@ let busy = 0, quietUntil = 0, lastVoiceAt = -1e9;
 // L'assistante ne prend pas la parole d'elle-même pendant que tu parles.
 export function talkedWithin(ms) { return running && performance.now() - lastVoiceAt < ms; }
 const waiters = [];
-let onPhrase = null, capture = null;
+let onPhrase = null, capture = null, onSienne = null;
+// Une phrase reconnue comme dite à Iris, avec son son et l'heure de sa fin : pour les clips vidéo (core/clips.js), jamais gardée ici
+export function setSienne(f) { onSienne = f; }
 // Apprentissage de ta voix : les phrases lues vont à l'empreinte, pas à la transcription (null : fini)
 export function setCapture(f) { capture = f; }
 // Phrase dont on ne sait pas dire si c'est toi : l'assistante le dit
@@ -169,6 +171,7 @@ export function corrige(t) {
 }
 
 async function send(parts, seulStop = false) {
+  const fin = performance.now();
   if (busy > 1) return; // Whisper débordé : on laisse tomber plutôt que d'accumuler du retard
   const n = parts.reduce((a, p) => a + p.length, 0);
   const pcm = new Int16Array(n);
@@ -191,6 +194,7 @@ async function send(parts, seulStop = false) {
   if (r.moi === "non" || r.moi === "panne") { diag.forHer = false; if (r.moi === "panne" && onDoute) onDoute(text, "panne"); return; }
   const w = sur || !waiters[0] || !waiters[0].strict ? waiters.shift() : null;
   if (!sur && !w) { diag.forHer = onDoute ? onDoute(text, "doute") !== false : false; return; }
-  if (w) { clearTimeout(w.timer); diag.forHer = true; w.resolve(text); return; }
-  if (onPhrase) diag.forHer = onPhrase(text) !== false;
+  if (w) { clearTimeout(w.timer); diag.forHer = true; w.resolve(text); }
+  else if (onPhrase) diag.forHer = onPhrase(text) !== false;
+  if (diag.forHer && onSienne) onSienne(pcm, RATE, fin);
 }

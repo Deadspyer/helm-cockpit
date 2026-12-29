@@ -2,6 +2,14 @@
 
 Numéro de version : le 2e chiffre change pour des nouveautés, le 3e pour des corrections.
 
+## 6.26.0 (29/12/2026)
+
+- **Clips vidéo** : Helm filme ta partie tout seul, sans autre logiciel. « Iris, clip » garde les dernières minutes, FILMER enregistre en direct. Éteint d'origine : RÉGLAGES, Star Citizen, CLIPS.
+- **Ton dossier** : choisis où vont les vidéos. Sans choix, elles vont dans Vidéos, Helm.
+- **Ce qu'on entend** : le jeu, Iris, la radio et ce que tu dis à Iris, chacun avec son interrupteur. Jamais Discord ni Spotify.
+- **Les commandes** : CLIP et FILMER dans la colonne de droite, une touche du clavier, un bouton de ta manette, ou la voix. « Garde les deux dernières minutes », « lance l'enregistrement », « arrête l'enregistrement ».
+- La radio et les phrases d'Iris se téléchargent maintenant depuis GitHub.
+
 ## 6.25.0 (29/12/2026)
 
 - **Où tu es mort** : dès que ta santé tombe à zéro, un crâne se pose tout seul sur la CARTE au dernier endroit connu, avec l'heure. Si on te relève sur place, il s'enlève. À ton retour, un bandeau te le dit et ouvre la carte. « Iris, où je suis mort ? », « guide-moi vers mon corps ».

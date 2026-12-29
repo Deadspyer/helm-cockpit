@@ -52,6 +52,7 @@ import { setBrake, brakeOn } from "./frein.js";
 import { creerOrdres, adresse, estStop } from "./iris-ordres.js";
 import * as MES from "./mes-phrases.js";
 import * as EXT from "./externe.js";
+import * as CLIPS from "./clips.js";
 import * as HIST from "./histoire.js";
 import { compose, derniers, premiers } from "./consigne.js";
 import { creer as creerVocal } from "./iris-vocal.js";
@@ -633,7 +634,7 @@ const RADIO = creerRadio({
   panneau: (e) => show(e.titre, { ms: 1e8, from: { voice: "radio", kind: "radio", who: e.genre === "pub" ? "Publicité" : e.genre === "histoire" ? "La petite histoire" : "Annonce en cours", img: "images/radio/megaphone.webp" } }),
   visible: () => !!el && el.classList.contains("show"),
   fermer: () => { if (guest && guest.kind === "radio") hide(); },
-  externe: () => EXT.noeudRadio(),
+  externe: () => [EXT.noeudRadio(), CLIPS.noeudRadio()].filter(Boolean),
   chanceIris: () => (!on() || mutedIris || voiceMode() !== "neural" || Date.now() < hushUntil ? 0 : G.fachee() ? 0.25 : G.boude() ? 0.15 : 0.45),
   reagir: (texte, geste) => say(texte, { keep: true, face: geste === "coupe" ? "agacee" : pick(["moquerie", "mesquinerie", "malice"]) }),
 });
@@ -1059,7 +1060,7 @@ const ORDRES = creerOrdres({
   COURSES: { comprend: (t) => COURSES.comprend(t, !contratDe(store.frame)), repond: COURSES.repond }, CARGO, CARTE, OXY, PATCH: { comprend: PATCH.comprend, repond: async () => { const d = await H.jeu.change(); if (d) bus.emit("patch-voir"); return PATCH.phrase(d, new Set(mem.get("bp.own", []))); } }, SOUTE: { ...IRIS_CARGO, prepare: CARGO.prepare },
   ROCHER, SYSTEME: { dit: systemeDit, phrase: systemLine },
   MISSION: { comprend: MISSIONS.comprend, lit: litMission }, MINUTEUR: { comprend: MINUTEUR.comprend, fait: minuteur, minutes: MINUTEUR.minutes, ouvre: MINUTEUR.fenetre },
-  S, H, trame: () => store.frame, emet: bus.emit, feu: fire, dire: (t, o) => say(t, { ...POUR_TOI, ...o }), montre: show, retient: (t) => remember("user", t), remplis: fill, ack, refuse: refused, MES, HANGAR, SESSION, ACHAT, EXT, RADIO,
+  S, H, trame: () => store.frame, emet: bus.emit, feu: fire, dire: (t, o) => say(t, { ...POUR_TOI, ...o }), montre: show, retient: (t) => remember("user", t), remplis: fill, ack, refuse: refused, MES, HANGAR, SESSION, ACHAT, EXT, RADIO, CLIPS,
   parole: () => { const encore = tantQue(); return (t, o) => (encore() ? say(t, { ...POUR_TOI, ...o }) : undefined); },
   son: regleSon, autoland: (o) => autoland(null, o), dodo, aide: () => aide(), ensuite,
   souffle: (k) => { const c = "iris.dit." + k; if (mem.get(c, false)) return false; mem.set(c, true); return true; }, // une astuce, dite une seule fois

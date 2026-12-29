@@ -12,7 +12,7 @@ const SECRET_KEYS = ["passphrase", "discordSecret", "discordToken", "spotifyToke
 // Réglages propres à ce PC : vidés dans un profil exporté, jamais remplacés par ceux d'un profil importé
 // (l'adresse du jeu surtout : la phrase de liaison part à cette adresse ; un module allumé, lui, se télécharge)
 const LOCAUX = ["game.address", "modules", "scan.display", "binds.file", "binds.dir", "binds.depart", "spotify.clientId", "discord.clientId",
-  "display.target", "display.winBounds", "display.startWithWindows", "assistant.mic", "assistant.micLabel", "assistant.maVoix", "assistant.proche", "assistant.force", "assistant.ecart", "externe.out", "externe.outLabel", "headtrack.camera", "headtrack.cameraLabel", "headtrack.centerPad", "assistant.mutePad", "position.pad", "headtrack.imported", "accueil", "tablette", "hud.ecran", "veille.fichier", "pc.hwinfoPid"];
+  "display.target", "display.winBounds", "display.startWithWindows", "assistant.mic", "assistant.micLabel", "assistant.maVoix", "assistant.proche", "assistant.force", "assistant.ecart", "externe.out", "externe.outLabel", "headtrack.camera", "headtrack.cameraLabel", "headtrack.centerPad", "assistant.mutePad", "position.pad", "headtrack.imported", "accueil", "tablette", "hud.ecran", "clips.dossier", "clips.padGarde", "clips.padRec", "veille.fichier", "pc.hwinfoPid"];
 
 const DEFAULTS = {
   version: 6,
@@ -92,6 +92,8 @@ const DEFAULTS = {
   tablette: { on: false, port: 2960, adresse: "" }, // Helm sur une tablette du réseau de la maison ; adresse vide : la première carte réseau réelle
   // Notifications par-dessus le jeu. pos : place du bloc, de 0 (à gauche, en haut) à 1 ; transparence du fond ; ecran vide : l'écran principal
   hud: { on: false, iris: true, alertes: true, notes: true, pos: { x: 1, y: 0.5 }, transparence: 0.15, taille: "1", ecran: "", approche: false, approchePos: { x: 0.5, y: 0.5 }, approcheTaille: "1", cap: true, capPos: { x: 0.5, y: 0.06 }, capTaille: "1" },
+  // Clips vidéo (core/clips.js). quoi : jeu, ecran ; retour en arrière en secondes, 0 : aucun ; dossier vide : Vidéos\Helm ; taille : origine, ou une hauteur en points
+  clips: { on: false, quoi: "jeu", retour: "120", dossier: "", qualite: "haute", ips: "60", taille: "origine", format: "h264", jeu: true, iris: true, radio: true, moi: true, padGarde: null, padRec: null, toucheGarde: "", toucheRec: "" },
   carte: { lire: true }, // ta position, quand tu tapes /showlocation dans le jeu
   position: { touche: "tab", pad: null }, // MA POSITION : une touche du clavier, à pied seulement ; un bouton de manette, partout
   fleetyards: { enabled: true, quality: "lite" },

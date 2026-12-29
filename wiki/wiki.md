@@ -388,11 +388,23 @@ Une deuxième fenêtre, petite et transparente, montre les messages sur l'écran
 - **La fenêtre** est `services/hud.js`. Elle est créée au premier message, visible seulement pendant un message, et fermée après 30 minutes sans rien. Cachée, elle ne dessine rien.
 - **Elle ne gêne pas.** `setIgnoreMouseEvents` laisse passer la souris, `focusable: false` et `showInactive` laissent le clavier au jeu.
 - **Elle reste dehors.** C'est une fenêtre de Windows posée au-dessus. Elle ne s'accroche pas au jeu, ne lit rien chez lui et n'envoie aucune touche. En plein écran exclusif, elle ne peut pas se voir.
-- **Absente des captures.** `setContentProtection` évite que la lecture du scan de minage tombe sur un message de Helm. Elle manque donc aussi sur un partage d'écran.
+- **Absente des captures.** `setContentProtection` évite que la lecture du scan de minage tombe sur un message de Helm. Elle manque donc aussi sur un partage d'écran. Seule exception : `expose(true)`, pendant que les clips filment l'écran.
 - **Sa page** est `ui/hud.html`, avec son pont à elle, `preload-hud.js` : elle reçoit des messages et dit quand elle est vide, rien d'autre.
 - **L'approche en tête haute** a sa fenêtre à elle : `services/hudvol.js` et `ui/hud-approche.html`. `core/approche.js` fait le calcul, le même que la page APPROCHE et le téléphone. Elle se cache dès que les données s'arrêtent, au bout de 1,5 s. Le cap vers un repère a la sienne aussi, `ui/hud-cap.html`, tenue par le même service.
 - **Côté Helm**, `core/hud.js` choisit ce qui part. Les notifications venues du jeu portent `duJeu` et ne sont pas répétées.
 - **Pour l'essayer** sans toucher aux écrans : `HELM_HUD_ECRAN="x,y,largeur,hauteur"`, en démo.
+
+## Clips vidéo
+
+Helm filme la fenêtre du jeu, ou son écran, sans bibliothèque de plus (`clips.on`, coupé au départ).
+
+- **L'image** : `desktopCapturer` donne la fenêtre, reconnue par le titre exact de `StarCitizen.exe`. `core/clips.js` ouvre le flux, `core/clips.worker.js` le fait coder par la carte graphique (`VideoEncoder`, H.264, HEVC ou AV1). C'est une capture de Windows : rien n'entre dans le jeu.
+- **Les sons** : le jeu par `services/appaudio.js`, pris par processus ; Iris, les stations et la radio à leur source (`setPrise` dans `core/voice.js`, `noeudRadio`) ; sa voix seulement quand la phrase était pour Iris (`setSienne` dans `core/ear.js`). Discord et Spotify n'ont aucun chemin jusque-là.
+- **Douze secondes d'attente** : le worker garde tout ce temps avant d'écrire, pour qu'une phrase reconnue après coup trouve sa place. Garder un clip ou s'arrêter fait partir ce qui attend. Un PC qui s'éteint net perd donc ces douze secondes, pas le reste.
+- **Le retour en arrière** : `services/clips.js` écrit des morceaux d'environ dix secondes dans le dossier temporaire, et efface le plus vieux. Garder un clip les recopie derrière un index, sans rien recoder.
+- **Le direct** : un MP4 par fragments (`services/mp4.js`), lisible même coupé net. À la fin, l'index complet est posé au bout, et le fichier devient un MP4 ordinaire.
+- **Image et son** : tout porte l'heure du PC. Les deux retards mesurés sont `IMAGE` (worker) et `RETARD` (`core/clips.js`). L'écart reste sous 40 ms en démo.
+- **Pour l'essayer** sans le jeu, en démo : `HELM_CLIPS_FENETRE` (titre d'une fausse fenêtre), `HELM_CLIPS_SON` (nom de son programme) et `HELM_CLIPS_VIDEOS` (dossier). Sans eux, la démo ne filme jamais le vrai jeu.
 
 @groupe Iris
 
@@ -579,7 +591,7 @@ Tout ce qu'Iris, les stations et la voix système disent sans avoir besoin d'un 
 - **Le fichier.** `phrases/phrases.zip`, sans compression. `services/phrases.js` en lit la table au démarrage, puis chaque phrase à sa place dans le fichier : rien n'est déballé.
 - **Le nom d'une phrase** est celui que `qwenvoice.js` lui donne dans son cache, calculé d'après la voix et le texte. Une phrase corrigée depuis ne se trouve plus dans le pack : elle est fabriquée comme avant, sans rien casser.
 - **L'ordre.** Le pack, puis le cache, puis la carte graphique. Le moteur de voix n'a pas besoin d'être installé pour lire le pack.
-- **Le téléchargement** passe par `services/paquet.js`, commun avec la radio : même dossier partagé, `version-phrases.json` puis `Phrases_Iris.zip`, taille et empreinte vérifiées, l'ancien pack gardé en cas d'échec.
+- **Le téléchargement** passe par `services/paquet.js`, commun avec la radio : même dépôt GitHub, `version-phrases.json` puis `Phrases_Iris.zip`, taille et empreinte vérifiées, l'ancien pack gardé en cas d'échec.
 - **La fabrication.** Hors de `panel`, dans `outils/voix-iris` : `phrases.mjs` relève les phrases dans une démo de Helm, `fabrique.mjs` les dit et les réécoute, `pack.mjs` fait le pack. À refaire quand beaucoup de phrases ont changé, ou quand une voix est refaite.
 
 Les phrases tirées du personnage du joueur, son pseudo et son anniversaire n'y sont jamais.
@@ -627,7 +639,7 @@ Le modèle quitte la mémoire 90 secondes après usage.
 
 Entre deux chansons de Spotify, Helm met la musique en pause, passe un épisode, puis la relance. Ce n'est que du son : rien ne part au jeu ni dans Discord.
 
-- **Le pack.** Les épisodes ne sont pas dans l'installeur. `services/radio.js` les télécharge (`services/paquet.js`) depuis un dossier Google Drive partagé par lien : `version.json`, puis `Frequence_Orbite.zip`. La taille et l'empreinte sont vérifiées, et un pack abîmé laisse l'ancien en place. L'installeur le prend si la radio est cochée. Ensuite, Helm regarde à chaque démarrage s'il a changé.
+- **Le pack.** Les épisodes ne sont pas dans l'installeur. `services/radio.js` les télécharge (`services/paquet.js`) depuis le dépôt public GitHub `helm-packs` de l'auteur : `version.json`, puis `Frequence_Orbite.zip`. La taille et l'empreinte sont vérifiées, et un pack abîmé laisse l'ancien en place. L'installeur le prend si la radio est cochée. Ensuite, Helm regarde à chaque démarrage s'il a changé.
 - **La lecture.** `core/radio.js` choisit un épisode jamais entendu, et jamais deux fois de suite le même genre. Un passage revient après deux ou trois chansons, tiré au sort (réglage `radio.rythme`), et une fois sur trois ou quatre ce n'est qu'une petite phrase. Devant l'épisode, il pose toujours une annonce dite sur le jingle, de temps en temps la signature de la radio. Jamais de musique sans voix : ni devant, ni à la fin, où le fond s'éteint en une seconde. « La petite histoire » de Fernand et Gaspard (genre `histoire`) a toujours une de ses annonces, puisque c'est elle qui interrompt la musique, et aucune transition devant. Dans chaque tas, toutes les phrases passent avant qu'une revienne (`aTour`). Une transition (« Après ce long interlude musical… ») se glisse parfois avant ou après. Aucun épisode ne démarre en combat, en approche, ni dans les 45 secondes après un missile, des boucliers à zéro ou une coque critique. Celui qui passe déjà baisse, sous la voix d'Iris ou d'une station comme en combat, puis remonte au calme. Il attend seulement quand le joueur discute avec Iris.
 - **Ta partie.** `iris-reactions.js` signale une arrivée, un saut, un combat fini, une mort, un atterrissage raté ou un CrimeStat (`I.vecu`), même Iris coupée. `core/radio.js` (`sujet`) cherche alors un épisode de la liste `parties` du pack, et le passe à la fin de la chanson en cours. Deux par heure au plus, le plus marquant d'abord. Une arrivée attend que le vaisseau soit posé, ou le joueur à pied : Helm n'entend pas la tour du jeu et ne doit pas parler par-dessus. Elle n'est racontée que si le joueur est encore sur place.
 - **Iris.** Elle n'entend pas le son. Chaque épisode peut porter des répliques avec leur instant exact, et elle en dit une de temps en temps, selon son humeur.
@@ -738,7 +750,7 @@ Il est fait avec Inno Setup (`build/helm.iss`), pour l'utilisateur seul, sans dr
 - Les réglages sont ailleurs (voir [Données](#donnees)) : une mise à jour n'y touche pas.
 - **Iris dans Discord et Discord** vont ensemble : cocher la première coche le second, décocher le second décoche les deux (`ClicCase`).
 - **La dernière page** propose ce qui reste à faire, une case par chose : installer VB-CABLE, ouvrir la page de l'extension du hangar, lancer Helm. VB-CABLE est téléchargé depuis le site de son éditeur, seulement s'il n'y a ni câble ni VoiceMeeter sur le PC.
-- **Les phrases d'Iris** sont téléchargées pendant l'installation (`PrendrePhrases`), seulement si Iris, sa voix naturelle et « Phrases enregistrées » sont cochées. L'installeur lit le même dossier en ligne que `services/paquet.js`, vérifie l'empreinte, puis pose `phrases/phrases.zip` dans les données de Helm. Le même pack déjà là n'est pas repris. En cas d'échec, l'installation continue et Helm les prend à son premier lancement.
+- **Les phrases d'Iris** sont téléchargées pendant l'installation (`PrendrePhrases`), seulement si Iris, sa voix naturelle et « Phrases enregistrées » sont cochées. L'installeur lit le même dépôt GitHub que `services/paquet.js`, vérifie l'empreinte, puis pose `phrases/phrases.zip` dans les données de Helm. Le même pack déjà là n'est pas repris. En cas d'échec, l'installation continue et Helm les prend à son premier lancement.
 - **La radio** se télécharge de la même façon, si elle est cochée (`TeleRadio`). Les deux packs partagent la même procédure (`PrendrePack`). `/radio=coupe` et `/radio=abime` simulent les pannes.
 - **La désinstallation** attend que Helm soit fermé, puis demande quoi supprimer : les réglages, les modèles, le démarrage de HWiNFO. En silencieux, tout reste.
 - **Un essai** se compile avec `/DESSAI` : un fichier bidon à la place de Helm. Avec `/DDONNEES=dossier` en plus, la désinstallation travaille sur ce dossier-là, jamais sur les vraies données. `/phrases=coupe` et `/phrases=abime`, au lancement de l'essai, simulent un réseau coupé et un fichier abîmé.
@@ -795,7 +807,7 @@ La passphrase saisie à la main, le secret et le jeton Discord, et le jeton Spot
 
 ## Ce que Helm télécharge
 
-Rien ne se télécharge sans raison visible. Les moteurs viennent de leurs sources officielles. Les modèles 3D, les images, les fiches des vaisseaux et leurs pièces viennent de FleetYards, les données de fabrication du wiki Star Citizen, les prix d'UEX (tables entières, une fois par jour au plus), les packs de la radio et des phrases d'Iris d'un dossier Google Drive de l'auteur. Les images des planètes ne se téléchargent pas : elles sont lues dans le jeu installé. Les demandes ne contiennent aucune information sur le joueur.
+Rien ne se télécharge sans raison visible. Les moteurs viennent de leurs sources officielles. Les modèles 3D, les images, les fiches des vaisseaux et leurs pièces viennent de FleetYards, les données de fabrication du wiki Star Citizen, les prix d'UEX (tables entières, une fois par jour au plus), les packs de la radio et des phrases d'Iris du dépôt public GitHub `helm-packs` de l'auteur. Les images des planètes ne se téléchargent pas : elles sont lues dans le jeu installé. Les demandes ne contiennent aucune information sur le joueur.
 
 # Optimisation
 
@@ -920,6 +932,9 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | 6.21.0 | 29/12/2026 | Voix au loin ignorées, filtre de bruit RNNoise, noms de lieux dits à la française |
 | 6.22.0 | 29/12/2026 | Démarrage avec MON RÉGLAGE, puissance totale réglable, chat du jeu masqué après le FLIGHT READY |
 | 6.23.0 | 29/12/2026 | BORD à deux états selon le train, touches manquantes, MA POSITION sur Tab, trajet dès le calibrage, anecdotes d'Iris, voix de l'histoire enregistrées d'avance |
+| 6.24.0 | 29/12/2026 | I.R.I.S. est un sigle, son histoire complétée |
+| 6.25.0 | 29/12/2026 | Crâne là où le joueur est mort, tournée sur la CARTE, oxygène, ce qu'un patch a changé, chiffres depuis toujours |
+| 6.26.0 | 29/12/2026 | Clips vidéo : retour en arrière et direct, dossier au choix |
 
 La version 5 tenait dans quelques gros fichiers. La 6 sépare chaque sujet, pour pouvoir en changer un sans toucher aux autres.
 

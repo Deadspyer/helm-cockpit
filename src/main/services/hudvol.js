@@ -37,6 +37,7 @@ class HudVol {
   }
   etat() { const e = this.mesures(); return { ecran: { w: e.b.width, h: e.b.height }, bloc: { w: e.w, h: e.h, m: e.m }, visible: !!this.win && !this.win.isDestroyed() && this.win.isVisible() }; }
   allure() { return { transparence: part(this.settings.get("hud.transparence"), 0.15) }; }
+  expose(oui) { this.expo = oui; if (this.win && !this.win.isDestroyed()) this.win.setContentProtection(!oui); } // Helm filme l'écran : elle y est
 
   fenetre() {
     clearTimeout(this.repos);
@@ -48,7 +49,7 @@ class HudVol {
     });
     w.setIgnoreMouseEvents(true);
     w.setAlwaysOnTop(true, "screen-saver");
-    w.setContentProtection(true);
+    w.setContentProtection(!this.expo);
     w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     w.webContents.on("will-navigate", (e) => e.preventDefault());
     w.webContents.on("console-message", (e, level, message) => { if (level >= 2) console.warn("[tête haute]", message); });

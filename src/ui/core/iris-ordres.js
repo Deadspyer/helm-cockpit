@@ -45,7 +45,7 @@ const re = (...l) => new RegExp(l.join("|"));
 
 // ------------------------------------------------------------------ la garde
 const ER = ("ferm rentr rang remont repli relev escamot planqu deploi baiss degain depli verrouill deverrouill condamn allum coup vir balanc lanc dock arrim pass bascul activ desactiv "
-  + "engag desengag enclench affich enfil enlev retir ot essui nettoi frott astiqu decoupl demarr reveill chauff equilibr reinitialis recentr recadr centr enregistr clipp desserr serr tir lach debloqu "
+  + "engag desengag enclench affich film enfil enlev retir ot essui nettoi frott astiqu decoupl demarr reveill chauff equilibr reinitialis recentr recadr centr enregistr clipp desserr serr tir lach debloqu "
   + "liber lev chang arm ajout arret stopp equip soign inject piqu rafistol jou ecout montr transfer deplac destock stock depos contact appell invers echang permut verifi saut zapp partag diffus envoi "
   + "augment renforc").replaceAll(" ", "|");
 const VERBES = new RegExp(`^(?:${ER}|demand|envoy|nettoy|essuy|deploy|baiss|mont|regl)$`), estVerbe = (x) => VERBES.test(x) || VERBES.test(x.replace(/^r[eé]?/, ""));
@@ -293,6 +293,19 @@ const EPISODES = [[/pub/, "pub"], [/flash/, "flash"], [/petite histoire/, "histo
 
 // Communication externe : l'ouvrir, la couper, y mettre ta musique ou l'en retirer
 const EUX = "\\b(?:discord|vocal|salon|equipiers?|equipage|collegues|copains|potes|gars|autres|tout le monde)\\b", LIAISON = "\\b(?:communications?|comms?|com|liaison) externes?\\b";
+// Clips vidéo de Helm : arrêter, garder les dernières minutes, filmer. L'arrêt se cherche dans la phrase entière, comme pour EXTERNE
+const FILM = "\\b(?:enregistrement|capture video|video)\\b", GARDE = "\\b(?:re)?(?:gard|sauvegard|enregistr|conserv|clipp)(?:e[rsz]?|ons)\\b";
+const CLIPS = [
+  ["clip.off", re(`${v("arret stopp coup termin", "finis finir stop")}${g(12)}\\b(?:l'|cet |la |d')?${FILM}`, "\\b(?:arrete|stoppe|cesse)[rsz]? (?:de filmer|d'enregistrer)\\b")],
+  ["clip", re(`${GARDE} (?:moi )?(?:ce|le|un|mon) (?:clip|moment|passage)${FIN}`, `${GARDE} (?:moi )?(?:les|la|mes|ma)\\b${g(18)}\\bderniere?s?\\b${g(18)}\\b(?:minutes?|secondes?)\\b`, `${GARDE} (?:moi )?(?:les|la|mes|ma)\\b${g(18)}\\b(?:minutes?|secondes?) (?:d'avant|precedentes?|qui viennent de passer)\\b`)],
+  ["clip.on", re(`${v("lanc demarr activ commenc")}${g(8)}\\b(?:l'|un |une |la )?${FILM}`, `${v("commenc")} a (?:filmer|enregistrer)\\b`, `^(?:${DEB})(?:filme[rsz]?|(?:tu peux|peux tu) filmer)(?: (?:moi )?(?:ca|la partie|le jeu|l'ecran|la suite|ce combat|le combat|en direct|maintenant))?$`, `^(?:${DEB})enregistre[rsz]? (?:la partie|le jeu|l'ecran|la video|une video|en video|en direct|le combat|la suite)$`)],
+];
+const COMBIEN = { une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, dix: 10, quinze: 15, vingt: 20, trente: 30, quarante: 40, "quarante cinq": 45, cinquante: 50, soixante: 60 };
+// « les deux dernières minutes » → 120 ; « la dernière minute » → 60 ; « les dernières minutes » → 0 : tout ce qui est gardé
+export function secondesDites(t) {
+  const x = String(t).replace(/\bdernieres? ?/g, ""), m = /\b(\d{1,3}|quarante cinq|[a-z]+) (minute|seconde)s?(?: (et demie?|trente))?\b/.exec(x), n = m && (Number(m[1]) || COMBIEN[m[1]] || (m[1] === "la" || m[1] === "ma" ? 1 : 0));
+  return n ? Math.min(600, m[2] === "minute" ? n * 60 + (m[3] ? 30 : 0) : n) : /\bdemi(?:e)? minute\b/.test(x) ? 30 : 0;
+}
 const EXTERNE = [
   ["ext.off", re(`${v("desactiv coup ferm arret stopp", "eteins eteindre")}${g(20)}${LIAISON}`)],
   ["ext.on", re(`${v("activ allum ouvr lanc demarr", "mets mettre ouvrir")}${g(20)}${LIAISON}`)],
@@ -572,9 +585,20 @@ export function creerOrdres(I) {
     dire(r === "ok" ? I.ack("brake.off") : r === "deja" ? I.remplis(tire(oui ? ["Il est déjà serré.", "Déjà serré, {c}.", "Il l'est déjà."] : ["Il n'est pas serré.", "Le frein est déjà lâché, {c}.", "Rien à desserrer."]))
       : r === "bord" ? "Tu n'es pas aux commandes." : I.refuse());
   }
-  async function clip() {
+  // Les clips de Helm. sec : ce qu'il faut garder, 0 : tout ce que les réglages gardent
+  const enMots = (s) => { const m = Math.floor(s / 60), r = s % 60, u = (n, x) => `${n === 1 ? "une" : n} ${x}${n > 1 ? "s" : ""}`; return [m && u(m, "minute"), (r || !m) && u(r, "seconde")].filter(Boolean).join(" et "); };
+  async function film(quoi, sec = 0) {
+    const dire = I.parole(), C = I.CLIPS, r = await (quoi === "clip" ? C.garde(sec) : quoi === "clip.on" ? C.demarre() : C.arrete());
+    if (!r.ok) return dire(r.msg + ".");
+    if (quoi === "clip.on") return dire(r.deja ? "Je filme déjà." : tire(["Je filme.", "Ça tourne.", "Silence… on tourne. Enfin, pas toi : moi.", "Enregistrement lancé."]));
+    const ou = r.repli ? " Ton dossier ne répond pas, il est dans Vidéos, Helm." : "";
+    dire(quoi === "clip" ? I.ack("util.clip") + (sec && r.sec < sec - 5 ? ` Il n'y avait que ${enMots(r.sec)}.` : "") + ou : `Coupé. ${enMots(r.sec)[0].toUpperCase() + enMots(r.sec).slice(1)} de film.${ou}`);
+  }
+  // « Clip » : celui de Helm si ses clips sont allumés, sinon celui de Discord
+  async function clip(sec = 0) {
+    if (I.CLIPS.actif()) return film("clip", sec);
     const dire = I.parole(), k = S("discord.clipKey", "");
-    if (!k) return dire("Il me faut le raccourci de clip Discord, dans les réglages.");
+    if (!k) return dire("Allume les clips dans les réglages, ou donne-moi le raccourci de clip de Discord.");
     const r = await H.keys.combo(k, 60, true); // Discord : pas besoin du jeu devant
     dire(r && (r.ok === false || r.error) ? "Le clip n'est pas parti." : I.ack("util.clip"));
   }
@@ -658,7 +682,7 @@ export function creerOrdres(I) {
   // Les actions de Helm (« helm:… » dans data/ordres.js)
   const HELM = {
     rocher: () => { const r = I.ROCHER.repond(); I.dire(r.dit, { keep: true }); if (r.montre) { va("bord", { view: "mining" }); I.ROCHER.ouvre(); } },
-    depart: () => I.verifie(), reglage: () => I.monReglage(), atc: () => I.tour(), clip, acheter: () => I.ACHAT.ouvre(), session: async (quoi) => { const dire = I.parole(), t = await I.SESSION.raconte(quoi); I.emet("revoir-session", quoi === "toujours" ? { toujours: true } : undefined); dire(t, { keep: true }); }, spotify: () => I.emet("go", { id: "spotify" }),
+    depart: () => I.verifie(), reglage: () => I.monReglage(), atc: () => I.tour(), clip: () => clip(), "clip.on": () => film("clip.on"), "clip.off": () => film("clip.off"), acheter: () => I.ACHAT.ouvre(), session: async (quoi) => { const dire = I.parole(), t = await I.SESSION.raconte(quoi); I.emet("revoir-session", quoi === "toujours" ? { toujours: true } : undefined); dire(t, { keep: true }); }, spotify: () => I.emet("go", { id: "spotify" }),
     vue: async () => { const dire = I.parole(), r = await H.ht.center(); dire(r && r.ok === false ? "Je n'arrive pas à recentrer." : I.ack("util.center")); },
     mission: (quoi = "lire") => I.dire(I.MISSION.lit(quoi), { keep: true }),
     courses: () => courses({ quoi: "liste" }), "courses.suite": () => courses({ quoi: "suite" }),
@@ -765,6 +789,7 @@ export function creerOrdres(I) {
     // « Iris, dodo » : elle se désactive, et plus rien de dit ne la réveille
     { id: "dodo", toujours: true, ms: 0, voit: ({ u }) => DODO.test(u), fait: () => I.dodo(), dit: () => etiquette("helm:dodo") },
 
+    { id: "clips", voit: ({ u, a }) => { const c = CLIPS.find(([k, x]) => x.test(k === "clip.off" ? a : u)); return c ? { k: c[0], sec: secondesDites(u) } : null; }, fait: ({ k, sec }) => (k === "clip" ? clip(sec) : HELM[k]()), dit: ({ k }) => etiquette("helm:" + k) },
     { id: "externe", voit: ({ u, a }) => S("modules.discord") !== false && S("modules.externe") !== false && (EXTERNE.find(([k, x]) => x.test(k.endsWith("off") ? a : u)) || null), fait: ([k]) => HELM[k](), dit: ([k]) => etiquette("helm:" + k) },
     { id: "discord", voit: ({ u, a }) => S("modules.discord") !== false && (SUR_DISCORD.find(([k, x]) => x.test(k.endsWith("on") ? u : a)) || null), fait: ([k]) => HELM[k](), dit: ([k]) => etiquette("helm:" + k) },
     { id: "minuteur", ms: 3000, voit: ({ brut }) => { const o = I.minerai(brut); return I.MINUTEUR.comprend(brut, o ? o.fr : null); }, fait: minuteur, dit: (m) => etiquette("helm:minuteur." + ({ stop: "off", combien: "combien" }[m.quoi] || "on")) },
@@ -859,7 +884,7 @@ export function creerOrdres(I) {
     return o && o.exact && x.r.id !== "autoland" && x.r.id !== "coupesaut" ? null : { d: d2, x };
   }
   // « Sors le train et mets les boucliers devant » : le premier dit part, elle demande pour le suivant. Une phrase = une commande
-  const ENCHAINE = new Set(["jeu", "energie", "outil", "touche", "tour", "autoland", "coupesaut", "externe", "discord", "son", "morceau", "lecture", "page", "ecran", "minuteur", "radio"]);
+  const ENCHAINE = new Set(["jeu", "energie", "outil", "touche", "tour", "autoland", "coupesaut", "externe", "clips", "discord", "son", "morceau", "lecture", "page", "ecran", "minuteur", "radio"]);
   const SORTIE = new Set(["jeu:v_set_flight_mode"]), CHANGE = /^jeu:v_(?:master_mode|set_\w+_mode)/;
   function ordresDits(d) {
     const L = []; let avant = ""; L.tout = true; // tout : chaque bout de la phrase est un ordre
@@ -932,4 +957,4 @@ export function creerOrdres(I) {
   };
 }
 const CAMERAS = re(`${v("ouvr affich montr", "ouvrir")}${LA}(?:positions? de )?(?:la )?cameras?${FIN}`);
-const SE_COUPE = new Set(["helm:radada.off", "jeu:v_retract_landing_system", "jeu:v_lights_off", "jeu:v_power_set_off", "jeu:v_power_set_thrusters_off", "jeu:v_power_set_shields_off", "jeu:v_power_set_weapons_off", "jeu:v_light_amplification_off", "jeu:v_vtol_off", "jeu:toggle_flashlight", "jeu:toggleEquipHelmet", "helm:frein.off", "helm:minuteur.off", "helm:ext.off", "helm:ext.musique.off", "helm:discord.micro.off", "helm:discord.son.off", "touche:=media_play"]);
+const SE_COUPE = new Set(["helm:radada.off", "jeu:v_retract_landing_system", "jeu:v_lights_off", "jeu:v_power_set_off", "jeu:v_power_set_thrusters_off", "jeu:v_power_set_shields_off", "jeu:v_power_set_weapons_off", "jeu:v_light_amplification_off", "jeu:v_vtol_off", "jeu:toggle_flashlight", "jeu:toggleEquipHelmet", "helm:frein.off", "helm:minuteur.off", "helm:clip.off", "helm:ext.off", "helm:ext.musique.off", "helm:discord.micro.off", "helm:discord.son.off", "touche:=media_play"]);

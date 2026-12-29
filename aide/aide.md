@@ -736,6 +736,7 @@ groupe | Un groupe | Le nombre dit combien sont réglées. Touche pour voir le d
 | Star Citizen, JEU | La liaison avec le jeu, et l'affichage du vaisseau |
 | Star Citizen, TOUCHES | [Les touches](#touches) de Helm et du jeu |
 | Star Citizen, PAR-DESSUS LE JEU | Les messages et l'approche sur l'écran du jeu |
+| Star Citizen, CLIPS | [Filmer ta partie](#clips-video), et où vont les vidéos |
 | Iris, ASSISTANTE | Son caractère, le micro, et ce qu'elle a le droit de faire |
 | Iris, VOIX | La voix, son volume et ses effets |
 | Iris, ALERTES | Tout ce qui te prévient : vol, santé, carburant, températures |
@@ -970,13 +971,15 @@ S'il lui manque quelque chose, la fenêtre s'ouvre avec ce qu'elle a compris, et
 ## La musique, Discord et Helm
 
 « Mes statistiques », « combien d'heures j'ai joué en tout ? » : tes chiffres depuis toujours. « Qu'est-ce que le patch a changé ? » : tes touches, tes vaisseaux et les blueprints depuis la dernière mise à jour du jeu.
+
 | Dis | Ce qui se passe |
 |---|---|
 | « pause », « lecture », « suivante », « précédente » | Spotify suit |
 | « joue-moi la playlist » et son nom | La playlist démarre |
 | « mets Fréquence Orbite », « coupe la radio » | La radio de Helm |
 | « coupe mon micro », « remets mon micro » | Ton micro Discord |
-| « clip » | Discord garde les dernières secondes |
+| « clip », « garde les deux dernières minutes » | Les [clips](#clips-video) de Helm gardent ce qui vient de se passer. S'ils sont éteints, « clip » demande à Discord de le faire |
+| « lance l'enregistrement », « arrête l'enregistrement » | Helm filme en direct |
 | « monte la musique », « baisse le jeu », « coupe Discord » | Le volume bouge. Pareil pour la radio, sa voix ou tout le PC |
 | « monte le son » | Elle demande lequel |
 | « affiche la logistique », « affiche le bord », « affiche le PC » | L'écran s'ouvre |
@@ -1081,6 +1084,37 @@ La souris passe au travers : tu peux cliquer dans le jeu même si un message est
 
 L'approche peut s'y afficher aussi : [la tête haute](#bord-voler). Elle s'allume et se place ici. Pareil pour le cap vers un repère de la [CARTE](#carte).
 
+# Clips vidéo
+
+Helm peut filmer ta partie, sans autre logiciel. C'est éteint d'origine : allume-le dans **RÉGLAGES**, **Star Citizen**, **CLIPS**.
+
+- **CLIP** garde ce qui vient de se passer, jusqu'à cinq minutes en arrière. Tu choisis combien.
+- **FILMER** enregistre en direct, jusqu'à ce que tu touches à nouveau le bouton.
+
+Les deux touches arrivent dans la colonne de droite. Tu peux aussi leur donner une touche du clavier ou un bouton de ta manette, ou le demander à Iris.
+
+## Où vont les vidéos
+
+Dans **Vidéos**, **Helm**, ou dans le **dossier de sortie** que tu choisis. S'il ne répond plus, un disque débranché par exemple, la vidéo va dans celui d'origine et Helm te le dit.
+
+## Ce qu'on voit
+
+- **Le jeu** : sa fenêtre, et elle seule.
+- **L'écran du jeu** : tout ce qui s'y affiche, avec la tête haute de Helm. Une autre fenêtre ouverte dessus y sera aussi.
+
+## Ce qu'on entend
+
+| Le son | Dans la vidéo |
+|---|---|
+| Le jeu | Oui, avec ce que les joueurs disent près de toi dans le jeu |
+| Iris, les stations et Fréquence Orbite | Oui |
+| Ta voix | Seulement les phrases que tu dis à Iris |
+| Discord et Spotify | Jamais |
+
+Chacun des sons du « oui » se coupe dans les réglages.
+
+> La vidéo est codée par ta carte graphique. Si le jeu perd des images, baisse la **Qualité** ou la **Hauteur de l'image**, ou passe à 30 images par seconde.
+
 # Suivi de la tête
 
 Helm peut suivre ta tête et faire bouger la vue du jeu, avec un clip infrarouge ou une simple webcam.
@@ -1138,6 +1172,7 @@ En vol, **RECENTRER** reste dans la colonne de droite.
 | Le vaisseau descend tout seul | RÉGLAGES, Star Citizen, TOUCHES, MANETTES : le test dit quel axe dérive, et quelle zone morte mettre |
 | La musique baisse toute seule quand quelqu'un parle | C'est l'Atténuation de Discord. Dans Discord : Paramètres, Voix et vidéo, Atténuation à 0 % |
 | Une planète de la CARTE n'a pas sa vraie surface | Helm la dessine tant qu'il n'a pas lu son image dans le jeu. Il lui faut Star Citizen installé sur ce PC, et quelques minutes la première fois |
+| Un clip est muet, ou refuse de se faire | RÉGLAGES, Star Citizen, CLIPS, En ce moment : Helm dit ce qui bloque. Le jeu doit être lancé, et sa fenêtre ne doit pas être réduite |
 | EXTERNE a disparu | Helm ne voit plus de câble audio virtuel. Il revient dès que VB-CABLE est là |
 
 ## Si le jeu rame avec Helm
@@ -1152,7 +1187,8 @@ La plupart du temps, le jeu prend déjà toute la carte graphique et n'en laisse
 Dans Helm, tu peux aussi :
 
 - allumer **Laisser la carte graphique au jeu**, dans **RÉGLAGES**, **Iris**, **VOIX** : elle ne dit alors que ses phrases enregistrées ;
-- couper l'**IA locale**, ou ne pas l'installer.
+- couper l'**IA locale**, ou ne pas l'installer ;
+- alléger ou éteindre les [clips vidéo](#clips-video), si tu les as allumés.
 
 Helm ne change jamais ces réglages à ta place.
 
@@ -1162,7 +1198,7 @@ Toujours bloqué ? **RÉGLAGES**, **Helm**, **Ouvrir les logs**. Le fichier helm
 
 - **Il ne joue pas à ta place.** Un appui ou une phrase, une commande. Seule exception, si tu l'allumes : [les étapes enchaînées](#hangar-les-etapes-enchainees), que tu lances toi-même. Aucun automatisme.
 - **Il ne lit pas la mémoire du jeu** et ne modifie aucun de ses fichiers. Il utilise la télémétrie que Star Citizen propose dans ses options.
-- **Il n'envoie pas tes données.** Ta voix, ta partie et ton stock restent sur ton PC.
+- **Il n'envoie pas tes données.** Ta voix, ta partie, tes vidéos et ton stock restent sur ton PC.
 - **Il n'éjecte pas et ne lance pas l'autodestruction**, même si tu le demandes à Iris.
 
 Helm est gratuit, indépendant et non officiel. Il n'est ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.

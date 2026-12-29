@@ -6,8 +6,8 @@
 #endif
 ; L'extension de navigateur que lit « Mon hangar » (la même que dans src\main\services\hangar.js)
 #define Xplorer "bhkgemjdepodofcnmekdobmmbifemhkc"
-; Le dossier en ligne des packs (le même que dans src\main\services\paquet.js)
-#define Packs "1uTJ_nX2Bs7hcf8kUU3EtirH0CMGFKFHi"
+; L'adresse des packs sur GitHub (la même que dans src\main\services\paquet.js)
+#define Packs "https://github.com/Deadspyer/helm-packs/releases/download/"
 ; Tailles en Mo, mesurées par package.ps1
 #include "tailles.iss"
 #ifdef ESSAI
@@ -505,7 +505,7 @@ begin
   end;
 end;
 
-// Les phrases d'Iris et les épisodes de la radio : le dossier en ligne donne l'adresse des deux fichiers de chaque pack, le petit donne
+// Les phrases d'Iris et les épisodes de la radio : deux fichiers par pack, sur GitHub, à une adresse qui ne change pas. Le petit donne
 // l'empreinte du gros. Le même pack déjà sur ce PC n'est pas repris. Un échec n'arrête rien : Helm s'en charge à son lancement
 // (services\paquet.js)
 function Entre(S, Avant, Apres: String): String;
@@ -513,17 +513,6 @@ var P: Integer;
 begin
   Result := ''; P := Pos(Avant, S); if P = 0 then Exit;
   S := Copy(S, P + Length(Avant), Length(S)); P := Pos(Apres, S); if P > 0 then Result := Copy(S, 1, P - 1);
-end;
-// Dans la page du dossier : id="entry-XXXX" … flip-entry-title">nom du fichier<
-function Lien(Page, Nom: String): String;
-var P: Integer; Id: String;
-begin
-  Result := ''; P := Pos('flip-entry-title">' + Nom + '<', Page); if P = 0 then Exit;
-  Page := Copy(Page, 1, P); Id := '';
-  repeat
-    P := Pos('id="entry-', Page); if P > 0 then begin Page := Copy(Page, P + 10, Length(Page)); Id := Copy(Page, 1, Pos('"', Page) - 1); end;
-  until P = 0;
-  if Id <> '' then Result := 'https://drive.usercontent.google.com/download?id=' + Id + '&export=download&confirm=t';
 end;
 function Prend(P: TDownloadWizardPage; Url, Nom, Empreinte: String): Boolean;
 begin
@@ -537,21 +526,18 @@ begin
   if not Radio then Result := FileExists(Ici) and (Lowercase(GetSHA256OfFile(Ici)) = Sha)
   else Result := (Version <> '') and LoadStringFromFile(ExpandConstant('{#DONNEES}\radio\episodes.json'), S) and (Pos('"version":"' + Version + '"', String(S)) > 0);
 end;
-// Rend 0 (déjà à jour), 1 (téléchargé) ou 2 (raté)
+// Quoi : le nom du pack en ligne. Rend 0 (déjà à jour), 1 (téléchargé) ou 2 (raté)
 function PrendrePack(P: TDownloadWizardPage; Radio: Boolean; Quoi, Zip, Version: String): Integer;
-var Page, Info: AnsiString; Url, Sha: String;
+var Info: AnsiString; Url, Sha: String;
 begin
   Result := 2;
   P.Show;
   try
     try
-      Url := 'https://drive.google.com/embeddedfolderview?id={#Packs}';
+      Url := '{#Packs}' + Quoi + '/' + Version;
 #ifdef ESSAI
       if ExpandConstant('{param:' + Quoi + '|ok}') = 'coupe' then Url := 'https://127.0.0.1:9/rien';
 #endif
-      Prend(P, Url, 'dossier.html', '');
-      if not LoadStringFromFile(ExpandConstant('{tmp}\dossier.html'), Page) then RaiseException('dossier illisible');
-      Url := Lien(String(Page), Version); if Url = '' then RaiseException('pas de version dans le dossier');
       Prend(P, Url, Version, '');
       if not LoadStringFromFile(ExpandConstant('{tmp}\') + Version, Info) then RaiseException('version illisible');
       Sha := Lowercase(Entre(Entre(String(Info), '"sha256"', '}'), '"', '"'));
@@ -561,8 +547,7 @@ begin
 #endif
       if PackDeja(Radio, Entre(Entre(String(Info), '"version"', ','), '"', '"'), Sha) then begin Result := 0; Log(Quoi + ' : déjà à jour'); end
       else begin
-        Url := Lien(String(Page), Zip); if Url = '' then RaiseException('pas de pack dans le dossier');
-        Prend(P, Url, Zip, Sha); Result := 1; Log(Quoi + ' : téléchargé');
+        Prend(P, '{#Packs}' + Quoi + '/' + Zip, Zip, Sha); Result := 1; Log(Quoi + ' : téléchargé');
       end;
     except
       Log(Quoi + ' : ' + GetExceptionMessage);

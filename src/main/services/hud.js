@@ -4,7 +4,7 @@
 //  - Elle n'est à l'écran que le temps d'un message. Le reste du temps elle est cachée : rien à dessiner sur le jeu.
 //  - La souris passe au travers, et elle ne prend jamais le clavier ni le premier plan.
 //  - C'est une fenêtre de Windows comme une autre : elle n'entre pas dans le jeu, ne lit et ne change rien chez lui.
-//  - Elle est absente des captures d'écran, donc la lecture du scan de minage ne tombe pas dessus.
+//  - Elle est absente des captures d'écran, donc la lecture du scan de minage ne tombe pas dessus. Seule exception : pendant que Helm filme l'écran (clips).
 const path = require("path");
 const { BrowserWindow, screen, ipcMain } = require("electron");
 
@@ -34,6 +34,8 @@ class Hud {
     ipcMain.on("hud:vide", this.surVide);
   }
   actif() { return this.settings.get("hud.on") === true; }
+  // Helm filme l'écran (services/clips.js) : la fenêtre doit y être. Sinon, absente des captures
+  expose(oui) { this.expo = oui; if (this.win && !this.win.isDestroyed()) this.win.setContentProtection(!oui); }
 
   // ---------------------------------------------------------------- place et allure
   ecran() {
@@ -67,7 +69,7 @@ class Hud {
     });
     w.setIgnoreMouseEvents(true);
     w.setAlwaysOnTop(true, "screen-saver");
-    w.setContentProtection(true);
+    w.setContentProtection(!this.expo);
     w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     w.webContents.on("will-navigate", (e) => e.preventDefault());
     w.webContents.on("console-message", (e, level, message) => { if (level >= 2) console.warn("[hud]", message); });

@@ -156,6 +156,12 @@ body.demo #rail .logo small::after { color: var(--warn); }
 .s-ext .b-extm { flex: 0 0 3.6rem; } .s-ext .b-extm[hidden] { display: none; }
 .s-ext .s-btn.on { color: var(--ok); border-color: rgba(52,211,153,0.5); background: rgba(52,211,153,0.12); }
 .s-ext .s-btn.wait { opacity: 0.6; }
+/* Clips vidéo : garder les dernières minutes, filmer en direct (core/clips.js) */
+.s-clip { display: flex; gap: 0.4rem; flex: none; } .s-clip[hidden] { display: none; }
+.s-clip .s-btn { height: 3.4rem; font-size: 1.16rem; letter-spacing: 0.03em; } .s-clip .s-btn .ico { width: 1.6rem; height: 1.6rem; } .s-clip .s-btn[hidden] { display: none; }
+.s-clip .b-clip { color: var(--dim); } .s-clip .b-clip.on { color: var(--text); } .s-clip .b-clip.wait { opacity: 0.6; }
+.s-clip .b-rec i { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--bad); flex: none; }
+.s-clip .b-rec.rec { color: var(--bad); border-color: rgba(248,113,113,0.5); background: rgba(248,113,113,0.14); font-variant-numeric: tabular-nums; } .s-clip .b-rec.rec i { border-radius: 0.2rem; }
 
 /* ---------- Cadre v2 : modes dans l'en-tête, état du perso, contrats, notifications */
 .s-vit { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0.45rem 0.2rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }

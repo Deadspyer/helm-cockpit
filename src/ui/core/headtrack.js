@@ -274,11 +274,11 @@ export function recenter() { avant = null; wantCenter = true; }
 
 // ------------------------------------------------------------------ bouton de joystick « centrer »
 // Lu par l'API Gamepad du navigateur (lecture seule de la manette, rien n'est envoyé au jeu)
-// Au même endroit : le bouton qui coupe et remet la voix d'Iris (Réglages › Iris), et celui de MA POSITION (Réglages › Touches)
+// Au même endroit : le bouton qui coupe et remet la voix d'Iris (Réglages › Iris), celui de MA POSITION (Réglages › Touches), ceux des clips
 let padTimer = 0, saisie = 0;
 const padPrev = {};
 const pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
-const PAD_FAIT = { "headtrack.centerPad": () => S("headtrack.enabled") && recenter(), "assistant.mutePad": () => bus.emit("bouton-voix"), "position.pad": () => bus.emit("bouton-position") };
+const PAD_FAIT = { "headtrack.centerPad": () => S("headtrack.enabled") && recenter(), "assistant.mutePad": () => bus.emit("bouton-voix"), "position.pad": () => bus.emit("bouton-position"), "clips.padGarde": () => bus.emit("bouton-clip"), "clips.padRec": () => bus.emit("bouton-rec") };
 function padTick() {
   let l = null;
   for (const cle of Object.keys(PAD_FAIT)) {

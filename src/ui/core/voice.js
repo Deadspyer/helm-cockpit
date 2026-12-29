@@ -112,6 +112,8 @@ export function silence() {
 // Communication externe : la voix d'Iris part aussi dans ce nœud (réglé par externe.js), sinon seulement dans le casque
 let castNode = null;
 export function setCast(n) { castNode = n; }
+let priseNode = null; // clips vidéo : sa voix et celles des stations y vont aussi (core/clips.js)
+export function setPrise(n) { priseNode = n; }
 export function audioCtx() { return audio(); }
 function audio() {
   if (!ctx) ctx = new AudioContext({ latencyHint: "interactive" });
@@ -144,6 +146,7 @@ function output(ac) {
   out.gain.value = vol();
   out.connect(ac.destination);
   if (castNode) out.connect(castNode);
+  if (priseNode) out.connect(priseNode);
   const amt = reverbAmt() / 100;
   if (amt <= 0) return out;
   const r = { wet: 0.45 * amt, dry: 1 - 0.15 * amt };
@@ -200,7 +203,7 @@ function beep(ac, at, out, f = 1250, len = 0.09) {
 }
 function playRadio(ac, buf) {
   return new Promise((resolve) => {
-    const out = ac.createGain(); out.gain.value = rvol(); out.connect(ac.destination);
+    const out = ac.createGain(); out.gain.value = rvol(); out.connect(ac.destination); if (priseNode) out.connect(priseNode);
     const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 380;
     const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3000;
     const mid = ac.createBiquadFilter(); mid.type = "peaking"; mid.frequency.value = 1700; mid.Q.value = 1.2; mid.gain.value = 6;
