@@ -128,6 +128,11 @@ Source: "{tmp}\Phrases_Iris.zip"; DestDir: "{#DONNEES}\phrases"; DestName: "phra
 ; Les épisodes de la radio, pareil. Helm déballe ce zip à son premier lancement (services\radio.js)
 Source: "{tmp}\Frequence_Orbite.zip"; DestDir: "{#DONNEES}\radio"; DestName: "pack.zip"; Flags: external ignoreversion uninsneveruninstall; Check: RadioVenue
 
+[UninstallDelete]
+; Le fichier des choix est écrit par l'installeur : sans cette ligne, il restait seul dans le dossier
+Type: files; Name: "{app}\helm-install.ini"
+Type: dirifempty; Name: "{app}"
+
 [INI]
 ; Lu puis effacé par Helm au premier lancement, qui règle alors lui-même le démarrage avec Windows
 Filename: "{app}\helm-install.ini"; Section: "install"; Key: "startWithWindows"; String: "1"; Components: windows\demarrage

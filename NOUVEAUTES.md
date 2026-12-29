@@ -10,6 +10,7 @@ Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 
 - **Les étapes enchaînées** sont toutes éteintes dans une nouvelle installation : à toi de les allumer dans RÉGLAGES, Star Citizen. Si tu avais déjà Helm, rien ne change.
 - **Mentions légales** : les sites qui partagent leurs données s'ouvrent d'un appui, et un bouton mène au serveur Discord de Helm.
 - Les anciens plans de vaisseaux de maps.adi.sc sont retirés. Les modèles 3D restent.
+- Corrigé : la désinstallation ne laisse plus de petit fichier dans le dossier de Helm.
 
 ## 0.6.26.0 (29/12/2026)
 
