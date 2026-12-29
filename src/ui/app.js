@@ -536,7 +536,7 @@ async function bootWeb() {
   demarragePret();
   if (affiche) setTimeout(affiche, 4000); // l'écran de démarrage est passé
   // Premier démarrage : Discord et Spotify, s'ils ont été choisis à l'installation et ne sont pas encore reliés
-  setTimeout(() => import("./modules/liaisons.js").then((m) => m.premierDemarrage()).catch((e) => console.error("[liaisons]", e)).then(() => import("./modules/majjeu.js")).then((m) => m.suisMaj()).catch((e) => console.error("[maj du jeu]", e)), 4500);
+  setTimeout(() => import("./modules/liaisons.js").then((m) => m.premierDemarrage()).then((f) => void import("./modules/images60.js").then((m) => m.premierGuide(f)).catch((e) => console.error("[60 images]", e))).catch((e) => console.error("[liaisons]", e)).then(() => import("./modules/majjeu.js")).then((m) => m.suisMaj()).catch((e) => console.error("[maj du jeu]", e)), 4500);
   // Trouvée dans le profil du jeu, elle n'est à taper nulle part ; sinon, on dit où la créer
   if (store.status.state === "auth" && !store.status.cle && !store.info.demo) toast("Crée la passphrase dans les options du jeu (Comms) : Helm la trouvera tout seul", "warn");
 })();

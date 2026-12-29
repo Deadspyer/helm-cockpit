@@ -17,7 +17,7 @@ const LOCAUX = ["game.address", "modules", "scan.display", "binds.file", "binds.
 const DEFAULTS = {
   version: 6,
   game: { address: "127.0.0.1:2942", enabled: true },
-  accueil: { liaisons: false, jeu: "" }, // déjà vus : la fenêtre « Relier Discord et Spotify », la version du jeu
+  accueil: { liaisons: false, images60: false, jeu: "" }, // déjà vus : la fenêtre « Relier Discord et Spotify », le guide des 60 images, la version du jeu
   display: { target: "auto", scale: "1", themeShip: true, theme: "helm", windowed: false, noFocus: true, souris: false, hideTaskbar: true, startWithWindows: false, keepAwake: false, winBounds: null, explain: false, boot: true, bootSound: true, bootVol: 0.8 },
   // Écran de veille : scenes | fichier | rien ; minutes sans toucher Helm ; scènes laissées de côté ; image ou vidéo du joueur
   veille: { quoi: "scenes", min: "10", sans: [], fichier: "" },

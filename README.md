@@ -6,6 +6,8 @@ Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Rob
 
 *A touch dashboard for Star Citizen, with Iris, a voice assistant. Free, unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium Games. The interface is in French for now.*
 
+> This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners. Official site: [robertsspaceindustries.com](https://robertsspaceindustries.com)
+
 ![L'écran BORD](src/aide/images/bord.webp)
 
 ## Où ça en est
@@ -36,7 +38,10 @@ Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Rob
 
 - Windows 11 (pas essayé sur Windows 10) et Star Citizen, avec la télémétrie allumée dans les options du jeu.
 - Un écran tactile, c'est mieux. Une souris suffit.
-- Pour la voix naturelle et l'IA d'Iris : une carte graphique NVIDIA. Sans elles, Helm marche quand même.
+- 16 Go de mémoire vive et une carte graphique de 4 Go au minimum : c'est le jeu qui les demande. 32 Go et 8 Go, c'est mieux.
+- Pour la voix d'Iris : une carte NVIDIA de 8 Go au moins. Pour discuter avec elle : 12 Go au moins, 16 conseillés. Sans elles, Helm fonctionne quand même.
+
+Le détail, et ce qui a été mesuré : [REQUIREMENTS.md](REQUIREMENTS.md) *(English too)*.
 
 ## Le code
 
@@ -53,5 +58,7 @@ Pour lancer la démo, sans le jeu, avec Node.js : `npm install`, puis `npm run d
 [UEX](https://uexcorp.space), [FleetYards](https://fleetyards.net), le [wiki Star Citizen](https://starcitizen.tools) et l'API de la communauté, pour les données. OpenTrack, pour le suivi de la tête. La liste complète est dans la licence.
 
 Helm est développé avec Claude, l'IA d'Anthropic.
+
+L'histoire d'Iris et sa radio sont des fictions de fan. *This is a work of fan fiction. All characters, places, events, ships, and ship designs, and other content originating from Star Citizen, Squadron 42, or other content produced or created by its publishers or developers, are the property of Cloud Imperium Rights LLC and Cloud Imperium Rights Limited.*
 
 *This is an unofficial Fansite. Star Citizen, its images and its names: © 2012-2026 Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.*

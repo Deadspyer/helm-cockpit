@@ -2,7 +2,7 @@
 ; Installation pour l'utilisateur seul (pas de droits administrateur) dans %LOCALAPPDATA%\Programs\Helm.
 
 #ifndef AppVer
-  #define AppVer "0.6.26.1"
+  #define AppVer "0.6.27.0"
 #endif
 ; L'extension de navigateur que lit « Mon hangar » (la même que dans src\main\services\hangar.js)
 #define Xplorer "bhkgemjdepodofcnmekdobmmbifemhkc"
@@ -199,7 +199,8 @@ var
   // Une page qui avance : l'écran de Helm montré, son mot et la barre
   DVue: array of TBitmapImage; DMot: array of TLabel; DPiste, DPlein: array of TPanel; DNum: array of Integer;
   PNom, PPoint: array of TLabel; // les étapes, dans la colonne
-  BSuivant: TBitmapImage; TSuivant, TRetour, TAnnuler, TDepart, TPied, FTitre, FTexte, FTailles, LOui, LNon: TLabel;
+  BSuivant: TBitmapImage; TSuivant, TRetour, TAnnuler, TDepart, TPied, FTitre, FAlerte, FTexte, FTailles, LOui, LNon: TLabel;
+  CarteNom: String; CarteMo, RamMo: Integer; CarteNv: Boolean; // la carte graphique et la mémoire vive de ce PC
   Choisi: Integer; // la ligne d'Inno dont la fiche est montrée
   AncienClic: TNotifyEvent;
   Telecharge, TelePhrases, TeleRadio: TDownloadWizardPage;
@@ -209,10 +210,10 @@ var
   PAvant: TWizardPage;
   ATextes: array of TNewStaticText; AApres: array of Integer; // la page « Avant d'installer » : ses textes, et l'espace laissé après chacun
 
-const L_IRIS = 1; L_EXTERNE = 6; L_HANGAR = 8; L_DISCORD = 11; L_SPOTIFY = 12; L_RADIO = 13; L_DEMARRAGE = 15; L_BUREAU = 16;
+const L_IRIS = 1; L_VOIX = 2; L_IA = 5; L_EXTERNE = 6; L_HANGAR = 8; L_DISCORD = 11; L_SPOTIFY = 12; L_RADIO = 13; L_DEMARRAGE = 15; L_BUREAU = 16;
   CARTE = 0; BANDE = 1; OPTION = 2;
 // Les couleurs de Helm (base.css), en bleu-vert-rouge comme les veut Windows
-  C_FOND = $0E0906; C_PANNEAU = $1D140D; C_LIGNE = $52402E; C_CLAIR = $F7F0E8; C_DOUX = $BAA895; C_MUET = $86725F; C_ACCENT = $F0C94C;
+  C_FOND = $0E0906; C_PANNEAU = $1D140D; C_LIGNE = $52402E; C_CLAIR = $F7F0E8; C_DOUX = $BAA895; C_MUET = $86725F; C_ACCENT = $F0C94C; C_ORANGE = $24BFFB;
 
 // ---------------------------------------------------------------- les couleurs de Helm
 function SetWindowTheme(Fenetre: HWND; Theme, Listes: String): Integer; external 'SetWindowTheme@uxtheme.dll stdcall delayload';
@@ -337,6 +338,73 @@ begin
   end;
 end;
 
+// ---------------------------------------------------------------- ce que ce PC peut porter
+// La voix et l'IA d'Iris tournent sur la carte graphique, à côté du jeu. Mesuré le 29/12/2026 sur une RTX 4090 : 2,1 Go pour sa voix et
+// 7,5 Go pour ses conversations. CIG demande 4 Go et 16 Go de mémoire vive pour le jeu, et conseille 8 et 32. Tout est lu dans Windows,
+// rien n'est envoyé. Une carte ou une mémoire pas reconnue : aucun conseil
+function GetPhysicallyInstalledSystemMemory(var Ko: Int64): BOOL; external 'GetPhysicallyInstalledSystemMemory@kernel32.dll stdcall delayload';
+// Win32_VideoController plafonne à 4 Go : la vraie taille est dans la fiche du pilote (8 octets, le plus petit d'abord)
+function MemoireDe(Nom: String): Integer;
+var L: TArrayOfString; I, Mo: Integer; Cle, D: String; B: AnsiString;
+begin
+  Result := 0; Cle := 'SYSTEM\CurrentControlSet\Control\Class\' + '{4d36e968-e325-11ce-bfc1-08002be10318}';
+  if RegGetSubkeyNames(HKLM64, Cle, L) then for I := 0 to GetArrayLength(L) - 1 do
+    if RegQueryStringValue(HKLM64, Cle + '\' + L[I], 'DriverDesc', D) and (D = Nom) and RegQueryBinaryValue(HKLM64, Cle + '\' + L[I], 'HardwareInformation.qwMemorySize', B) and (Length(B) >= 5) then begin
+      Mo := Ord(B[3]) div 16 + Ord(B[4]) * 16 + Ord(B[5]) * 4096; if Mo > Result then Result := Mo;
+    end;
+end;
+procedure LirePC;
+var W, S, R: Variant; I, Mo: Integer; N: String; Ko: Int64;
+begin
+  CarteNom := ''; CarteMo := 0; CarteNv := False; RamMo := 0;
+  try if GetPhysicallyInstalledSystemMemory(Ko) then RamMo := Integer(Ko div 1024); except end;
+  try
+    W := CreateOleObject('WbemScripting.SWbemLocator'); S := W.ConnectServer('.', 'root\CIMV2'); R := S.ExecQuery('SELECT Name FROM Win32_VideoController');
+    for I := 0 to R.Count - 1 do begin
+      N := R.ItemIndex(I).Name; Mo := MemoireDe(N);
+      if (CarteNom = '') or (Mo > CarteMo) then begin CarteNom := N; CarteMo := Mo; CarteNv := Pos('NVIDIA', Uppercase(N)) > 0; end;
+    end;
+  except Log('Carte graphique : ' + GetExceptionMessage); end;
+#ifdef ESSAI
+  if ExpandConstant('{param:carte|}') <> '' then begin CarteNom := ExpandConstant('{param:carte}'); CarteMo := StrToIntDef(ExpandConstant('{param:vram|0}'), 0); RamMo := StrToIntDef(ExpandConstant('{param:ram|0}'), 0); CarteNv := Pos('NVIDIA', Uppercase(CarteNom)) > 0; end;
+#endif
+  Log(Format('Ce PC : %s, %d Mo, %d Mo de mémoire vive', [CarteNom, CarteMo, RamMo]));
+end;
+function Go(Mo: Integer): String; begin Result := IntToStr((Mo + 512) div 1024) + ' Go'; end;
+// Pour sa voix et ses conversations : 0 rien à dire, 1 un peu juste, 2 déconseillé
+function Verdict(I: Integer): Integer;
+begin
+  Result := 0; if (I <> L_VOIX) and (I <> L_IA) then Exit;
+  if (RamMo > 0) and (RamMo < 15800) then Result := 2;
+  if (CarteNom = '') or (CarteNv and (CarteMo = 0)) then Exit;
+  if not CarteNv then Result := 2
+  else if I = L_VOIX then begin if CarteMo < 7800 then Result := 2 else if (CarteMo < 11800) and (Result = 0) then Result := 1; end
+  else if CarteMo < 11800 then Result := 2 else if (Result = 0) and ((CarteMo < 15800) or ((RamMo > 0) and (RamMo < 31000))) then Result := 1;
+end;
+function Pourquoi(I: Integer): String;
+var V: Integer;
+begin
+  Result := ''; V := Verdict(I); if V = 0 then Exit;
+  if V = 2 then Result := 'Déconseillé sur ce PC. ' else Result := 'Un peu juste sur ce PC. ';
+  if (RamMo > 0) and (RamMo < 15800) then Result := Result + 'Il a ' + Go(RamMo) + ' de mémoire vive, et le jeu en demande déjà 16.'
+  else if not CarteNv then begin
+    if I = L_VOIX then Result := Result + 'Sa voix est faite pour une carte NVIDIA. Sans elle, Iris garde la voix de Windows.'
+    else Result := Result + 'Sans carte NVIDIA, l''IA risque de passer par le processeur, et ses réponses de traîner.';
+  end
+  else if (I = L_IA) and (CarteMo >= 15800) then Result := Result + 'Il a ' + Go(RamMo) + ' de mémoire vive, et le jeu en conseille 32.'
+  else begin
+    if I = L_VOIX then Result := Result + 'Sa voix prend 2 à 3 Go sur la carte graphique' else Result := Result + 'Quand elle réfléchit, l''IA prend 7,5 Go sur la carte graphique';
+    Result := Result + '. Tu en as ' + IntToStr((CarteMo + 512) div 1024) + ', et le jeu en conseille déjà 8.';
+  end;
+end;
+// Ce qui est déconseillé est éteint d'avance, jamais interdit. Une mise à jour garde les choix déjà faits
+procedure Conseiller(Toujours: Boolean);
+begin
+  if WizardSilent or (ExpandConstant('{param:components|}') <> '') or not Toujours and (WizardForm.PrevAppDir <> '') then Exit;
+  if Verdict(L_IA) = 2 then WizardSelectComponents('!iris\ia');
+  if Verdict(L_VOIX) = 2 then WizardSelectComponents('!iris\voix');
+end;
+
 procedure MontrerFiche;
 var I, Dl, Disque, SDl, SDisque, SNeuf: Integer; Nom, Texte: String; Libre, Tout: Int64;
 begin
@@ -349,7 +417,8 @@ begin
   Fiche(I, Nom, Texte, Dl, Disque);
   FTitre.Caption := WizardForm.ComponentsList.ItemCaption[I];
   if (Note <> '') and (I = NoteI) then Texte := Note + #13#10#13#10 + Texte;
-  FTexte.Caption := Texte;
+  FTexte.Caption := Texte; FAlerte.Caption := Pourquoi(I); FAlerte.Visible := FAlerte.Caption <> ''; FTexte.Top := FAlerte.Top;
+  if FAlerte.Visible then FTexte.Top := FAlerte.Top + FAlerte.Height + 8 * Dpi div 96;
   if (Dl = 0) and (Disque = 0) then Nom := 'Rien à télécharger, compris dans Helm.'
   else begin
     if Deja(I) then Nom := 'Déjà sur ce PC, rien à retélécharger' else if Dl = 0 then Nom := 'À télécharger : rien' else Nom := 'À télécharger : ' + Taille(Dl);
@@ -384,6 +453,25 @@ begin
   Result := TPanel.Create(WizardForm); Result.Parent := Dans; Result.BevelOuter := bvNone; Result.ParentBackground := False; Result.Color := Couleur; Result.SetBounds(Ech(X), Ech(Y), Ech(L), Ech(H));
 end;
 
+// La page « Ton PC » : ce qui a été lu, et ce que ça donne
+procedure MontrerPC;
+var T: String; V, A: Integer; P: TWinControl; L: TLabel;
+begin
+  P := WizardForm.SelectDirPage; V := Verdict(L_VOIX); A := Verdict(L_IA);
+  Mot(P, 0, 268, 0, 'Ton PC et l''IA d''Iris', 10, C_CLAIR, True);
+  T := 'Carte graphique non reconnue'; if CarteNom <> '' then T := CarteNom; if CarteMo > 0 then T := T + ', ' + Go(CarteMo); if RamMo > 0 then T := T + '. Mémoire vive : ' + Go(RamMo);
+  Mot(P, 0, 292, 0, T + '.', 9, C_DOUX, False);
+  if (CarteNom = '') or (CarteNv and (CarteMo = 0)) then T := 'Pour l''IA d''Iris, il faut une carte NVIDIA : 8 Go au moins pour sa voix, 16 Go pour discuter avec elle à côté du jeu.'
+  else if (V = 0) and (A = 0) then T := 'Tu peux tout prendre : la voix et les conversations d''Iris tournent à côté du jeu.'
+  else if not CarteNv then T := 'Attention, la vraie voix d''Iris et ses conversations sont faites pour une carte NVIDIA. Il est conseillé de ne pas les prendre : Iris parlera avec la voix de Windows.'
+  else if V = 2 then T := 'Attention, ce PC est léger pour l''IA locale. Il est conseillé de ne prendre ni sa vraie voix, ni ses conversations : Iris parlera avec la voix de Windows, et le jeu ne ralentira pas.'
+  else if A = 2 then T := 'Attention, ce PC est un peu léger pour l''IA locale. Sa voix passe, mais il est conseillé de ne pas prendre ses conversations : le jeu ralentirait à chaque réponse.'
+  else T := 'Sa voix et ses conversations passent, mais c''est un peu juste : le jeu peut ralentir quand elle répond.';
+  if (V = 2) or (A = 2) then if WizardForm.PrevAppDir = '' then T := T + ' C''est éteint d''avance à la page suivante, à toi de voir.' else T := T + ' À la page suivante, à toi de voir.';
+  L := Mot(P, 0, 314, 666, T, 9, C_CLAIR, False); if (V > 0) or (A > 0) then L.Font.Color := C_ORANGE;
+  Mot(P, 0, 392, 666, 'Une IA à côté du jeu fait travailler et chauffer le PC. Surveille ses températures. L''auteur de Helm n''est pas responsable d''une panne ou d''un dégât matériel, en particulier sous les configurations conseillées.', 9, C_DOUX, False);
+end;
+
 // La carte où est rangée une ligne d'Inno
 function CarteDe(I: Integer): Integer;
 begin
@@ -402,7 +490,7 @@ begin
     end;
     if ZGenre[K] = OPTION then begin
       Vu := CarteDe(ZLigne[K]) = CarteDe(Choisi); ZInter[K].Visible := Vu; ZNom[K].Visible := Vu;
-      if ZLigne[K] = Choisi then ZNom[K].Font.Color := C_ACCENT else ZNom[K].Font.Color := C_CLAIR;
+      if ZLigne[K] = Choisi then ZNom[K].Font.Color := C_ACCENT else if Verdict(ZLigne[K]) = 2 then ZNom[K].Font.Color := C_ORANGE else ZNom[K].Font.Color := C_CLAIR;
     end;
   end;
 end;
@@ -462,7 +550,7 @@ end;
 procedure ClicDepart(Sender: TObject);
 begin
   WizardForm.TypesCombo.ItemIndex := 0;
-  WizardForm.TypesCombo.OnChange(WizardForm.TypesCombo);
+  WizardForm.TypesCombo.OnChange(WizardForm.TypesCombo); Conseiller(True);
   Note := ''; DiscordAvant := WizardForm.ComponentsList.Checked[L_DISCORD];
   Redessine; MontrerFiche;
 end;
@@ -649,7 +737,7 @@ begin
     Element(SelectComponentsPage, CARTE, L_IRIS, 0, 0, 'Iris', 'L''assistante de bord'); Element(SelectComponentsPage, CARTE, 7, 226, 0, 'Suivi de la tête', 'Webcam ou infrarouge'); Element(SelectComponentsPage, CARTE, L_HANGAR, 452, 0, 'Mon hangar', 'Tes vaisseaux en 3D');
     Element(SelectComponentsPage, CARTE, 9, 0, 74, 'Tablette', 'Helm sur un autre écran'); Element(SelectComponentsPage, CARTE, L_DISCORD, 226, 74, 'Discord', 'Salon, micro et chat'); Element(SelectComponentsPage, CARTE, L_SPOTIFY, 452, 74, 'Spotify', 'Ta musique et la radio');
     Image(SelectComponentsPage, 'fiche-' + Jeu, 0, 152, 666, 290);
-    FTitre := Mot(SelectComponentsPage, 18, 164, 0, '', 12, C_ACCENT, True); FTexte := Mot(SelectComponentsPage, 18, 192, 380, '', 9, C_CLAIR, False); FTailles := Mot(SelectComponentsPage, 18, 398, 0, '', 9, C_DOUX, False);
+    FTitre := Mot(SelectComponentsPage, 18, 164, 0, '', 12, C_ACCENT, True); FAlerte := Mot(SelectComponentsPage, 18, 192, 380, '', 9, C_ORANGE, False); FTexte := Mot(SelectComponentsPage, 18, 192, 380, '', 9, C_CLAIR, False); FTailles := Mot(SelectComponentsPage, 18, 398, 0, '', 9, C_DOUX, False);
     for I := 2 to 6 do Element(SelectComponentsPage, OPTION, I, 424, 170 + 38 * (I - 2), ComponentsList.ItemCaption[I], '');
     Element(SelectComponentsPage, OPTION, L_RADIO, 424, 170, 'Fréquence Orbite', '');
     TDepart := Mot(SelectComponentsPage, 424, 408, 0, 'Revenir au choix de départ', 9, C_ACCENT, False); TDepart.OnClick := @ClicDepart; TDepart.Cursor := crHand;
@@ -671,6 +759,7 @@ begin
   Telecharge.ShowBaseNameInsteadOfUrl := True; TelePhrases.ShowBaseNameInsteadOfUrl := True; TeleRadio.ShowBaseNameInsteadOfUrl := True;
   PageDe(Telecharge); PageDe(TelePhrases); PageDe(TeleRadio);
   ReprendreAncienChoix; ProposerNouveautes;
+  LirePC; Conseiller(False); MontrerPC;
   // Les couleurs, une fois toutes les pages faites
   with WizardForm do begin
     Color := C_FOND; MainPanel.Color := C_FOND; WelcomePage.Color := C_FOND; InnerPage.Color := C_FOND; FinishedPage.Color := C_FOND;

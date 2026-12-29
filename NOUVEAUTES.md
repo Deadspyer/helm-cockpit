@@ -4,6 +4,13 @@ Numéro de version : le 3e chiffre change pour des nouveautés, le 4e pour des c
 
 Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 est la 0.6.21.0.
 
+## 0.6.27.0 (29/12/2026)
+
+- **L'installeur regarde ton PC** : ta carte graphique et ta mémoire vive. Trop juste pour la voix ou l'IA d'Iris, il te le dit et les éteint d'avance. À toi de les rallumer si tu veux.
+- **Star Citizen à 60 images par seconde** : Helm te montre où le régler, chez NVIDIA ou AMD, pour laisser de la place à Iris. Une fois après l'installation, puis dans RÉGLAGES, Star Citizen.
+- **Iris a une cousine.** Demande-lui, ou dis-lui qu'elle n'a pas fait ce que tu voulais. À la radio aussi, elle sait qui accuser.
+- **Mentions légales** : une clause sur le matériel, les phrases demandées par Cloud Imperium, et le lien vers le site officiel du jeu.
+
 ## 0.6.26.1 (29/12/2026)
 
 - **L'installeur** est aux couleurs de Helm, avec son logo. Il commence par une page qui dit ce que fait Helm, ses limites et ce que deviennent tes données.

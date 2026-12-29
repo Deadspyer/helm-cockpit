@@ -29,7 +29,13 @@ voir(P.reponses({ sujet: "metier" }, { ...F, metier: "Je réparais des moteurs, 
 
 // ------------------------------------------------------------------ elle : son secret ne sort nulle part
 const ELLE = await import("../src/ui/core/iris-nom.js"), H = await import("../src/ui/data/iris-histoire.js");
-const ecrit = [...ELLE.toutes("elegante"), ...ELLE.toutes("militaire"), ...H.STORY, ...H.default.flat().filter((x) => typeof x === "string")];
+const COUSINE = await import("../src/ui/core/iris-cousine.js");
+for (const ton of ["elegante", "piquante", "militaire"]) {
+  for (const q of [["cousine", 0], ["reproche", 0], ["reproche", 0.9]]) { const l = COUSINE.reponses({ sujet: q[0] }, ton, q[1]); voir(l.length > 1 && l.every((x) => x.length < 150), `sa cousine : ${q}, ${ton}`); if (ton === "militaire") voir(!l.some((x) => /\b(?:tu|toi|ton)\b/i.test(x)), `sa cousine : ${q}, le caractère militaire tutoie`); }
+  for (const x of COUSINE.toutes(ton)) voir(!/siri|apple|iphone|c'est fait|voilà, fait/i.test(x), `sa cousine : « ${x} » dit un nom, ou que c'est fait`);
+}
+voir(!COUSINE.RADIO.some((x) => /[{}]/.test(x)), "sa cousine, à la radio : un trou dans une phrase");
+const ecrit = [...COUSINE.toutes("elegante"), ...COUSINE.toutes("piquante"), ...COUSINE.toutes("militaire"), ...ELLE.toutes("elegante"), ...ELLE.toutes("militaire"), ...H.STORY, ...H.default.flat().filter((x) => typeof x === "string")];
 for (const x of ecrit) voir(!/refused|refus[ée]|interdite?\b|ill[ée]gale|c'est moi qu/i.test(x), `elle se trahit : « ${x} »`);
 for (const k of ["sigle", "prototype", "ia", "papiers", "recherche"]) for (const ton of ["elegante", "piquante", "militaire"]) { const l = ELLE.reponses({ sujet: k }, ton); voir(l.length > 1 && l.every((x) => x.length < 150), `sur elle : ${k}, ${ton}`); if (ton === "militaire") voir(!l.some((x) => /\b(?:tu|toi|ton)\b/i.test(x)), `sur elle : ${k}, le caractère militaire tutoie`); }
 

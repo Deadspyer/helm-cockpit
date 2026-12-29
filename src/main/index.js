@@ -927,8 +927,10 @@ function registerIpc() {
   // Wiki des développeurs (page faite par build/wiki.mjs), dans le navigateur du PC
   // Les sites cités dans les mentions légales : cette liste, rien d'autre. Le contact est l'invitation du serveur Discord de Helm
 // (« contact » dans package.json, repris par l'installeur) ; vide, le bouton n'est pas montré
-const CONTACT = String(require(path.join(ROOT, "package.json")).contact || ""), SITES = { contact: CONTACT, uex: "https://uexcorp.space", api: "https://api.star-citizen.wiki", wiki: "https://starcitizen.tools", fleetyards: "https://fleetyards.net" };
+const CONTACT = String(require(path.join(ROOT, "package.json")).contact || ""), SITES = { contact: CONTACT, uex: "https://uexcorp.space", api: "https://api.star-citizen.wiki", wiki: "https://starcitizen.tools", fleetyards: "https://fleetyards.net", rsi: "https://robertsspaceindustries.com" };
 handle("app:site", (k) => (Object.hasOwn(SITES, k) && /^https:\/\//.test(SITES[k]) ? shell.openExternal(SITES[k]).then(() => ({ ok: true })) : { ok: false }));
+// La marque de la carte graphique, pour le guide des 60 images (NVIDIA d'abord : à côté d'une puce AMD ou Intel, c'est elle qui joue)
+handle("app:carte", async () => { const l = ((await app.getGPUInfo("basic").catch(() => null)) || {}).gpuDevice || [], a = (n) => l.some((g) => g.vendorId === n); return { marque: a(0x10de) ? "nvidia" : a(0x1002) ? "amd" : "" }; });
 handle("app:wiki", () => shell.openPath(path.join(__dirname, "..", "wiki", "index.html")).then((e) => (e ? { ok: false, msg: "Wiki : " + e } : { ok: true })));
   handle("app:displays", () => screen.getAllDisplays().map((d, i) => ({ id: d.id, index: i, label: d.label || `Écran ${i + 1}`, w: d.size.width, h: d.size.height, primary: d.id === screen.getPrimaryDisplay().id, touch: d.touchSupport === "available", current: win && screen.getDisplayMatching(win.getBounds()).id === d.id })));
 

@@ -78,6 +78,7 @@ import { autoland } from "./vaisseau.js";
 import { aide } from "./aide.js";
 import * as PASSE from "./iris-passe.js";
 import * as ELLE from "./iris-nom.js";
+import * as COUSINE from "./iris-cousine.js";
 import * as RAPPELS from "./rappels.js";
 import { creerStations } from "./iris-stations.js";
 import { INTRO, SUITE, VERS, AUCUNE, GENRES, LIMITE, TROP, MINUTEUR as MIN_DIT } from "../data/iris-missions.js";
@@ -636,6 +637,7 @@ const RADIO = creerRadio({
   fermer: () => { if (guest && guest.kind === "radio") hide(); },
   externe: () => [EXT.noeudRadio(), CLIPS.noeudRadio()].filter(Boolean),
   chanceIris: () => (!on() || mutedIris || voiceMode() !== "neural" || Date.now() < hushUntil ? 0 : G.fachee() ? 0.25 : G.boude() ? 0.15 : 0.45),
+  cousine: () => (sienne() ? COUSINE.RADIO : []),
   reagir: (texte, geste) => say(texte, { keep: true, face: geste === "coupe" ? "agacee" : pick(["moquerie", "mesquinerie", "malice"]) }),
 });
 let sayTok = 0, followUntil = 0;
@@ -1072,6 +1074,7 @@ const ORDRES = creerOrdres({
   plusCa,
   voix: (la, min) => voix(la, min),
   sienne, elle: (q) => say(fill(freshPick(ELLE.reponses(q, temper()))), { keep: true, face: q.sujet === "recherche" || q.sujet === "papiers" ? "mesquinerie" : "malice" }),
+  cousine: (q) => sayFollow(fill(freshPick(COUSINE.reponses(q, temper()))), { face: q.sujet === "cousine" ? "malice" : "moquerie" }),
   passe: (q) => say(fill(freshPick(PASSE.reponses(q, HIST.fiche(), { femme: S("user.gender", "homme") === "femme", ton: temper(), secret: HIST.secret(), dites: HIST.toutes() }))), { keep: true, face: "tendresse" }),
   salue: ({ soir, x }) => { const l = freshPick(x ? BONJOUR_A : BONJOUR).replace("{x}", () => x); say(soir ? l.replace(/onjour/g, "onsoir") : l, { keep: true, face: "malice" }); },
   frein: setBrake, freinSerre: brakeOn, minerai: oreFromText, ouMiner: whereLine, signal: (o) => (SIGNALS.find((x) => x.name === o.id || x.name === "Raw " + o.id) || {}).name || null,
@@ -1541,7 +1544,7 @@ export function phrasesFixes(t, { perso = true, plus = [] } = {}) {
   const of = (set) => (set ? set[t] || set.elegante || [] : []);
   // Réponses aux commandes et leurs tournures (chaque phrase est gardée à part : « Bien sûr. » + « Train sorti. »)
   ORDRES.reponses().forEach(add);
-  if (sienne()) ELLE.toutes(t).forEach(add);
+  if (sienne()) [...ELLE.toutes(t), ...COUSINE.toutes(t)].forEach(add);
   BONJOUR.forEach(add);
   for (const set of [INTRO, SUITE, AUCUNE, ...Object.values(GENRES)]) of(set).forEach(add);
   for (const l of Object.values(ACKS).flat()) if (t !== "militaire" || !l.startsWith("~")) add(l.replace(/^~/, ""));

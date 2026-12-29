@@ -78,10 +78,24 @@ aucune restriction.
 Helm est un projet non officiel, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space
 Industries ou Cloud Imperium Games. This is an unofficial Fansite.
 
+This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All
+content on this site not authored by its host or users are property of their respective owners.
+Site officiel du jeu : robertsspaceindustries.com
+
+La radio Fréquence Orbite et l'histoire d'Iris sont des fictions de fan. This is a work of fan fiction. All
+characters, places, events, ships, and ship designs, and other content originating from Star Citizen, Squadron 42,
+or other content produced or created by its publishers or developers, are the property of Cloud Imperium Rights
+LLC and Cloud Imperium Rights Limited.
+
 
 6. GARANTIE
 
 Helm est fourni tel quel, sans garantie, dans les limites permises par la loi.
+
+La voix et l'IA d'Iris tournent sur le PC, à côté du jeu : elles font travailler et chauffer la carte graphique, le
+processeur et la mémoire. Les configurations conseillées sont publiées avec Helm. Dans les limites permises par la
+loi, l'auteur n'est pas responsable d'une panne, d'un dégât matériel ou d'une perte de données, en particulier si
+ces configurations ne sont pas respectées.
 
 
 7. DROIT APPLICABLE

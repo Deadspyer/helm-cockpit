@@ -20,6 +20,7 @@ import * as HIST from "../core/histoire.js";
 import * as EXT from "../core/externe.js";
 import { fiche, lignes as lignesEquipiers } from "./equipiers.js";
 import { row, btn, pill, sp, L as LIENS, ACTES } from "./liaisons.js";
+import { guide60 } from "./images60.js";
 import { demarrage } from "../core/demarrage.js";
 import * as VE from "../core/veille.js";
 import { THEMES } from "../data/themes.js";
@@ -408,6 +409,7 @@ async function body() {
         ${row("Adresse", "À changer seulement si le jeu utilise un autre port (127.0.0.1:2942 par défaut).", val("address", S("game.address")))}
         ${demo ? "" : row("Se connecter au jeu", "Coupé : Helm ne lit plus rien du jeu (les écrans restent vides).", sw("game.enabled"))}
         ${row("Commandes acceptées par le jeu", cmdsJeu(), btn("refreshActions", "Relire", "refresh", "ghost"), "st set-cmds")}
+        ${row("Limiter le jeu à 60 images par seconde", "La carte graphique garde de la place pour la voix et l'IA d'Iris. Ça se règle chez NVIDIA ou AMD : Helm te montre où.", btn("images60", "Me montrer", "search", "ghost"))}
         ${rappelRows()}
         <h3 class="set-sub">Enchaîner les étapes</h3>
         ${row("Un ordre, plusieurs commandes", "Tu lances, Helm enchaîne. Un appui ou « " + esc(S("assistant.name") || "Iris") + ", stop » arrête tout. Les conditions du jeu interdisent les logiciels de macros, sans dire ce qui en est une : à toi de choisir.", sw("enchaine.on"), "st")}
@@ -755,6 +757,7 @@ const ACTS = {
   },
   async passphrase() { const v = await keyboard({ title: "Passphrase du jeu", placeholder: "Telle qu'affichée dans le jeu", ico: "keyboard", max: 200 }); if (v) { await H.settings.setSecret("passphrase", v); toast("Passphrase enregistrée (chiffrée)", "ok"); } },
   async address() { const v = await keyboard({ title: "Adresse de la télémétrie", value: S("game.address"), ico: "link" }); if (v && /^[\w.-]+:\d+$/.test(v)) await setSetting("game.address", v); else if (v) toast("Format attendu : hôte:port", "warn"); },
+  images60() { guide60().catch((e) => console.error("[60 images]", e)); },
   async teleDiag() {
     if (diagRes && diagRes.busy) return;
     diagRes = { busy: true, steps: diagRes && diagRes.steps };
@@ -978,9 +981,11 @@ function legal() {
     el.innerHTML = `<p><b>Helm ${esc(store.info.version || "")} · © 2026 Deadspyer. Tous droits réservés.</b></p>
       <p>Développé grâce à Claude, l'IA d'Anthropic.</p>
       <p>Le code de Helm ne peut être ni copié ni réutilisé sans l'accord de son auteur. Les développeurs autorisés ont une phrase secrète.</p>
-      <p>Projet gratuit, indépendant et non officiel, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Star Citizen et ses données leur appartiennent.<br><span lang="en">This is an unofficial Fansite. © 2012-2026 Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.</span></p>
+      <p>Projet gratuit, indépendant et non officiel, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Star Citizen et ses données leur appartiennent.<br><span lang="en">This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners. © 2012-2026 Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.</span></p>
+      <p>La radio et l'histoire d'Iris sont des fictions de fan.<br><span lang="en">This is a work of fan fiction. All characters, places, events, ships, and ship designs, and other content originating from Star Citizen, Squadron 42, or other content produced or created by its publishers or developers, are the property of Cloud Imperium Rights LLC and Cloud Imperium Rights Limited.</span></p>
+      <p><b>Ton matériel.</b> Une IA à côté du jeu fait travailler et chauffer la carte graphique, le processeur et la mémoire. Suis les configurations conseillées, et surveille les températures. Helm est fourni tel quel : dans les limites permises par la loi, son auteur n'est pas responsable d'une panne, d'un dégât matériel ou d'une perte de données, en particulier si ces configurations ne sont pas respectées.</p>
       <p>Merci à ceux qui partagent leurs données. Touche un nom pour ouvrir son site.</p>
-      <div class="legal-sites">${SOURCES.map(([k, n, q]) => `<button data-site="${k}"><b>${n}</b><small>${q}</small></button>`).join("")}</div>
+      <div class="legal-sites">${SOURCES.map(([k, n, q]) => `<button data-site="${k}"><b>${n}</b><small>${q}</small></button>`).join("")}<button data-site="rsi"><b>Star Citizen</b><small>Le site officiel du jeu</small></button></div>
       <p>Signatures de scan : cryon.rocks. Fracturation : d'après Regolith Co.</p>
       <p>Une question, un souci : le serveur Discord de Helm.${store.info.contact ? ` <button class="legal-contact" data-site="contact">Ouvrir Discord</button>` : ""}</p>
       <p class="dim">Texte complet et licences des bibliothèques : LICENCE.txt, dans le dossier de Helm.</p>

@@ -59,6 +59,8 @@ export const CLINS = {
     "Un négociateur est entré, il a dit bonjour, et tout le monde était d'accord. On cherche encore son école.",
     "La princesse est toujours dans un autre château. Moi, j'aurais appelé avant.",
     "Quand tu ranges la soute, n'attends pas la grande barre. Elle vient dès que tu n'en as plus besoin.",
+    "J'ai une cousine qui fait tout à l'envers. On lui demande l'heure, elle met de la musique. Et elle croque des pommes.",
+    "Ma cousine vit dans les poches des gens. Moi, j'ai vue sur les étoiles. On ne s'appelle plus beaucoup.",
   ],
   elegante: [
     "Le côté obscur ? Très peu pour moi, {c}. On y voit mal, et le café est froid.",

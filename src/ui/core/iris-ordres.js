@@ -16,6 +16,7 @@ import { redresse, noms } from "./iris-oreille.js";
 import { comprend as muet } from "./iris-muet.js";
 import { comprend as monPasse } from "./iris-passe.js";
 import { comprend as surElle } from "./iris-nom.js";
+import { comprend as saCousine } from "./iris-cousine.js";
 
 // ------------------------------------------------------------------ la phrase, mise à plat
 // Sans accents ni majuscules, tirets et hésitations retirés. Seule trace gardée : un « é » final devient « E »,
@@ -820,6 +821,8 @@ export function creerOrdres(I) {
     { id: "passe", toujours: true, voit: ({ brut }) => monPasse(brut), fait: (q) => I.passe(q), dit: () => etiquette("Une question sur ton passé") },
   // « Que veut dire ton nom ? », « c'est toi qu'on recherche ? » : elle répond à côté, sans IA (core/iris-nom.js). Rebaptisée, rien de tout ça
   { id: "elle", toujours: true, voit: ({ brut }) => (I.sienne() ? surElle(brut) : null), fait: (q) => I.elle(q), dit: () => etiquette("Une question sur elle") },
+  // « T'as pas fait ça », « tu fais n'importe quoi », « c'est qui ta cousine ? » (core/iris-cousine.js)
+  { id: "cousine", toujours: true, voit: ({ brut }) => (I.sienne() ? saCousine(brut) : null), fait: (q) => I.cousine(q), dit: () => etiquette("Une question sur elle") },
     { id: "autoland", voit: ({ u }) => AUTOLAND.test(u), fait: () => autoland(), dit: () => etiquette("helm:autoland") },
     { id: "tour", voit: ({ u }) => ATC.test(u) || PROTOCOLE_POSE.test(u), fait: () => I.tour(), dit: () => etiquette("helm:atc") },
     { id: "coupesaut", voit: ({ t }) => COUPE_SAUT.test(t) || (ANNULE_SAUT.test(t) && (etatQt() || {}).s === "TRAVELING"), fait: () => coupeSaut(), dit: () => etiquette("helm:saut.coupe") },

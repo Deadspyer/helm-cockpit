@@ -22,7 +22,7 @@ export const lieuDe = (x) => (LIEUX.find(([, re]) => re.test(String(x || ""))) |
 // À quel niveau passe l'épisode : seul, sous une voix de Helm (Iris, station), en combat ou en approche, et les deux à la fois
 const NIVEAU = { seul: 1, voix: 0.18, tendu: 0.3, deux: 0.1 };
 
-// A : { libre, calme, tendu, chaud, ici, pose, panneau, visible, fermer, chanceIris, reagir }
+// A : { libre, calme, tendu, chaud, ici, pose, panneau, visible, fermer, chanceIris, cousine, reagir }
 export function creerRadio(A) {
   let liste = [], pack = false, relie = false;
   let piste = "", chansons = 0, arme = 0, spotify = null;
@@ -147,6 +147,9 @@ export function creerRadio(A) {
     if (e.reactions && e.reactions.length && S("radio.iris", true) !== false && Math.random() < A.chanceIris()) {
       const dites = mem.get("radio.dites", []) || [], l = e.reactions.filter((r) => r.t > 0 && r.t <= buf.duration + 0.5);
       re = pick(l.filter((r) => !dites.includes(r.texte)).length ? l.filter((r) => !dites.includes(r.texte)) : l) || null;
+      // L'IA recherchée : une fois sur deux, elle accuse sa cousine, à son dernier instant de l'épisode
+      const co = e.genre === "recherche" && re && Math.random() < 0.5 ? A.cousine() : [];
+      if (co.length) re = { t: Math.max(...l.map((r) => r.t)), texte: pick(co.filter((x) => !dites.includes(x)).length ? co.filter((x) => !dites.includes(x)) : co) };
       if (re) prepareVoice([{ text: re.texte }], 1);
     }
     if (autour && e.genre !== "jingle") {
