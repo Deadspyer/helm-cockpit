@@ -1,0 +1,11 @@
+{
+  "Et hop ! C'est dans la boîte.": ["hop-a.ogg", "hop-b.ogg", "hop-c.ogg"],
+  "Ouh là ! Aïe ! Ça va ? Rien de cassé ?": ["casse.ogg"],
+  "Oh là là ! Mais qu'est-ce que tu as fait ?": ["olala-a.ogg", "olala-b.ogg"],
+  "Pfff. N'importe quoi.": ["pfff-a.ogg", "pfff-b.ogg", "pfff-c.ogg"],
+  "Hahahahaha !": ["rire-a.ogg"],
+  "Aïe ! Ça fait mal.": ["aie-a.ogg", "aie-b.ogg"],
+  "Aïe ! Ça, ça fait mal !": ["aie-c.ogg", "aie-d.ogg"],
+  "Oh là là !": ["ola-a.ogg"],
+  "Oh là là…": ["ola-b.ogg"]
+}

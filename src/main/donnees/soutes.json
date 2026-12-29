@@ -1,0 +1,21 @@
+{
+ "date": "2026-12-28",
+ "sources": "Ce que les fiches des vaisseaux ne disent pas. portes : { vaisseau (slug FleetYards) : { texte du nom de la grille, vide pour toutes : avant, arriere, gauche, droite ou partout } }. D'après le Star Citizen Wiki. Caterpillar : portes des deux côtés pour les quatre soutes, à l'avant pour le nez ; la droite est contre les caisses, la gauche a un passage devant. C2 et M2 : une rampe à l'avant, une à l'arrière. Hull A, B et C : caisses dehors, sur des bras. Nomad : plateau ouvert. Hammerhead et Tiburon : soute qui descend. Série 300 : soute qui s'abaisse. Railen : d'après le nom de ses grilles, des racks, à confirmer. Un élévateur (lift dans le nom de la grille) est toujours pris de partout. caisses : la plus grosse, en SCU, quand la limite du jeu et UEX sont d'accord pour moins que la place.",
+ "portes": {
+  "drak-caterpillar": { "nose": "avant", "module": "droite" },
+  "crus-c2-hercules": { "small": "avant", "large": "arriere" },
+  "crus-m2-hercules": { "small": "avant", "large": "arriere" },
+  "misc-hull-a": { "": "partout" },
+  "misc-hull-b": { "": "partout" },
+  "misc-hull-c": { "": "partout" },
+  "cnou-nomad": { "": "partout" },
+  "aegs-hammerhead": { "": "partout" },
+  "aegs-tiburon": { "": "partout" },
+  "orig-300i": { "": "partout" },
+  "orig-315p": { "": "partout" },
+  "orig-325a": { "": "partout" },
+  "orig-350r": { "": "partout" },
+  "gama-railen": { "rack": "partout" }
+ },
+ "caisses": { "aegs-idris-m": 16, "aegs-idris-p": 16 }
+}

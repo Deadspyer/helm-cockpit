@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-29",
+  "jeu": "5.0",
+  "lignes": {
+    "utile": "\\[Inventory\\]|\\[Shops\\]|notification \"Contract Complete",
+    "mission": "Added notification \"Contract Completed?: ?(?<titre>[^\"]+?)[: ]*\" \\[\\d+\\].*?MissionId: \\[(?<id>[^\\]]*)\\]",
+    "reputation": "",
+    "contrat": "Added notification \"Contract (?<quoi>Accepted|Completed?|Failed|Abandoned|Expired|Cancell?ed): ?(?<titre>[^\"]+?)[: ]*\" \\[\\d+\\].*?MissionId: \\[(?<id>[^\\]]*)\\]",
+    "transport": "\\b[Hh]aul|\\b(?:[Cc]argo|[Ff]reight)\\b",
+    "livraison": "Added notification \"(?<quoi>New Objective|Objective Completed?): ?Deliver (?<fait>\\d+)/(?<scu>\\d+) SCU of (?<q>.+?) to (?<vers>[^\":]+?)[: ]*\" \\[\\d+\\].*?MissionId: \\[(?<id>[^\\]]*)\\], ObjectiveId: \\[(?<lot>[^\\]]*)\\]",
+    "lieu": "<RequestLocationInventory>.*?Location\\[(?<code>[^\\]]+)\\]",
+    "coffre": "<Query Inventory> Request\\[\\d+\\] Inventory\\[[^\\]]*:Location:(?<id>\\d+)\\]",
+    "geste": "<Inventory Mgmt Request Queued>.*?Type\\[(?<type>\\w+)\\].*?Source Inventory\\[(?<de>[^\\]]*)\\] Target Inventory\\[(?<vers>[^\\]]*)\\]\\. Source\\[(?<objet>[^\\]]*)\\] amount\\[(?<n>\\d+)\\].*?Target\\[(?<cible>[^\\]]*)\\] amount\\[(?<nc>\\d+)\\].*?Item\\[(?<pose>[^\\]]*)\\]",
+    "achat": "SendShopBuyRequest>.*?shopName\\[(?<boutique>[^\\]]*)\\].*?client_price\\[(?<prix>[\\d.]+)\\].*?itemClassGUID\\[(?<uuid>[^\\]]*)\\].*?itemName\\[(?<objet>[^\\]]*)\\].*?quantity\\[(?<n>\\d+)\\]",
+    "porte": "<AttachmentReceived>.*?Attachment\\[[^,\\]]+, ?(?<objet>[^,\\]]+), ?(?<id>\\d+)\\] Status\\[\\w+\\] Port\\[(?<port>[^\\]]+)\\]",
+    "reponse": "RmShopFlowResponse>.*?shopName\\[(?<boutique>[^\\]]*)\\].*?result\\[(?<ok>\\w+)\\] type\\[(?<type>\\w+)\\]"
+  },
+  "parcours": {
+    "fin": "<SystemQuit>",
+    "vaisseau": "ClearDriver: Local client node \\[\\d+\\] releasing control token for '(?<code>[^']+)'",
+    "saut": "<Quantum Drive Arrived[^>]*>.*?\\| (?<code>[A-Za-z][\\w-]*?_\\d{6,})\\[",
+    "accepte": "Added notification \"Contract Accepted:",
+    "fait": "Added notification \"Contract Completed?:",
+    "objectif": "Added notification \"Objective Completed?:",
+    "plan": "Added notification \"Received Blueprint:",
+    "hangar": "Added notification \"Hangar Request Completed:",
+    "lit": "Added notification \"Medical Bed:"
+  },
+  "boire": "^drink_|_drink_",
+  "manger": "^food_|_food_",
+  "soin": "consumable_healing|consumable_ea_medicateAll",
+  "arme": "_(?:rifle|pistol|smg|lmg|shotgun|sniper)_(?!.*_mag$)",
+  "chargeur": "_(?:rifle|pistol|smg|lmg|shotgun|sniper)_.*_mag$",
+  "outil": "multitool_01(?!_(?:mining|tractorbeam|salvage|resource))",
+  "tenue": "^(?:Armor_Torso|Armor_Helmet|helmethook_attach|backpack)$",
+  "lieux": {
+    "RR_HUR_LEO": "Everus Harbor",
+    "RR_CRU_LEO": "Seraphim Station",
+    "RR_ARC_LEO": "Baijini Point",
+    "RR_MIC_LEO": "Port Tressler",
+    "RR_P3_LEO": "Orbituary",
+    "RR_P6_LEO": "Ruin Station",
+    "Stanton3b_ArcCorp_Area045": "ArcCorp 045"
+  },
+  "villes": {
+    "Riker Memorial": "Area 18",
+    "Teasa": "Lorville",
+    "August Dunlow": "Orison",
+    "^(?:NB|New Babbage) Int": "New Babbage"
+  }
+}

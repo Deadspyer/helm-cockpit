@@ -1,0 +1,20 @@
+/* Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt */
+/* Page d'entrée d'une tablette : le code affiché sur le PC. Seule page visible d'un appareil inconnu. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #06090e; color: #e8f0f7; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+h1 { margin: 0; font-size: 30px; letter-spacing: 0.24em; padding-left: 0.24em; }
+p { margin: 0; max-width: 34em; font-size: 18px; line-height: 1.45; color: #95a8ba; }
+#sens { margin: 0; display: flex; align-items: center; gap: 14px; color: #4cc9f0; } #sens[hidden] { display: none; }
+#sens svg { width: 72px; height: 72px; } #sens figcaption { font-size: 18px; font-weight: 600; color: #e8f0f7; text-align: left; }
+#sens g { transform-origin: 32px 32px; } #sens #tel, #sens.tel #tab { display: none; } #sens.tel #tel { display: inline; }
+@media (orientation: portrait) { #sens g { animation: couche 3.2s ease-in-out infinite; } }
+@keyframes couche { 0%, 25% { transform: rotate(-90deg); } 50%, 90% { transform: none; } 100% { transform: rotate(-90deg); } }
+form { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+input { width: 9.5em; height: 64px; font-size: 30px; font-weight: 600; letter-spacing: 0.1em; text-align: center; text-transform: uppercase; color: #e8f0f7; background: #0d141d; border: 1px solid rgba(130, 180, 220, 0.35); border-radius: 12px; }
+input::placeholder { color: #3d4d5d; }
+input:focus { outline: 2px solid #4cc9f0; }
+button { height: 64px; padding: 0 30px; font-size: 21px; font-weight: 700; color: #03131b; background: #4cc9f0; border: 0; border-radius: 12px; }
+button:disabled { opacity: 0.5; }
+#non { min-height: 1.5em; color: #f87171; }
+[hidden] { display: none !important; }

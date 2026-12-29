@@ -1,0 +1,15 @@
+/* Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt */
+/* Le cap vers un repère, en tête haute : comme l'approche, aucun cadre et rien derrière, des traits clairs cernés de sombre. */
+@import "../../../node_modules/@fontsource/rajdhani/latin-600.css";
+@import "../../../node_modules/@fontsource/rajdhani/latin-700.css";
+
+:root { --opacite: 0.85; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; }
+#cap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vh; width: 100%; height: 100%; color: #f2fbff; font: 700 13vh/1 "Rajdhani", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; opacity: var(--opacite); filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 1px 3px #000c); }
+#ruban { width: 100%; height: auto; }
+.l { display: flex; align-items: center; gap: 4vh; font-size: 23vh; } #az { color: var(--c); }
+#fleche { width: 25vh; height: 25vh; overflow: visible; } #fleche path { fill: var(--c); stroke: #000a; stroke-width: 1.5; }
+.n { display: flex; gap: 4vh; max-width: 96%; white-space: nowrap; font-weight: 600; letter-spacing: 0.04em; } #nom { overflow: hidden; text-overflow: ellipsis; } #mot { color: #ffc23d; }
+.face #fleche path { fill: #58f0b0; } .face #az { color: #58f0b0; }
+[hidden] { display: none; }

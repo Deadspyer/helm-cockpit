@@ -1,0 +1,85 @@
+LICENCE DE HELM
+
+Copyright © 2026 Deadspyer. Tous droits réservés.
+
+« L'auteur » désigne Deadspyer. « Helm » désigne le code source, l'interface, les textes, les voix et
+les images créés pour cette application.
+
+
+1. CE QUE TU PEUX FAIRE
+
+Installer Helm et t'en servir, gratuitement, pour jouer.
+
+
+2. CE QUI EST INTERDIT SANS L'ACCORD DE L'AUTEUR
+
+- Copier, modifier, traduire, republier ou donner le code de Helm, en entier ou en partie.
+- Reprendre ce code, ou un morceau, dans un autre projet.
+- Le faire réécrire ou adapter, à la main ou par une intelligence artificielle, pour contourner cette licence.
+- Vendre Helm, le louer, ou le présenter comme le travail de quelqu'un d'autre.
+
+Pouvoir lire le code ne donne aucun droit dessus. Les droits que la loi accorde et qu'une licence ne peut pas
+retirer restent valables.
+
+
+3. DÉVELOPPEURS AUTORISÉS
+
+L'auteur peut autoriser une personne à lire, modifier et réutiliser le code. Il lui remet pour cela une phrase
+secrète, de vive voix.
+
+- La phrase n'est écrite nulle part dans le code. Seule son empreinte s'y trouve, et elle ne permet pas de
+  relire la phrase.
+- Pour vérifier une phrase :  node licence/phrase.js verifier
+- L'autorisation vaut pour la personne à qui l'auteur a donné la phrase. Elle ne se transmet pas. Une phrase
+  trouvée, devinée ou reçue de quelqu'un d'autre ne donne aucun droit.
+- Seules comptent les empreintes enregistrées par l'auteur. En ajouter une soi-même ne donne aucun droit.
+
+La personne autorisée s'engage à :
+
+- ne donner ni la phrase, ni le code d'origine de Helm, à personne ;
+- citer Helm et son auteur dans son projet, et y joindre cette licence ;
+- garder son projet gratuit et non commercial.
+
+L'auteur peut retirer une autorisation en prévenant la personne. Elle ne peut alors plus reprendre de code de
+Helm. Ce qu'elle a déjà publié en respectant cette licence reste permis.
+
+
+4. CE QUI N'APPARTIENT PAS À L'AUTEUR
+
+Cette licence ne porte pas sur les éléments suivants, qui gardent leurs propres conditions. Elle n'y ajoute
+aucune restriction.
+
+- SDK Star Citizen (dossier proto) : licence de Roberts Space Industries, dans proto/LICENSE-SDK.txt. Toute
+  personne qui reçoit ces fichiers tient ses droits directement de RSI, et doit accepter elle-même ses conditions.
+- Star Citizen, ses noms, ses vaisseaux et ses données : Cloud Imperium et Roberts Space Industries.
+- Données relevées par la communauté : wiki Star Citizen, starcitizen.tools, cryon.rocks, UEX (uexcorp.space).
+- Rotation et centre des planètes et des lunes (jour et nuit, position) : mesures du Murphy Exploration Group, publiées avec VerseTime, et api.star-citizen.wiki.
+  Helm n'en reprend que les valeurs, aucun code.
+- Images des planètes de l'écran CARTE : à Cloud Imperium et Roberts Space Industries. Aucune n'est fournie avec
+  Helm. Il les lit dans le jeu installé sur le PC du joueur, et elles y restent.
+- Modèles 3D, images, fiches, soutes et pièces de fleetyards.net, plans de maps.adi.sc : à leurs auteurs.
+- Star Citizen Hangar XPLORer : extension de navigateur indépendante, ni fournie ni copiée dans Helm. Helm lit
+  seulement le fichier que tu exportes avec elle.
+- Electron, three.js, resedit : licence MIT.
+- gRPC pour Node, MediaPipe, Qwen3-TTS : licence Apache 2.0.
+- Reconnaissance de ta voix : modèle WeSpeaker ResNet34-LM, entraîné sur VoxCeleb, licence CC BY 4.0.
+- RNNoise (reconnaître une voix d'un bruit) : Jean-Marc Valin, Mozilla, Xiph.Org et d'autres, licence BSD. Version web de Shiguredo,
+  licence Apache 2.0, prise dans web-noise-suppressor, licence MIT. Textes dans src/ui/vendor/rnnoise.
+- Polices Rajdhani et Orbitron : licence SIL OFL 1.1.
+- Pilote d'OpenTrack et FaceTrackNoIR : licences dans src/main/vendor/opentrack.
+
+
+5. PROJET INDÉPENDANT
+
+Helm est un projet non officiel, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space
+Industries ou Cloud Imperium Games.
+
+
+6. GARANTIE
+
+Helm est fourni tel quel, sans garantie, dans les limites permises par la loi.
+
+
+7. DROIT APPLICABLE
+
+Cette licence suit le droit français.

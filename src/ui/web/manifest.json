@@ -1,0 +1,10 @@
+{
+  "name": "Helm",
+  "short_name": "Helm",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#06090e",
+  "theme_color": "#06090e",
+  "icons": [{ "src": "/icone.png", "sizes": "any", "type": "image/png" }]
+}

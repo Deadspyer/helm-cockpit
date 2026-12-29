@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'">
+<title>Helm, cap</title>
+<link rel="stylesheet" href="styles/hud-cap.css">
+</head>
+<body>
+<div id="cap">
+  <canvas id="ruban" width="1020" height="156"></canvas>
+  <div class="l"><svg id="fleche" viewBox="-20 -20 40 40"><path d="M0 -16L12 13L0 6L-12 13Z"/></svg><b id="dist"></b><b id="az"></b></div>
+  <div class="n"><span id="nom"></span><span id="mot"></span></div>
+</div>
+<script type="module" src="hud-cap.js"></script>
+</body>
+</html>

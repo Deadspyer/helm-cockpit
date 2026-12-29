@@ -1,0 +1,31 @@
+{
+  "name": "helm-panel",
+  "productName": "Helm",
+  "version": "6.25.0",
+  "private": true,
+  "description": "Tableau de bord tactile non officiel pour Star Citizen (télémétrie locale, stock, pupitre, PC). Projet indépendant, ni approuvé ni soutenu par RSI ou Cloud Imperium Games.",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "demo:pilote": "electron . --demo --mock-at=20 --size=1600x900",
+    "mock": "node mock/mock-server.js",
+    "check": "node build/check.js",
+    "wiki": "node build/wiki.mjs",
+    "aide": "node build/aide.mjs",
+    "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File build/package.ps1"
+  },
+  "license": "SEE LICENSE IN LICENCE.txt",
+  "author": "Deadspyer",
+  "dependencies": {
+    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "resedit": "^3.1.1"
+  }
+}

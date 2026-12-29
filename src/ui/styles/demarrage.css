@@ -1,0 +1,42 @@
+/* Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt */
+/* Logo (menu de gauche) et écran de démarrage */
+.lg-barre { background-image: url(../images/logo/barre.webp); }
+.lg-cap { background-image: url(../images/logo/cap.webp); }
+.lg-yeux { background-image: url(../images/logo/yeux.webp); }
+.lg-hbarre { background-image: url(../images/logo/hbarre.webp); }
+.lg-hcap { background-image: url(../images/logo/hcap.webp); }
+[class^="lg-"] { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+#rail .logo { height: auto; margin-bottom: 0.3rem; }
+#rail .logo .emb { position: relative; width: 5rem; height: 5rem; }
+#rail .logo b { font-size: 1.25rem; line-height: 1; margin-top: 0.15rem; }
+#rail .logo small { display: block; font-size: 1.12rem; line-height: 1; letter-spacing: 0.16em; margin-top: 0.3rem; }
+#rail .logo small::after { content: "AIDE"; }
+#rail .logo.pressing { background: var(--panel2); border-radius: var(--r); }
+body.demo #rail .logo small::after { content: "DÉMO"; }
+
+#boot { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: #04070b; cursor: pointer; touch-action: none; --u: min(1vh, 1.15vw); }
+#boot .bt { position: absolute; left: 50%; top: 50%; width: calc(100 * var(--u)); height: calc(100 * var(--u)); transform: translate(-50%, -50%); }
+#boot .bt > * { position: absolute; }
+#boot .bt-halo { left: 50%; top: 41%; width: 90%; height: 90%; transform: translate(-50%, -50%) scale(.6); background: radial-gradient(closest-side, rgba(18, 243, 255, .22), transparent); opacity: 0; }
+#boot .bt-logo { left: 14%; top: 3%; width: 72%; height: 72%; }
+#boot .bt-logo > div, #boot .bt-saut { position: absolute; inset: 0; }
+#boot .bt-vrai { opacity: 0; }
+#boot svg { width: 100%; height: 100%; overflow: visible; display: block; }
+#boot svg path { fill: none; stroke: #6fe6ff; stroke-width: 2; stroke-dasharray: 1 1; }
+#boot .tb path { stroke: #4cb4d6; }
+#boot svg .ts { fill: #04070b; stroke: none; }
+#boot svg .to { stroke: #4cb4d6; stroke-width: 1.6; }
+#boot .ty path { stroke: #d8fbff; stroke-width: 3; }
+#boot .bt-holo { -webkit-mask-image: repeating-linear-gradient(#000 0 2px, rgba(0, 0, 0, .5) 2px 4px); mask-image: repeating-linear-gradient(#000 0 2px, rgba(0, 0, 0, .5) 2px 4px); }
+#boot .bt-logo .bt-scan { inset: 0 -22%; opacity: 0; background: linear-gradient(transparent 62%, rgba(18, 243, 255, .03) 70%, rgba(18, 243, 255, .26)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22% 78%, transparent); }
+#boot .bt-scan::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-.35 * var(--u)); height: calc(.7 * var(--u)); background: #c9fbff; box-shadow: 0 0 calc(1.4 * var(--u)) calc(.5 * var(--u)) #12f3ff, 0 0 calc(5 * var(--u)) calc(1.6 * var(--u)) rgba(18, 243, 255, .45); }
+#boot .bt-logo .bt-eclat { inset: 46% -60% auto; height: calc(.6 * var(--u)); opacity: 0; background: linear-gradient(90deg, transparent, #12f3ff 30%, #fff 50%, #12f3ff 70%, transparent); }
+#boot .bt-cone { left: 4%; top: 8%; width: 92%; height: 79%; opacity: 0; background: linear-gradient(0deg, rgba(18, 243, 255, .30), rgba(18, 243, 255, .05) 55%, transparent); clip-path: polygon(0 0, 100% 0, 53% 100%, 47% 100%); }
+#boot .bt-iris { left: 0; right: 0; top: 86.2%; text-align: center; font: 600 max(16px, calc(2.5 * var(--u)))/1 var(--f-num); letter-spacing: .12em; color: var(--dim); opacity: 0; }
+#boot .bt-nom { left: 0; right: 0; top: 76%; text-align: center; font: 700 calc(8.4 * var(--u))/1 var(--f-logo); letter-spacing: .42em; padding-left: .42em; opacity: 0; }
+#boot .bt-prog { left: 15%; right: 15%; top: 91.5%; opacity: 0; font: 600 max(16px, calc(2.6 * var(--u)))/1 var(--f-num); letter-spacing: .05em; color: var(--dim); }
+#boot .bt-prog span { display: flex; justify-content: space-between; margin-bottom: calc(1.3 * var(--u)); }
+#boot .bt-prog em { font-style: normal; }
+#boot .bt-prog b { font-weight: 600; }
+#boot .bt-prog i { display: block; height: max(4px, calc(.9 * var(--u))); background: #16222f; border-radius: 9px; overflow: hidden; }
+#boot .bt-prog u { display: block; height: 100%; background: linear-gradient(90deg, #1d7f9c, #12f3ff); transform: scaleX(0); transform-origin: left; }

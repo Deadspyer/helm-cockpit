@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-26",
+  "jeu": "5.0",
+  "plan": "blueprint",
+  "invitation": "\\binvit(e|es|ed|ation)\\b",
+  "invitationFinie": "accepted|declined|expired|cancell?ed|sent",
+  "l": [
+    { "si": "^Entered Monitored Space$", "dit": "Espace surveillé", "ico": "radar" },
+    { "si": "^Exited Monitored Space$", "dit": "Sortie de l'espace surveillé", "niveau": "warn", "ico": "radar" },
+    { "si": "^Entered Ungoverned Jurisdiction$", "dit": "Zone sans juridiction", "niveau": "warn", "ico": "alert" },
+    { "si": "^Entered (.+) Jurisdiction$", "dit": "Juridiction", "ico": "sign" },
+    { "si": "^Entering Armistice Zone", "dit": "Zone d'armistice : combat interdit", "niveau": "good", "ico": "shields" },
+    { "si": "^Leaving Armistice Zone", "dit": "Sortie de la zone d'armistice : prudence", "niveau": "warn", "ico": "shields" },
+    { "si": "^Hangar Request Completed", "dit": "Hangar attribué", "niveau": "good", "ico": "dock" },
+    { "si": "^Hangar Request (?:Cancelled|Canceled|Expired)", "dit": "Demande de hangar annulée", "niveau": "warn", "ico": "dock" },
+    { "si": "^Landing Request (?:Approved|Granted)", "dit": "Atterrissage autorisé", "niveau": "good", "ico": "atc" },
+    { "si": "^Contract Accepted:?\\s*(.*)$", "dit": "Contrat accepté", "niveau": "good", "ico": "check" },
+    { "si": "^Contract Complete[d]?:?\\s*(.*)$", "dit": "Contrat terminé", "niveau": "good", "ico": "check" },
+    { "si": "^Contract Failed:?\\s*(.*)$", "dit": "Contrat échoué", "niveau": "bad", "ico": "alert" },
+    { "si": "^Contract Abandoned:?\\s*(.*)$", "dit": "Contrat abandonné", "niveau": "warn", "ico": "alert" },
+    { "si": "^Contract Shared:?\\s*(.*)$", "dit": "Contrat partagé", "ico": "people" },
+    { "si": "^New Objective:?\\s*(.*)$", "dit": "Nouvel objectif", "ico": "target" },
+    { "si": "^Objective Complete[d]?:?\\s*(.*)$", "dit": "Objectif rempli", "niveau": "good", "ico": "check" },
+    { "si": "^You have joined channel '(.+)'\\.?$", "dit": "Canal rejoint", "ico": "chat" },
+    { "si": "^You have left channel '(.+)'\\.?$", "dit": "Canal quitté", "ico": "chat" },
+    { "si": "invit", "niveau": "good", "ico": "people" },
+    { "si": "crime ?stat", "niveau": "bad", "ico": "alert" },
+    { "si": "\\bfined?\\b|amende", "niveau": "bad", "ico": "alert" },
+    { "si": "blueprint", "niveau": "good", "ico": "star" },
+    { "si": "refinery|refining", "niveau": "good", "ico": "refuel" }
+  ]
+}

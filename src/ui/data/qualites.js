@@ -1,0 +1,33 @@
+// Qualités possibles de chaque minerai. Depuis la 4.8, une roche sort avec l'une de ces 8 valeurs, propres à
+// chaque minerai. Table du wiki Star Citizen (starcitizen.tools/Ore_quality), vérifiée par le wiki sur la 5.0,
+// relevée le 22/12/2026. À refaire quand un patch change le minage.
+const Q = {
+  Agricium: [346, 588, 667, 796, 852, 943, 971, 1000], Aluminum: [318, 511, 614, 783, 896, 919, 953, 1000],
+  Aslarite: [287, 575, 602, 741, 854, 927, 963, 1000], Beryl: [287, 575, 602, 741, 854, 927, 963, 1000],
+  Bexalite: [302, 597, 632, 756, 875, 941, 959, 1000], Borase: [359, 584, 676, 743, 892, 903, 976, 1000],
+  Copper: [359, 593, 652, 742, 855, 917, 958, 1000], Corundum: [309, 504, 665, 793, 886, 904, 971, 1000],
+  Gold: [264, 553, 644, 786, 864, 916, 959, 1000], Hephaestanite: [330, 572, 692, 758, 896, 916, 975, 1000],
+  Iron: [325, 521, 664, 710, 874, 907, 970, 1000], Laranite: [298, 510, 698, 707, 858, 910, 975, 1000],
+  Lindinium: [305, 585, 618, 729, 853, 930, 954, 1000], Ouratite: [310, 523, 647, 779, 860, 912, 960, 1000],
+  "Pressurized Ice": [322, 561, 659, 714, 873, 922, 966, 1000], Quantainium: [344, 514, 669, 762, 852, 901, 974, 1000],
+  Quartz: [330, 522, 641, 710, 899, 914, 969, 1000], Riccite: [325, 525, 671, 743, 870, 942, 965, 1000],
+  Saldynium: [301, 575, 674, 757, 861, 938, 955, 1000], Savrilium: [322, 580, 636, 776, 878, 905, 967, 1000],
+  Silicon: [310, 510, 672, 782, 889, 926, 968, 1000], Stileron: [330, 517, 681, 747, 874, 947, 972, 1000],
+  Taranite: [310, 525, 646, 718, 853, 925, 957, 1000], Tin: [340, 537, 664, 704, 880, 940, 964, 1000],
+  Titanium: [295, 516, 622, 784, 866, 916, 959, 1000], Torite: [262, 528, 661, 785, 873, 944, 951, 1000],
+  Tungsten: [363, 530, 662, 787, 858, 902, 964, 1000],
+  Aphorite: [348, 523, 686, 717, 861, 916, 975, 1000], Beradom: [287, 578, 656, 723, 881, 937, 969, 1000],
+  Carinite: [273, 554, 647, 716, 880, 909, 959, 1000], Dolivine: [304, 577, 621, 743, 886, 901, 957, 1000],
+  Feynmaline: [371, 561, 682, 769, 880, 906, 965, 1000], Glacosite: [360, 567, 678, 724, 857, 916, 972, 1000],
+  Hadanite: [274, 526, 665, 762, 867, 916, 959, 1000], Janalite: [269, 596, 632, 732, 898, 926, 964, 1000],
+  Sadaryx: [258, 510, 688, 797, 865, 940, 971, 1000],
+};
+// Noms du stock et du jeu ramenés à ceux de la table : « Raw Silicon », « Iron (Ore) », « Quantanium », noms français
+const ALIAS = { quantanium: "quantainium", aluminium: "aluminum", ice: "pressurized ice", glace: "pressurized ice", or: "gold", fer: "iron", cuivre: "copper", etain: "tin", titane: "titanium", tungstene: "tungsten", silicium: "silicon", corindon: "corundum" };
+const key = (s) => { const k = String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\((ore|raw|refined)\)|\b(raw|ore|brute?|refined)\b/g, "").replace(/\s+/g, " ").trim(); return ALIAS[k] || k; };
+const BY = new Map(Object.entries(Q).map(([n, v]) => [key(n), v]));
+
+// Table plus récente, reprise en ligne (services/donnees.js)
+export function suisQualites(l) { for (const [n, v] of Object.entries(l)) BY.set(key(n), v); }
+// Les 8 qualités du minerai, ou null si ce n'est pas un minerai connu
+export const qualitesDe = (nom) => BY.get(key(nom)) || null;

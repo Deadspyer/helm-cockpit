@@ -1,0 +1,2 @@
+Pilote TrackIR (NPClient) et liste des jeux d'OpenTrack (https://github.com/opentrack/opentrack), licence ISC : voir LICENSE-opentrack.txt et LICENSE-facetracknoir.txt.
+Copiés tels quels depuis l'installation d'OpenTrack 2.3. Helm écrit la position de la tête dans la mémoire partagée FreeTrack ; le jeu charge NPClient64.dll, qui la lit.

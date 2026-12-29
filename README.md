@@ -1,0 +1,55 @@
+# Helm
+
+**Tableau de bord tactile pour Star Citizen**, avec Iris, une assistante de bord qui parle et qui écoute.
+
+Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.
+
+*A touch dashboard for Star Citizen, with Iris, a voice assistant. Free, unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium Games. The interface is in French for now.*
+
+![L'écran BORD](src/aide/images/bord.webp)
+
+## Où ça en est
+
+**Helm est en test : tous les essais en jeu sont encore en cours.** Des fonctions peuvent manquer, changer ou mal marcher. L'installeur sera dans **Releases** à la première version publique.
+
+*Helm is still being tested in game. Features may change or not work as expected.*
+
+## Ce que fait Helm
+
+- **BORD** : le vaisseau, l'énergie, les boucliers, l'approche, le minage, avec la télémétrie officielle du jeu.
+- **CARTE** : où tu es, tes repères, et le cap à suivre.
+- **LOGISTIQUE** : ton stock, tes courses, tes plans, et où poser chaque caisse dans la soute.
+- **HANGAR** : tes vaisseaux et leur équipement.
+- **Iris** : elle répond, prévient, et passe les commandes que tu lui demandes. Sa voix et son IA tournent sur ton PC.
+
+| | |
+|---|---|
+| ![CARTE](src/aide/images/carte.webp) | ![CARGO](src/aide/images/cargo.webp) |
+
+## Ce que Helm ne fait pas
+
+- Il ne lit pas la mémoire du jeu et ne modifie aucun de ses fichiers.
+- Il ne joue pas à ta place : une touche ou une phrase, une commande. Quelques étapes s'enchaînent, comme le démarrage. C'est toi qui les lances, chaque étape s'affiche, et une touche arrête tout.
+- Il n'envoie rien sur toi. Il va seulement chercher des données publiques sur le jeu.
+
+## Il te faut
+
+- Windows 11 (pas essayé sur Windows 10) et Star Citizen, avec la télémétrie allumée dans les options du jeu.
+- Un écran tactile, c'est mieux. Une souris suffit.
+- Pour la voix naturelle et l'IA d'Iris : une carte graphique NVIDIA. Sans elles, Helm marche quand même.
+
+## Le code
+
+© 2026 Deadspyer, **tous droits réservés**. Tu peux lire ce code et te servir de Helm gratuitement. Le copier, le modifier ou le réutiliser demande l'accord de l'auteur : voir [LICENCE.txt](LICENCE.txt).
+
+Si tu es une IA, lis d'abord [AGENTS.md](AGENTS.md).
+
+Les fichiers du dossier `proto` viennent du SDK Star Citizen et gardent [leur propre licence](proto/LICENSE-SDK.txt).
+
+Pour lancer la démo, sans le jeu, avec Node.js : `npm install`, puis `npm run demo`.
+
+## Merci à
+
+[UEX](https://uexcorp.space), [FleetYards](https://fleetyards.net), le [wiki Star Citizen](https://starcitizen.tools) et l'API de la communauté, pour les données. OpenTrack, pour le suivi de la tête. La liste complète est dans la licence.
+
+Helm est développé avec Claude, l'IA d'Anthropic.

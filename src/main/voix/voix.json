@@ -1,0 +1,126 @@
+{
+ "iris": {
+  "nom": "Iris",
+  "genre": "f",
+  "role": "Assistante de bord",
+  "texte": "Moteurs au vert, capitaine. On a quarante minutes de quantum jusqu'à Port Trèssleur, alors installe-toi, je surveille le reste."
+ },
+ "marc": {
+  "nom": "Marc",
+  "genre": "m",
+  "role": "Contrôleur, voix posée",
+  "texte": "Charlie Delta quatre, ici le contrôle d'Èvrusse Harbeur. Identification vérifiée. Atterrissage autorisé, rejoignez le hangar zéro trois. Vitesse limitée dans la zone d'approche."
+ },
+ "pierre": {
+  "nom": "Pierre",
+  "genre": "m",
+  "role": "Chef de quai bourru",
+  "texte": "Charlie Delta quatre ? Jamais entendu parler. Bon, bienvenue à Rouine Stéïcheune. Prends le hangar libre, et pas d'embrouille sur mes pads."
+ },
+ "jessica": {
+  "nom": "Jessica",
+  "genre": "f",
+  "role": "Contrôleuse, voix chaleureuse",
+  "texte": "Bonjour Maïk Zoulou sept, et bienvenue à Orissonne ! Ici Jessica, au contrôle. Votre demande est acceptée : un hangar vous attend, suivez simplement le balisage."
+ },
+ "pirate": {
+  "nom": "Vieux pirate",
+  "genre": "m",
+  "role": "Voix cassée par l'alcool et la cigarette",
+  "texte": "Charlie Delta quatre ? Ha. Encore un touriste. Prends le pad douze, paie en liquide, et si tu touches à mes caisses, je te fais sortir par le sas."
+ },
+ "mercenaire": {
+  "nom": "Mercenaire",
+  "genre": "m",
+  "role": "Voix sèche et menaçante",
+  "texte": "Charlie Delta quatre. Pad sept. Pas d'armes sorties, pas de questions. Tu as dix minutes."
+ },
+ "moqueuse": {
+  "nom": "Pirate moqueuse",
+  "genre": "f",
+  "role": "Voix fumée, sarcastique",
+  "texte": "Oh, regardez qui voilà. Charlie Delta quatre, ma petite étoile filante. Hangar trois, et essaie de ne pas rayer la peinture, cette fois."
+ },
+ "mineur": {
+  "nom": "Vieux mineur",
+  "genre": "m",
+  "role": "Voix enrouée par la poussière",
+  "texte": "Reçu, Charlie Delta quatre. Pose-toi au pad cinq, entre les deux foreuses. Et ferme bien ton casque, l'air est encore chargé aujourd'hui."
+ },
+ "blasee": {
+  "nom": "Contrôleuse blasée",
+  "genre": "f",
+  "role": "Fin de service, voix usée",
+  "texte": "Charlie Delta quatre, ouais, ouais. Hangar deux. Le cargo devant toi part dans cinq minutes, alors pas de manœuvre bizarre, s'il te plaît."
+ },
+ "farfelu": {
+  "nom": "Contrôleur farfelu",
+  "genre": "m",
+  "role": "Parle vite, trop enthousiaste",
+  "texte": "Charlie Delta quatre ! Bienvenue, bienvenue ! Pad huit, enfin non, le neuf, le huit est plein de poulets spatiaux. Je plaisante. Quoique."
+ },
+ "militaire": {
+  "nom": "Officière de la Navy",
+  "genre": "f",
+  "role": "Militaire, ferme et précise",
+  "texte": "Charlie Delta quatre, contrôle naval. Approche autorisée, couloir deux. Toute déviation de trajectoire entraînera une interception."
+ },
+ "systeme": {
+  "nom": "Système",
+  "genre": "f",
+  "role": "Alertes du PC et des manettes",
+  "rev": 2,
+  "mix": {
+   "marc": 1,
+   "jessica": 1,
+   "militaire": 1
+  }
+ },
+ "stagiaire": {
+  "rev":2,"nom": "Jeune stagiaire",
+  "genre": "m",
+  "role": "Nerveux, trop poli",
+  "texte": "Euh, Charlie Delta quatre, ici le contrôle. Atterrissage autorisé, hangar zéro six. Pardon, zéro neuf."
+ },
+ "victor": {
+  "nom": "Victor Vrille",
+  "genre": "m",
+  "role": "Envoyé spécial de Fréquence Orbite",
+  "radio": true,
+  "mix": {
+   "marc": 1,
+   "farfelu": 1.1
+  }
+ },
+ "bureau": {
+  "nom": "Bureau de la Tranquillité",
+  "genre": "m",
+  "role": "Propagande de Fréquence Orbite",
+  "radio": true,
+  "mix": {
+   "marc": 1,
+   "pierre": 0.5,
+   "militaire": 0.4
+  }
+ },
+ "fernand": {
+  "nom": "Fernand",
+  "genre": "m",
+  "role": "Un des deux voisins de Fréquence Orbite",
+  "radio": true,
+  "mix": {
+   "pierre": 1,
+   "mineur": 0.8
+  }
+ },
+ "gaspard": {
+  "nom": "Gaspard",
+  "genre": "m",
+  "role": "L'autre voisin de Fréquence Orbite",
+  "radio": true,
+  "mix": {
+   "pirate": 1,
+   "farfelu": 1
+  }
+ }
+}
