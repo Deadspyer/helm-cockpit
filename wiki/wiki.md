@@ -319,7 +319,7 @@ Trois vues qui s'emboîtent : le système, une planète et ses lunes, un astre d
 | `core/carte-calcul.js` | Jour et nuit, distance et cap, la ligne qu'on copie, la ligne de `/showlocation`. Aucun dessin |
 | `core/regle-vaisseau.js` | Les réglages de chaque modèle (énergie, écrans, page de BORD), dans `hangar.depart`. Suit le vaisseau piloté et son nom |
 | `services/energie.js` | Les colonnes d'énergie et les écrans d'un modèle, d'après `api.star-citizen.wiki` et le loadout. Gardés sur disque |
-| `core/protocole.js` | Le bandeau : systèmes à l'allumage, énergie, écrans du cockpit, contrôle avant de partir. Un appui, une commande, ou une suite d'étapes. Après un FLIGHT READY du joueur, `pasChat()` masque le chat du jeu (`enchaine.chat`, touche `social.showKey`), une fois par connexion |
+| `core/protocole.js` | Le bandeau : systèmes à l'allumage, énergie, écrans du cockpit, contrôle avant de partir. Un appui, une commande, ou une suite d'étapes. Après un FLIGHT READY du joueur, `pasChat()` masque le chat du jeu (`enchaine.chat`, touche `social.showKey`), une fois par connexion. Toutes les étapes enchaînées sont éteintes d'origine depuis la 6.26.1 ; un Helm déjà installé garde ce qu'il faisait (`enchaine.repris`) |
 | `core/suite.js` | Enchaîner des étapes sur un ordre du joueur, arrêtables, une seule suite à la fois. Réglage `enchaine`, coupé d'origine. Aucune donnée du jeu ne lance une suite |
 | `core/radada.js` | RADADA : les aides de vol à couper, et celles à rallumer |
 | `core/atterrissage.js` | Demande d'atterrissage : train, vitesse lente coupée, puis la proposition de ralentir près du sol |
@@ -744,7 +744,12 @@ Page | Ce qui manque est masqué
 
 Il est fait avec Inno Setup (`build/helm.iss`), pour l'utilisateur seul, sans droits administrateur. Helm s'installe dans `%LOCALAPPDATA%\Programs\Helm`.
 
-- La page des modules est un arbre (`[Components]`) qui se plie : flèches à gauche, ou touches gauche et droite. La liste d'Inno ne sait pas se plier : elle reste cachée avec le vrai choix, et `Arbre` en montre les lignes dépliées (`DessineArbre`). Une ligne pliée dit combien de cases sont cochées dessous. À droite : la description de la ligne choisie, le téléchargement et la place sur le disque, puis le total du choix.
+La première page, « Avant d'installer », dit ce que fait Helm, ses limites, ce que deviennent les données et qui contacter : la licence du SDK le demande. Elle n'est montrée qu'une fois. Le lien du serveur Discord vient de `contact`, dans `package.json` : le même sert au bouton des mentions légales. Les couleurs sont posées par `Habille()`. Les images de `build/installeur` sont faites avec le logo et les écrans de l'aide par `outils\installeur\images.ps1`, à relancer si l'un d'eux change.
+
+- La fenêtre est dessinée par-dessus celle d'Inno : une colonne avec le logo et les étapes, la page à droite, un bouton bleu en bas. Les vraies listes et les vrais boutons d'Inno restent, hors de la vue (`Loin`), et tout passe par eux.
+- La page des modules montre six cartes (`Element`, genre `CARTE`) et la fiche de celle qui est choisie, avec ses options à droite. Un interrupteur coche ou décoche la ligne de `[Components]` (`Bascule`). Les deux réglages de Windows sont sur la page « Ton PC ».
+- Pendant un téléchargement ou l'installation, quatre écrans de Helm se suivent (`Decor`, `Avance`). La page « Prêt à installer » se passe toute seule.
+- Essayé dans un installeur sans Helm dedans : à la souris, en mise à jour avec Helm ouvert, avec un vrai téléchargement, et en silencieux.
 - Les tailles sont mesurées par `package.ps1` au moment de construire, et écrites dans `build/tailles.iss`.
 - Une mise à jour remplace tout le dossier du code : aucun ancien fichier ne reste.
 - Les réglages sont ailleurs (voir [Données](#donnees)) : une mise à jour n'y touche pas.
@@ -905,36 +910,37 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | Version | Date | Ce qui change |
 |---|---|---|
 | 5 | 19/12/2026 | Premier panneau : télémétrie, hologramme, lecture de la signature radar |
-| 6.0.0 | 22/12/2026 | Réécriture complète : services séparés, écrans en modules, réglages au doigt, Iris, base SQLite, installeur |
-| 6.1.0 | 23/12/2026 | BORD refait, tailles adaptées à la dalle, frein à main, radio, licence du code, ce wiki |
-| 6.2.0 | 26/12/2026 | Contrôle avant décollage, alerte rouge, bandeau d'alerte sans Iris, annonces de la radio à part |
-| 6.3.0 | 26/12/2026 | Ordres Discord et Spotify à la voix, « Iris, stop » qui éteint l'IA, barre des tâches cachée sur l'écran de Helm |
-| 6.4.0 | 26/12/2026 | Écran HANGAR : les vaisseaux du joueur en 3D, leur valeur, leurs prêts et leur équipement. Modules d'extraction corrigés dans BORD › MINAGE |
-| 6.4.1 | 26/12/2026 | Équipement de minage : calcul automatique et modules conseillés. BORD libère ses modèles 3D. « Iris, dis bonjour » |
-| 6.5.0 | 26/12/2026 | Helm sur une tablette couchée : serveur local, QR code, appareils autorisés, mise en page à elle. Notifications par-dessus le jeu |
-| 6.5.1 | 26/12/2026 | Plusieurs écrans : un ordre ne part jamais deux fois |
-| 6.6.0 | 26/12/2026 | L'aide de Helm, ouverte depuis le logo. Chaque tablette suit le jeu ou reste sur sa page |
-| 6.7.0 | 26/12/2026 | Approche refaite et en tête haute, téléphone, fin de session, achats en jeu, planification, prix d'achat et de vente, réglages rangés. Écran de veille, missions lues par Iris, minuteurs |
-| 6.8.0 | 26/12/2026 | Écran LOGISTIQUE à la place de STOCK et ATELIER. Objets par station lus dans le journal, liste de courses unique avec le trajet, rappel de l'équipement au départ, réputations par échelons avec les points des missions réussies, données du jeu reprises sans mise à jour |
-| 6.9.0 | 26/12/2026 | Le personnage du joueur, dont Iris s'inspire. Une seule recherche dans LOGISTIQUE. Désinstallation qui demande quoi supprimer, VB-CABLE et l'extension du hangar proposés à l'installation. Corrections : Discord décoché, HWiNFO à la fermeture, messages hors ligne, écran noir |
-| 6.10.0 | 27/12/2026 | Écran de veille revu : dix scènes, diapo et vues prises en jeu |
-| 6.11.0 | 27/12/2026 | Corrections des essais en jeu : boutons bloqués, commandes en tourelle, énergie recopiée, lecture d'écran refaite, conseil pour un rocher, ordres de moteurs et de boucliers, voix coupée, toutes les manettes et tous leurs axes, suivi de tête qui ne s'inverse plus |
-| 6.12.0 | 27/12/2026 | 11 000 phrases d'Iris enregistrées d'avance, téléchargées par l'installeur. Iris sans l'IA locale |
-| 6.13.0 | 28/12/2026 | Corrections des essais de la nuit : approche au train, verrous en deux boutons, scan durci, réponses sans son nom, deux ordres dans une phrase, volumes à la voix, musique d'EXTERNE à niveau constant, claviers numériques |
-| 6.14.0 | 28/12/2026 | Écran CARTE et repères, données vérifiées au démarrage, radio téléchargée par l'installeur, mots du jeu en anglais compris dans les deux langues |
-| 6.15.0 | 28/12/2026 | Démarrage réglé par vaisseau dans HANGAR, bandeau des systèmes, écrans du cockpit guidés, position lue sur une ligne de `/showlocation` |
-| 6.16.0 | 28/12/2026 | Réglages du vaisseau dans HANGAR : énergie, écrans du cockpit, nom |
-| 6.17.0 | 28/12/2026 | Écran GESTION CARGO : tournée des missions de transport, soute en 3D, guidée par Iris |
-| 6.17.1 | 28/12/2026 | CARGO passe dans LOGISTIQUE, les stations sur la CARTE. Installeur : la liste des modules se plie et se déplie |
-| 6.18.0 | 28/12/2026 | CARGO : tes propres marchandises, sans mission, et les caisses comptées taille par taille |
-| 6.19.0 | 28/12/2026 | CARGO : la vraie forme des soutes, à leur place, avec les modules |
-| 6.20.0 | 28/12/2026 | Iris se sert de la CARTE et prépare la tournée ; les deux suivent le lieu et le vaisseau |
-| 6.21.0 | 29/12/2026 | Voix au loin ignorées, filtre de bruit RNNoise, noms de lieux dits à la française |
-| 6.22.0 | 29/12/2026 | Démarrage avec MON RÉGLAGE, puissance totale réglable, chat du jeu masqué après le FLIGHT READY |
-| 6.23.0 | 29/12/2026 | BORD à deux états selon le train, touches manquantes, MA POSITION sur Tab, trajet dès le calibrage, anecdotes d'Iris, voix de l'histoire enregistrées d'avance |
-| 6.24.0 | 29/12/2026 | I.R.I.S. est un sigle, son histoire complétée |
-| 6.25.0 | 29/12/2026 | Crâne là où le joueur est mort, tournée sur la CARTE, oxygène, ce qu'un patch a changé, chiffres depuis toujours |
-| 6.26.0 | 29/12/2026 | Clips vidéo : retour en arrière et direct, dossier au choix |
+| 0.6.0.0 | 22/12/2026 | Réécriture complète : services séparés, écrans en modules, réglages au doigt, Iris, base SQLite, installeur |
+| 0.6.1.0 | 23/12/2026 | BORD refait, tailles adaptées à la dalle, frein à main, radio, licence du code, ce wiki |
+| 0.6.2.0 | 26/12/2026 | Contrôle avant décollage, alerte rouge, bandeau d'alerte sans Iris, annonces de la radio à part |
+| 0.6.3.0 | 26/12/2026 | Ordres Discord et Spotify à la voix, « Iris, stop » qui éteint l'IA, barre des tâches cachée sur l'écran de Helm |
+| 0.6.4.0 | 26/12/2026 | Écran HANGAR : les vaisseaux du joueur en 3D, leur valeur, leurs prêts et leur équipement. Modules d'extraction corrigés dans BORD › MINAGE |
+| 0.6.4.1 | 26/12/2026 | Équipement de minage : calcul automatique et modules conseillés. BORD libère ses modèles 3D. « Iris, dis bonjour » |
+| 0.6.5.0 | 26/12/2026 | Helm sur une tablette couchée : serveur local, QR code, appareils autorisés, mise en page à elle. Notifications par-dessus le jeu |
+| 0.6.5.1 | 26/12/2026 | Plusieurs écrans : un ordre ne part jamais deux fois |
+| 0.6.6.0 | 26/12/2026 | L'aide de Helm, ouverte depuis le logo. Chaque tablette suit le jeu ou reste sur sa page |
+| 0.6.7.0 | 26/12/2026 | Approche refaite et en tête haute, téléphone, fin de session, achats en jeu, planification, prix d'achat et de vente, réglages rangés. Écran de veille, missions lues par Iris, minuteurs |
+| 0.6.8.0 | 26/12/2026 | Écran LOGISTIQUE à la place de STOCK et ATELIER. Objets par station lus dans le journal, liste de courses unique avec le trajet, rappel de l'équipement au départ, réputations par échelons avec les points des missions réussies, données du jeu reprises sans mise à jour |
+| 0.6.9.0 | 26/12/2026 | Le personnage du joueur, dont Iris s'inspire. Une seule recherche dans LOGISTIQUE. Désinstallation qui demande quoi supprimer, VB-CABLE et l'extension du hangar proposés à l'installation. Corrections : Discord décoché, HWiNFO à la fermeture, messages hors ligne, écran noir |
+| 0.6.10.0 | 27/12/2026 | Écran de veille revu : dix scènes, diapo et vues prises en jeu |
+| 0.6.11.0 | 27/12/2026 | Corrections des essais en jeu : boutons bloqués, commandes en tourelle, énergie recopiée, lecture d'écran refaite, conseil pour un rocher, ordres de moteurs et de boucliers, voix coupée, toutes les manettes et tous leurs axes, suivi de tête qui ne s'inverse plus |
+| 0.6.12.0 | 27/12/2026 | 11 000 phrases d'Iris enregistrées d'avance, téléchargées par l'installeur. Iris sans l'IA locale |
+| 0.6.13.0 | 28/12/2026 | Corrections des essais de la nuit : approche au train, verrous en deux boutons, scan durci, réponses sans son nom, deux ordres dans une phrase, volumes à la voix, musique d'EXTERNE à niveau constant, claviers numériques |
+| 0.6.14.0 | 28/12/2026 | Écran CARTE et repères, données vérifiées au démarrage, radio téléchargée par l'installeur, mots du jeu en anglais compris dans les deux langues |
+| 0.6.15.0 | 28/12/2026 | Démarrage réglé par vaisseau dans HANGAR, bandeau des systèmes, écrans du cockpit guidés, position lue sur une ligne de `/showlocation` |
+| 0.6.16.0 | 28/12/2026 | Réglages du vaisseau dans HANGAR : énergie, écrans du cockpit, nom |
+| 0.6.17.0 | 28/12/2026 | Écran GESTION CARGO : tournée des missions de transport, soute en 3D, guidée par Iris |
+| 0.6.17.1 | 28/12/2026 | CARGO passe dans LOGISTIQUE, les stations sur la CARTE. Installeur : la liste des modules se plie et se déplie |
+| 0.6.18.0 | 28/12/2026 | CARGO : tes propres marchandises, sans mission, et les caisses comptées taille par taille |
+| 0.6.19.0 | 28/12/2026 | CARGO : la vraie forme des soutes, à leur place, avec les modules |
+| 0.6.20.0 | 28/12/2026 | Iris se sert de la CARTE et prépare la tournée ; les deux suivent le lieu et le vaisseau |
+| 0.6.21.0 | 29/12/2026 | Voix au loin ignorées, filtre de bruit RNNoise, noms de lieux dits à la française |
+| 0.6.22.0 | 29/12/2026 | Démarrage avec MON RÉGLAGE, puissance totale réglable, chat du jeu masqué après le FLIGHT READY |
+| 0.6.23.0 | 29/12/2026 | BORD à deux états selon le train, touches manquantes, MA POSITION sur Tab, trajet dès le calibrage, anecdotes d'Iris, voix de l'histoire enregistrées d'avance |
+| 0.6.24.0 | 29/12/2026 | I.R.I.S. est un sigle, son histoire complétée |
+| 0.6.25.0 | 29/12/2026 | Crâne là où le joueur est mort, tournée sur la CARTE, oxygène, ce qu'un patch a changé, chiffres depuis toujours |
+| 0.6.26.0 | 29/12/2026 | Clips vidéo : retour en arrière et direct, dossier au choix |
+| 0.6.26.1 | 29/12/2026 | Installeur aux couleurs de Helm, page « Avant d'installer », mentions légales complètes, étapes enchaînées éteintes d'origine |
 
 La version 5 tenait dans quelques gros fichiers. La 6 sépare chaque sujet, pour pouvoir en changer un sans toucher aux autres.
 

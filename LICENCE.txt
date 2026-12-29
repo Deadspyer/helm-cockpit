@@ -51,13 +51,17 @@ aucune restriction.
 
 - SDK Star Citizen (dossier proto) : licence de Roberts Space Industries, dans proto/LICENSE-SDK.txt. Toute
   personne qui reçoit ces fichiers tient ses droits directement de RSI, et doit accepter elle-même ses conditions.
-- Star Citizen, ses noms, ses vaisseaux et ses données : Cloud Imperium et Roberts Space Industries.
-- Données relevées par la communauté : wiki Star Citizen, starcitizen.tools, cryon.rocks, UEX (uexcorp.space).
+- Star Citizen, ses noms, ses vaisseaux, ses images et ses données : Cloud Imperium et Roberts Space Industries.
+  © 2012-2026 Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.
+- Données relevées par la communauté : UEX (uexcorp.space), API du wiki Star Citizen (api.star-citizen.wiki), cryon.rocks.
+- Textes du wiki starcitizen.tools : licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Helm en reprend des noms et des
+  faits, avec ses propres phrases.
+- Calcul de fracturation : il suit la logique de Regolith Co., dont le code commun est sous licence MIT (© 2026 Regolith Co.).
 - Rotation et centre des planètes et des lunes (jour et nuit, position) : mesures du Murphy Exploration Group, publiées avec VerseTime, et api.star-citizen.wiki.
   Helm n'en reprend que les valeurs, aucun code.
 - Images des planètes de l'écran CARTE : à Cloud Imperium et Roberts Space Industries. Aucune n'est fournie avec
   Helm. Il les lit dans le jeu installé sur le PC du joueur, et elles y restent.
-- Modèles 3D, images, fiches, soutes et pièces de fleetyards.net, plans de maps.adi.sc : à leurs auteurs.
+- Modèles 3D, images, fiches, soutes et pièces de fleetyards.net : à leurs auteurs.
 - Star Citizen Hangar XPLORer : extension de navigateur indépendante, ni fournie ni copiée dans Helm. Helm lit
   seulement le fichier que tu exportes avec elle.
 - Electron, three.js, resedit : licence MIT.
@@ -72,7 +76,7 @@ aucune restriction.
 5. PROJET INDÉPENDANT
 
 Helm est un projet non officiel, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space
-Industries ou Cloud Imperium Games.
+Industries ou Cloud Imperium Games. This is an unofficial Fansite.
 
 
 6. GARANTIE

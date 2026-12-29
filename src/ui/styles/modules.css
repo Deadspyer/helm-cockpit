@@ -274,6 +274,11 @@ li.on .sk-check { background: var(--acc); border-color: transparent; color: var(
 .set-nav button.on { background: var(--panel3); color: var(--text); } .set-nav button.on > .ico:first-child { color: var(--acc); }
 .set-nav .set-legal { margin-top: auto; min-height: 3.2rem; flex: none; justify-content: center; font-size: 1.15rem; color: var(--mute); }
 .legal p { font-size: 1.3rem; line-height: 1.5; margin: 0 0 1rem; }
+.legal-sites { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin: 0 0 1rem; }
+.legal-sites button { text-align: left; padding: 0.7rem 1rem; border-radius: 0.8rem; background: var(--panel3); }
+.legal-sites b { display: block; font-size: 1.25rem; color: var(--acc); }
+.legal-sites small { font-size: 1.05rem; color: var(--dim); }
+.legal-contact { margin-left: 0.6rem; padding: 0.4rem 1rem; border-radius: 0.8rem; background: var(--panel3); color: var(--acc); }
 .legal-wiki { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; margin: -0.6rem -0.6rem -0.6rem auto; border-radius: 50%; color: var(--mute); }
 .legal-wiki:active { color: var(--acc); background: var(--panel3); }
 .set-cote { display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; min-width: 0; } .set-cote .set-panel { flex: 1; min-height: 0; }

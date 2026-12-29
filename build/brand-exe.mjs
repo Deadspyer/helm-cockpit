@@ -17,12 +17,12 @@ const group = groups[0] || { id: 1, lang: 1033 };
 ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, group.id, group.lang, icons);
 
 const vi = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0] || ResEdit.Resource.VersionInfo.createEmpty();
-const [a, b, c] = version.split(".").map((n) => Number(n) || 0);
+const [a, b = 0, c = 0, d = 0] = version.split(".").map((n) => Number(n) || 0);
 const langs = vi.getAllLanguagesForStringValues();
 if (!langs.length) langs.push({ lang: 1036, codepage: 1200 });
 for (const l of langs) {
-  vi.setFileVersion(a, b, c, 0, l.lang);
-  vi.setProductVersion(a, b, c, 0, l.lang);
+  vi.setFileVersion(a, b, c, d, l.lang);
+  vi.setProductVersion(a, b, c, d, l.lang);
   vi.setStringValues(l, {
     FileDescription: "Helm",
     ProductName: "Helm",

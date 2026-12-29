@@ -6,7 +6,8 @@ const http = require("http");
 const https = require("https");
 const { execFile } = require("child_process");
 
-const UA = "HelmPanel (usage perso)";
+// Le nom que Helm donne aux sites où il prend ses données : le programme et sa version, rien sur le joueur
+const UA = `Helm/${require("../../../package.json").version} (unofficial Star Citizen fan project)`;
 
 // Sortie d'un programme (ou réponse web) lue ligne à ligne. Décodage continu : un accent coupé entre deux paquets reste entier.
 function lignes(flux, f) {

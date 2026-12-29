@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Modèles 3D, images et fiches de FleetYards (api.fleetyards.net) et plans de maps.adi.sc, pour usage perso.
+// Modèles 3D, images et fiches de FleetYards (api.fleetyards.net).
 // Rien n'est livré avec Helm : l'index et les modèles sont téléchargés à la demande sur ce PC,
 // puis gardés en cache dans le dossier de l'application (userData/fleetyards).
 const fs = require("fs");
@@ -10,31 +10,8 @@ const API = "https://api.fleetyards.net/v1/models";
 const INDEX_TTL = 7 * 24 * 3600 * 1000; // l'index des vaisseaux est rafraîchi une fois par semaine
 const INDEX_V = 4; // change quand l'index gagne des champs : l'ancien est alors repris en ligne
 
-// Vaisseaux dont maps.adi.sc a un plan (clé du site → motif du slug FleetYards).
-// Les vaisseaux marqués « soon » sur le site ne sont pas proposés.
-const ADI = [
-  { key: "idris", re: /idris/, variant: (s) => (/idris-m/.test(s) ? "M" : /idris-p/.test(s) ? "P" : null) },
-  { key: "hammerhead", re: /hammerhead/ },
-  { key: "reclaimer", re: /reclaimer/ },
-  { key: "carrack", re: /carrack/ },
-  { key: "hercules", re: /hercules|starlifter/ },
-  { key: "caterpillar", re: /caterpillar/ },
-  { key: "starfarer", re: /starfarer/ },
-  { key: "starlancer", re: /starlancer/ },
-  { key: "890", re: /890-jump/ },
-  { key: "perseus", re: /perseus/ },
-  { key: "polaris", re: /polaris/ },
-];
-
 // Vues en couleur, droites et cadrées au plus juste : elles donnent ses couleurs au modèle 3D, qui n'en a pas
 const VUES = [["dessus", "topViewColored"], ["cote", "portViewColored"], ["face", "frontViewColored"]];
-
-function adiFor(slug) {
-  const hit = ADI.find((a) => a.re.test(slug));
-  if (!hit) return null;
-  const v = hit.variant ? hit.variant(slug) : null;
-  return { ship: hit.key, variant: v, url: `https://maps.adi.sc/?ship=${hit.key}${v ? `&variant=${v}` : ""}` };
-}
 
 // "RSI_Aurora_MR" / "RSI Aurora Mk I MR" → ["rsi", "aurora", "mr"]
 const tokens = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
@@ -113,7 +90,7 @@ class FleetYards {
   // Date de la liste gardée, et liste reprise tout de suite (services/donnees.js). Sans réseau, l'ancienne reste
   date() { try { return fs.statSync(path.join(this.dir, "index.json")).mtimeMs; } catch { return 0; } }
   async refais() { const avant = this.date(); this.list = null; this.force = true; try { await this.index(); } finally { this.force = false; } if (this.date() === avant) throw new Error("FleetYards ne répond pas"); }
-  // Index réduit : slug, identifiant du jeu, nom, plan ADI, liens des modèles
+  // Index réduit : slug, identifiant du jeu, nom, liens des modèles
   async index() {
     if (this.list) return this.list;
     if (this.loading) return this.loading;
@@ -130,7 +107,7 @@ class FleetYards {
             const md = m.media || {}, vue = md.angledViewColored || md.angledView || md.storeImage, t = m.metrics || {};
             list.push({
               slug: m.slug, sc: String(m.scIdentifier || "").toLowerCase(), name: m.name,
-              maker: m.manufacturer && m.manufacturer.name, adi: !!m.adiMap,
+              maker: m.manufacturer && m.manufacturer.name,
               lite: md.holoLite && { url: md.holoLite.url, size: md.holoLite.size },
               full: md.holo && { url: md.holo.url, size: md.holo.size },
               vue: vue && vue.smallUrl, coul: VUES.every(([, k]) => md[k]) ? VUES.map(([, k]) => md[k].largeUrl || md[k].url) : null, usd: m.pledgePrice || null, auec: m.price || null, jeu: !!m.inGame || m.productionStatus === "flight-ready",
@@ -173,7 +150,7 @@ class FleetYards {
     try { return await job; } finally { this.downloads.delete(f); }
   }
 
-  // Modèle du véhicule piloté : { ok, slug, name, url (helm://models/…), adi } ou { ok:false, reason }
+  // Modèle du véhicule piloté : { ok, slug, name, url (helm://models/…) } ou { ok:false, reason }
   async model(className, name) {
     if (!this.enabled) return { ok: false, reason: "désactivé" };
     try {
@@ -183,7 +160,6 @@ class FleetYards {
       return {
         ok: true, slug: entry.slug, name: entry.name, maker: entry.maker,
         url: `helm://models/${path.basename(f)}`, couleurs: !!entry.coul,
-        adi: adiFor(entry.slug),
       };
     } catch (e) {
       return { ok: false, reason: e.message };
@@ -228,4 +204,4 @@ class FleetYards {
   }
 }
 
-module.exports = { FleetYards, match, matchNom, adiFor };
+module.exports = { FleetYards, match, matchNom };

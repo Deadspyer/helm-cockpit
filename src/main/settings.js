@@ -65,7 +65,7 @@ const DEFAULTS = {
   // quand tu leur as donné leur propre touche dans le jeu
   camera: { tient: "f4", base: "f4+num*" },
   // Enchaîner les étapes (core/suite.js) : un ordre, plusieurs commandes du jeu. Coupé d'origine, sauf radada et chat (il faut sa touche, social.showKey)
-  enchaine: { on: false, demarrage: true, radada: true, atterrissage: true, chat: true, aides: ["couple", "esp", "prox"] },
+  enchaine: { on: false, demarrage: true, radada: false, atterrissage: true, chat: false, repris: 0, aides: ["couple", "esp", "prox"] },
   // Écrans du cockpit (HANGAR › Réglages du vaisseau) : choisir l'écran 1 à 10, puis sa page. Le jeu ne les propose pas en direct
   mfd: { e1: "", e2: "", e3: "", e4: "", e5: "", e6: "", e7: "", e8: "", e9: "", e10: "", p: { etat: "", cible: "", comms: "", config: "", vol: "", diag: "", ress: "", scan: "" } },
   // Demandes affichées par le jeu (invitation de groupe…) : touches d'origine du jeu, [ et ] = ^ et $ en AZERTY
@@ -165,6 +165,9 @@ class Settings extends EventEmitter {
         pw.ordre = 1;
       }
       // Musique chez les équipiers : 35 % d'origine, trop bas. Repris une seule fois ; une valeur choisie reste
+      // RADADA et le chat masqué : éteints au départ depuis la 0.6.26.1. Un Helm déjà installé garde ce qu'il faisait
+      const en = this.data.enchaine, eu = raw.enchaine || {};
+      if (!en.repris) { for (const k of ["radada", "chat"]) en[k] = eu[k] !== false; en.repris = 1; }
       const ex = this.data.externe;
       if (ex && !ex.repris) { if (ex.nivMusique === 0.35) ex.nivMusique = 0.65; ex.repris = 1; }
       if (fromJson) {
@@ -175,7 +178,7 @@ class Settings extends EventEmitter {
       }
       return;
     }
-    this.data.externe.repris = 1; // réglages neufs : rien à reprendre
+    this.data.externe.repris = 1; this.data.enchaine.repris = 1; // réglages neufs : rien à reprendre
     // Premier lancement de la V6 : reprise de l'ancien config.json (v5) s'il existe
     if (legacyConfig && fs.existsSync(legacyConfig)) {
       try {

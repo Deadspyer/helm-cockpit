@@ -413,9 +413,9 @@ async function body() {
         ${row("Un ordre, plusieurs commandes", "Tu lances, Helm enchaîne. Un appui ou « " + esc(S("assistant.name") || "Iris") + ", stop » arrête tout. Les conditions du jeu interdisent les logiciels de macros, sans dire ce qui en est une : à toi de choisir.", sw("enchaine.on"), "st")}
         ${S("enchaine.on", false) ? row("Démarrage, énergie et écrans", "À la fin de ton FLIGHT READY, avec « protocole de démarrage », et avec MON RÉGLAGE.", sw("enchaine.demarrage", 1))
           + row("Demande d'atterrissage", "Le train sort, sans la vitesse lente. Près du sol, Helm propose de ralentir.", sw("enchaine.atterrissage", 1)) : ""}
-        ${row("RADADA coupe les aides", "Un appui coupe celles de la liste, un autre les rallume. Éteint, Helm les encadre seulement.", sw("enchaine.radada", 1))}
+        ${row("RADADA coupe les aides", "Un appui coupe celles de la liste, un autre les rallume. Éteint, Helm les encadre seulement.", sw("enchaine.radada"))}
         ${row("Aides à couper pour RADADA", "", val("radadaAides", nomsChoisis()))}
-        ${S("social.showKey", "") ? row("Masquer le chat après FLIGHT READY", `Avec ta touche ${esc(String(S("social.showKey")).toUpperCase())}, une seule fois par connexion au jeu. Déjà masqué à la main, il réapparaît.`, sw("enchaine.chat", 1), "st")
+        ${S("social.showKey", "") ? row("Masquer le chat après FLIGHT READY", `Avec ta touche ${esc(String(S("social.showKey")).toUpperCase())}, une seule fois par connexion au jeu. Déjà masqué à la main, il réapparaît.`, sw("enchaine.chat"), "st")
           : row("Masquer le chat après FLIGHT READY", "Donne d'abord sa touche : Réglages › Touches, « Chat masqué dans le jeu ».", "", "st")}
         <h3 class="set-sub">Vaisseau en 3D (écran BORD)</h3>
         ${row("Modèles holographiques", "Le modèle de ton vaisseau (fleetyards.net), téléchargé à la demande. Usage personnel.", sw("fleetyards.enabled", true))}
@@ -971,16 +971,21 @@ const ACTS = {
   async quit() { if (await confirmHold({ title: "Quitter Helm ?", text: "Le pupitre tactile s'éteint.", label: "Maintenir pour quitter" })) H.app.quit(); },
 };
 
-// Résumé de LICENCE.txt (à la racine du code)
+// Résumé de LICENCE.txt (à la racine du code). Les adresses sont dans main/index.js (SITES)
+const SOURCES = [["uex", "uexcorp.space", "Prix et boutiques"], ["api", "api.star-citizen.wiki", "Plans, objets et lieux"], ["wiki", "starcitizen.tools", "Textes, licence CC BY-SA 4.0"], ["fleetyards", "fleetyards.net", "Modèles 3D et fiches des vaisseaux"]];
 function legal() {
   sheet({ title: "Mentions légales", ico: "locks", size: "md", cls: "legal", body: (el) => {
     el.innerHTML = `<p><b>Helm ${esc(store.info.version || "")} · © 2026 Deadspyer. Tous droits réservés.</b></p>
       <p>Développé grâce à Claude, l'IA d'Anthropic.</p>
       <p>Le code de Helm ne peut être ni copié ni réutilisé sans l'accord de son auteur. Les développeurs autorisés ont une phrase secrète.</p>
-      <p>Projet gratuit, indépendant et non officiel, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Star Citizen et ses données leur appartiennent.</p>
-      <p>Modèles 3D : fleetyards.net. Plans : maps.adi.sc. Données : wiki Star Citizen, starcitizen.tools, cryon.rocks.</p>
+      <p>Projet gratuit, indépendant et non officiel, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Star Citizen et ses données leur appartiennent.<br><span lang="en">This is an unofficial Fansite. © 2012-2026 Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.</span></p>
+      <p>Merci à ceux qui partagent leurs données. Touche un nom pour ouvrir son site.</p>
+      <div class="legal-sites">${SOURCES.map(([k, n, q]) => `<button data-site="${k}"><b>${n}</b><small>${q}</small></button>`).join("")}</div>
+      <p>Signatures de scan : cryon.rocks. Fracturation : d'après Regolith Co.</p>
+      <p>Une question, un souci : le serveur Discord de Helm.${store.info.contact ? ` <button class="legal-contact" data-site="contact">Ouvrir Discord</button>` : ""}</p>
       <p class="dim">Texte complet et licences des bibliothèques : LICENCE.txt, dans le dossier de Helm.</p>
       <button class="legal-wiki" aria-label="Wiki de Helm, pour les développeurs">${icon("planet")}</button>`;
+    onTap(el, "[data-site]", async (b) => { const r = await H.app.site(b.dataset.site); if (!r || !r.ok) toast("Le site ne s'ouvre pas", "warn"); });
     tap(el.querySelector(".legal-wiki"), async () => { const r = await H.app.wiki(); toast(r && r.ok ? "Wiki ouvert dans le navigateur" : (r && r.msg) || "Wiki introuvable", r && r.ok ? "ok" : "warn"); });
   } });
 }

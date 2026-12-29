@@ -151,7 +151,7 @@ CRUISE ne fait pas avancer un vaisseau arrêté. Avance d'abord, puis allume-le 
 
 ### RADADA
 
-**RADADA** : voler au ras du sol. Helm arrête de te dire de remonter, et coupe pour toi COUPLÉ, ESP et PROX. Un deuxième appui rallume celles qu'il a coupées. Garde le doigt dessus pour choisir d'autres aides. Iris réagit à chaque fois, au doigt comme à la voix. L'ESP et PROX. demandent chacun une touche de clavier, dans **TOUCHES** ; sinon, coupe-les sur ton manche. Tu préfères les couper toi-même ? Éteins **RADADA coupe les aides**, dans **RÉGLAGES**, **Star Citizen**, **JEU** : Helm les encadre alors en orange. Le nom est un clin d'œil au streamer Seb de Cormédia.
+**RADADA** : voler au ras du sol. Helm arrête de te dire de remonter, et coupe pour toi COUPLÉ, ESP et PROX. Un deuxième appui rallume celles qu'il a coupées. Garde le doigt dessus pour choisir d'autres aides. Iris réagit à chaque fois, au doigt comme à la voix. L'ESP et PROX. demandent chacun une touche de clavier, dans **TOUCHES** ; sinon, coupe-les sur ton manche. Pour qu'il les coupe, allume **RADADA coupe les aides**, dans **RÉGLAGES**, **Star Citizen**, **JEU**. Éteint, comme au départ, Helm les encadre en orange et te laisse faire. Le nom est un clin d'œil au streamer Seb de Cormédia.
 
 ### Les positions de caméra
 
@@ -602,7 +602,7 @@ Tu peux demander à Helm de tout faire à la suite. Allume **Enchaîner les éta
 
 - **« Protocole de démarrage »** : les systèmes, ton énergie, puis tes écrans. Pareil après ton **FLIGHT READY**, au doigt dans Helm. Allumé depuis le jeu, rien ne part : le bandeau écrit ce qui serait réglé, par exemple « Armes 1 · écrans 1 et 3 », et te propose **TOUT RÉGLER**.
 
-- **Le chat du jeu** : il se masque à la fin de ton FLIGHT READY, une seule fois par connexion. Celui-là marche sans allumer **Enchaîner les étapes**. Il lui faut sa touche, dans **RÉGLAGES**, **Touches**, « Chat masqué dans le jeu ». Vaisseau allumé depuis le jeu, Helm n'y touche pas.
+- **Le chat du jeu** : il se masque à la fin de ton FLIGHT READY, une seule fois par connexion. Éteint au départ : allume **Masquer le chat après FLIGHT READY**, au même endroit. Celui-là marche sans allumer **Enchaîner les étapes**. Il lui faut sa touche, dans **RÉGLAGES**, **Touches**, « Chat masqué dans le jeu ». Vaisseau allumé depuis le jeu, Helm n'y touche pas.
 
 - **La demande d'atterrissage** : le train sort, et la vitesse lente se coupe. Sous 100 m, Helm te propose de la remettre. Il ne le fait pas sans ta réponse.
 

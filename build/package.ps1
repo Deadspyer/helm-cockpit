@@ -122,7 +122,7 @@ Write-Host ("  " + (($t | Select-Object -Skip 1) -replace '#define ', '' -join '
 # Inno Setup ne lit le script en UTF-8 (accents) que s'il porte un BOM
 $iss = Join-Path $root "build\helm.iss"
 [IO.File]::WriteAllText($iss, [IO.File]::ReadAllText($iss), (New-Object Text.UTF8Encoding $true))
-& $iscc "/DAppVer=$ver" "/Q" $iss
+& $iscc "/DAppVer=$ver" "/DContact=$($pkg.contact)" "/Q" $iss
 if ($LASTEXITCODE -ne 0) { throw "Compilation Inno Setup echouee" }
 $setup = Join-Path $dist "Helm-Setup-$ver.exe"
 Write-Host ""

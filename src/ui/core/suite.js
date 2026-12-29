@@ -10,7 +10,7 @@ import { store, S } from "./store.js";
 import { shipKey } from "./vaisseau.js";
 import { pilote } from "./regle-vaisseau.js";
 
-export const enchaine = (quoi) => !WEB && (quoi === "radada" || quoi === "chat" || S("enchaine.on", false) === true) && S("enchaine." + quoi, true) !== false;
+export const enchaine = (quoi) => !WEB && (quoi === "radada" || quoi === "chat" || S("enchaine.on", false) === true) && S("enchaine." + quoi, false) === true;
 export const dort = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let cours = null, avant = Promise.resolve();

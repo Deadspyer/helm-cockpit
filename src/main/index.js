@@ -812,7 +812,7 @@ function scanActif(qui, on, rock = 0) { // rock : 0 non, 1 aussi, 2 d'abord (pag
 function registerIpc() {
   const { settings } = S;
 
-  handle("app:info", () => ({ version: require(path.join(ROOT, "package.json")).version, demo: DEMO, simWindow: SIM_WINDOW, packaged: app.isPackaged, userData: app.getPath("userData"), logs: journal.dossier(), platform: os.release() }));
+  handle("app:info", () => ({ version: require(path.join(ROOT, "package.json")).version, demo: DEMO, simWindow: SIM_WINDOW, packaged: app.isPackaged, userData: app.getPath("userData"), logs: journal.dossier(), platform: os.release(), contact: !!require(path.join(ROOT, "package.json")).contact }));
   handle("app:quit", () => app.quit());
   // Saisie de texte : la fenêtre (normalement sans clavier, pour ne pas le prendre au jeu) accepte
   // le clavier physique et Ctrl+V le temps de la saisie, puis redevient comme avant.
@@ -925,7 +925,11 @@ function registerIpc() {
     return fs.existsSync(f) ? shell.openPath(f).then((e) => (e ? { ok: false, msg: "Aide : " + e } : { ok: true })) : { ok: false, msg: "Aide introuvable" };
   });
   // Wiki des développeurs (page faite par build/wiki.mjs), dans le navigateur du PC
-  handle("app:wiki", () => shell.openPath(path.join(__dirname, "..", "wiki", "index.html")).then((e) => (e ? { ok: false, msg: "Wiki : " + e } : { ok: true })));
+  // Les sites cités dans les mentions légales : cette liste, rien d'autre. Le contact est l'invitation du serveur Discord de Helm
+// (« contact » dans package.json, repris par l'installeur) ; vide, le bouton n'est pas montré
+const CONTACT = String(require(path.join(ROOT, "package.json")).contact || ""), SITES = { contact: CONTACT, uex: "https://uexcorp.space", api: "https://api.star-citizen.wiki", wiki: "https://starcitizen.tools", fleetyards: "https://fleetyards.net" };
+handle("app:site", (k) => (Object.hasOwn(SITES, k) && /^https:\/\//.test(SITES[k]) ? shell.openExternal(SITES[k]).then(() => ({ ok: true })) : { ok: false }));
+handle("app:wiki", () => shell.openPath(path.join(__dirname, "..", "wiki", "index.html")).then((e) => (e ? { ok: false, msg: "Wiki : " + e } : { ok: true })));
   handle("app:displays", () => screen.getAllDisplays().map((d, i) => ({ id: d.id, index: i, label: d.label || `Écran ${i + 1}`, w: d.size.width, h: d.size.height, primary: d.id === screen.getPrimaryDisplay().id, touch: d.touchSupport === "available", current: win && screen.getDisplayMatching(win.getBounds()).id === d.id })));
 
   // --- jeu

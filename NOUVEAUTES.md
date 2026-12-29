@@ -1,8 +1,17 @@
 # Nouveautés de Helm
 
-Numéro de version : le 2e chiffre change pour des nouveautés, le 3e pour des corrections.
+Numéro de version : le 3e chiffre change pour des nouveautés, le 4e pour des corrections. La première version publique, une fois Helm terminé et testé, sera la 1.0.0.0.
 
-## 6.26.0 (29/12/2026)
+Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 est la 0.6.21.0.
+
+## 0.6.26.1 (29/12/2026)
+
+- **L'installeur** est aux couleurs de Helm, avec son logo. Il commence par une page qui dit ce que fait Helm, ses limites et ce que deviennent tes données.
+- **Les étapes enchaînées** sont toutes éteintes dans une nouvelle installation : à toi de les allumer dans RÉGLAGES, Star Citizen. Si tu avais déjà Helm, rien ne change.
+- **Mentions légales** : les sites qui partagent leurs données s'ouvrent d'un appui, et un bouton mène au serveur Discord de Helm.
+- Les anciens plans de vaisseaux de maps.adi.sc sont retirés. Les modèles 3D restent.
+
+## 0.6.26.0 (29/12/2026)
 
 - **Clips vidéo** : Helm filme ta partie tout seul, sans autre logiciel. « Iris, clip » garde les dernières minutes, FILMER enregistre en direct. Éteint d'origine : RÉGLAGES, Star Citizen, CLIPS.
 - **Ton dossier** : choisis où vont les vidéos. Sans choix, elles vont dans Vidéos, Helm.
@@ -10,7 +19,7 @@ Numéro de version : le 2e chiffre change pour des nouveautés, le 3e pour des c
 - **Les commandes** : CLIP et FILMER dans la colonne de droite, une touche du clavier, un bouton de ta manette, ou la voix. « Garde les deux dernières minutes », « lance l'enregistrement », « arrête l'enregistrement ».
 - La radio et les phrases d'Iris se téléchargent maintenant depuis GitHub.
 
-## 6.25.0 (29/12/2026)
+## 0.6.25.0 (29/12/2026)
 
 - **Où tu es mort** : dès que ta santé tombe à zéro, un crâne se pose tout seul sur la CARTE au dernier endroit connu, avec l'heure. Si on te relève sur place, il s'enlève. À ton retour, un bandeau te le dit et ouvre la carte. « Iris, où je suis mort ? », « guide-moi vers mon corps ».
 - **Ta tournée sur la CARTE** : les arrêts de CARGO, numérotés dans l'ordre, et le trajet d'un arrêt à l'autre. Le bouton SUR LA CARTE est dans CARGO, et TOURNÉE les montre ou les cache.
@@ -18,12 +27,12 @@ Numéro de version : le 2e chiffre change pour des nouveautés, le 3e pour des c
 - **Après une mise à jour du jeu** : Helm compare tes touches et tes vaisseaux à ceux d'avant. Il te prévient si des touches ont sauté, avec le bouton que tu avais, et si un de tes vaisseaux a changé. À relire dans RÉGLAGES, Helm, ou « Iris, qu'est-ce que le patch a changé ? ».
 - **Depuis toujours** : dans SESSIONS, tes chiffres depuis ton plus vieux journal du jeu. Heures, sauts, contrats, vaisseaux pilotés, version par version.
 
-## 6.24.0 (29/12/2026)
+## 0.6.24.0 (29/12/2026)
 
 - **I.R.I.S.** : son nom est un sigle, affiché au démarrage. Demande-lui ce qu'il veut dire, si elle est un prototype, ou si c'est elle que la radio recherche.
 - Son histoire est complétée, avec six questions de plus. Si tu l'as rebaptisée, rien de tout ça ne s'affiche.
 
-## 6.23.0 (29/12/2026)
+## 0.6.23.0 (29/12/2026)
 
 Iris a des choses à raconter, et tes retours de la nuit sont corrigés.
 
@@ -41,7 +50,7 @@ Iris a des choses à raconter, et tes retours de la nuit sont corrigés.
 - Corrigé : GROUPE SUIV. revenait au premier alors que tu venais d'ajouter un groupe. Garde le doigt dessus pour qu'il recompte.
 - L'aide explique chaque aide de vol, CRUISE et LIMITEUR compris.
 
-## 6.22.0 (29/12/2026)
+## 0.6.22.0 (29/12/2026)
 
 - **MON RÉGLAGE** fait partie du démarrage : avec les étapes enchaînées, il part tout seul à la fin de ton FLIGHT READY, en SCM ou en NAV selon ton mode. Et tu peux le demander : « Iris, mets mon réglage », ou « Iris, active mes réglages ».
 - Dans HANGAR, Réglages du vaisseau, la page de BORD à ouvrir au démarrage a son onglet : **PAGE INITIALE**.
@@ -51,7 +60,7 @@ Iris a des choses à raconter, et tes retours de la nuit sont corrigés.
 - HANGAR, Réglages du vaisseau, ÉNERGIE : la **puissance totale** se règle. Touche le chiffre et donne celui du jeu. Si tu changes le power plant dans le loadout, Helm reprend le total du nouveau.
 - Le chat du jeu se masque à la fin de ton FLIGHT READY, au doigt dans Helm ou à la voix. Il faut avoir donné sa touche dans RÉGLAGES, Touches, « Chat masqué dans le jeu ». Une seule fois par connexion. Il s'éteint dans RÉGLAGES, Star Citizen, JEU.
 
-## 6.21.0 (29/12/2026)
+## 0.6.21.0 (29/12/2026)
 
 Iris n'écoute plus la pièce à côté, et comprend les noms de lieux dits à la française.
 
@@ -61,7 +70,7 @@ Iris n'écoute plus la pièce à côté, et comprend les noms de lieux dits à l
 - CARGO : deux marchandises pour la même livraison ont chacune leur nuance, plus claire ou plus sombre. La couleur reste celle du lieu.
 - « Montre-moi Daymar » marche quand tu le prononces à la française. Les autres lieux de la CARTE aussi, tant que le nom sonne presque pareil.
 
-## 6.20.0 (28/12/2026)
+## 0.6.20.0 (28/12/2026)
 
 Iris se sert de la CARTE et prépare ta tournée de CARGO. Les étapes peuvent s'enchaîner, et la caméra a ses positions.
 
@@ -93,7 +102,7 @@ Iris se sert de la CARTE et prépare ta tournée de CARGO. Les étapes peuvent s
 - Un vaisseau choisi pendant que Helm lisait encore la soute d'un autre : l'autre pouvait reprendre sa place.
 - Une fenêtre ouverte : la bulle d'Iris se met à côté, et ne cache plus ses boutons.
 
-## 6.19.0 (28/12/2026)
+## 0.6.19.0 (28/12/2026)
 
 LOGISTIQUE › CARGO dessine la vraie forme des soutes.
 
@@ -113,7 +122,7 @@ LOGISTIQUE › CARGO dessine la vraie forme des soutes.
 - Une soute bien remplie : les petites caisses vont là où les grosses n'entrent pas, au lieu de prendre leur place. Moins de voyages en trop.
 - Des caisses de 16 ou de 32 qu'une seule petite soute accepte : la tournée était refusée, elle se fait en plusieurs voyages.
 
-## 6.18.0 (28/12/2026)
+## 0.6.18.0 (28/12/2026)
 
 LOGISTIQUE › CARGO transporte aussi tes propres marchandises, sans mission.
 
@@ -124,7 +133,7 @@ LOGISTIQUE › CARGO transporte aussi tes propres marchandises, sans mission.
 **Corrigé**
 - « Area18 » et « Area 18 » étaient deux lieux différents pour la tournée.
 
-## 6.17.1 (28/12/2026)
+## 0.6.17.1 (28/12/2026)
 
 - GESTION CARGO quitte le menu de gauche : c'est la page **CARGO** de LOGISTIQUE, entre COURSES et BLUEPRINTS.
 - CARTE : les stations sont dessinées au-dessus de leur planète ou de leur lune, avec leur nom. Un appui y va.
@@ -132,7 +141,7 @@ LOGISTIQUE › CARGO transporte aussi tes propres marchandises, sans mission.
 - CARTE : la mention « schéma, pas à l'échelle » est partie.
 - Installeur : la liste des modules se plie et se déplie, avec les flèches à gauche. Repliée au départ, chaque partie dit combien de ses modules sont cochés.
 
-## 6.17.0 (28/12/2026)
+## 0.6.17.0 (28/12/2026)
 
 Un nouvel écran dans le menu de gauche : **GESTION CARGO**.
 
@@ -145,7 +154,7 @@ Un nouvel écran dans le menu de gauche : **GESTION CARGO**.
 **Corrigé**
 - Une livraison finie, écrite sur deux lignes dans le journal du jeu, n'était pas lue.
 
-## 6.16.0 (28/12/2026)
+## 0.6.16.0 (28/12/2026)
 
 Les réglages de chaque vaisseau, refaits.
 
@@ -161,7 +170,7 @@ Les réglages de chaque vaisseau, refaits.
 **RÉGLAGES**
 - Fréquence Orbite au démarrage et l'annonce de chaque système valent pour tous les vaisseaux. La tête haute et le rappel d'équipement ne se règlent plus que là.
 
-## 6.15.0 (28/12/2026)
+## 0.6.15.0 (28/12/2026)
 
 Le démarrage, réglé pour chaque vaisseau.
 
@@ -177,7 +186,7 @@ Le démarrage, réglé pour chaque vaisseau.
 **Corrigé**
 - Sans la voix naturelle, une alerte coupée au mauvais moment bloquait la voix d'Iris : elle ne posait plus ses questions.
 
-## 6.14.0 (28/12/2026)
+## 0.6.14.0 (28/12/2026)
 
 La carte, tes repères, les données vérifiées au démarrage, et les mots du jeu remis en anglais.
 
@@ -203,7 +212,7 @@ La carte, tes repères, les données vérifiées au démarrage, et les mots du j
 **Corrigé**
 - Les boutons COLLER écrivaient « [object Promise] » au lieu du texte copié.
 
-## 6.13.0 (28/12/2026)
+## 0.6.13.0 (28/12/2026)
 
 Les défauts relevés en jeu dans la nuit du 27 au 28/12, et les demandes faites en vol.
 
@@ -250,11 +259,11 @@ Les défauts relevés en jeu dans la nuit du 27 au 28/12, et les demandes faites
 - MANETTES : une zone morte n'est conseillée que pour un axe réglé dans le jeu.
 - L'aide a une page « Si le jeu rame avec Helm ».
 
-## 6.12.1 (27/12/2026)
+## 0.6.12.1 (27/12/2026)
 
 - Les phrases d'Iris se téléchargent pendant l'installation, avec la progression à l'écran, et seulement si Iris et sa voix naturelle sont cochées. Sans réseau, l'installation continue et Helm les prend à son premier lancement.
 
-## 6.12.0 (27/12/2026)
+## 0.6.12.0 (27/12/2026)
 
 **Phrases enregistrées**
 - Un pack de 11 000 phrases d'Iris, des stations et de la voix système, déjà dites avec leur voix (74 Mo). Il se télécharge à l'installation, comme Fréquence Orbite.
@@ -265,7 +274,7 @@ Les défauts relevés en jeu dans la nuit du 27 au 28/12, et les demandes faites
 **Iris sans l'IA locale**
 - À une question, elle dit qu'elle ne peut pas répondre, au lieu de réclamer une IA que tu as coupée. Les ordres marchent pareil.
 
-## 6.11.0 (27/12/2026)
+## 0.6.11.0 (27/12/2026)
 
 Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demandes faites en vol.
 
@@ -308,14 +317,14 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 - La souris revient où elle était après un appui sur Helm, si tu l'actives dans RÉGLAGES.
 - « Avant de partir » : ta petite liste, rappelée quand tu fermes le jeu.
 
-## 6.10.0 (27/12/2026)
+## 0.6.10.0 (27/12/2026)
 
 **Écran de veille**
 - Dix scènes, revues une par une. Victor, le guichet quatre, le caillou et le poste d'Iris sont refaits.
 - Nouvelles : « La soirée diapo » et « Regarde dehors », avec des captures prises en jeu, et « Des pirates bien élevés ».
 - Plus de vaisseaux découpés dans les scènes refaites. Aucun passage filmé.
 
-## 6.9.0 (26/12/2026)
+## 0.6.9.0 (26/12/2026)
 
 **Ton personnage**
 - RÉGLAGES, Iris, Toi : « Écrire le lore de mon personnage ». Année et lieu de naissance, métier, armée, ce que tu aimes faire, et ton histoire avec tes mots.
@@ -345,7 +354,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 - Conversation avec Iris : une mémoire bien remplie ne lui fait plus oublier ses règles.
 - La première recherche de prix ouvre le clavier sans attendre le téléchargement.
 
-## 6.8.0 (26/12/2026)
+## 0.6.8.0 (26/12/2026)
 
 **LOGISTIQUE**
 - Un seul écran à la place de STOCK et ATELIER : STOCK, COURSES, PLANS, RAFFINERIE et RÉPUTATION.
@@ -377,7 +386,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 **Sur un téléphone**
 - Une page COURSES, avec la même liste et le même trajet.
 
-## 6.7.0 (26/12/2026)
+## 0.6.7.0 (26/12/2026)
 
 **Iris et tes missions**
 - Tu suis un nouveau contrat : Iris lit son titre et réagit. Sauvetage, combat, minage, enquête, cargo, prime… chacun a ses phrases.
@@ -416,7 +425,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 - Rangés par sujet : Star Citizen, Iris, Mes applications. TOUCHES y est maintenant, dans Star Citizen.
 - Le Quantainium s'écrit pareil partout.
 
-## 6.6.0 (26/12/2026)
+## 0.6.6.0 (26/12/2026)
 
 **L'aide de Helm**
 - Touche le logo HELM, en haut du menu : l'aide s'ouvre dans ton navigateur, à la page de l'écran où tu es.
@@ -430,14 +439,14 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 **Corrigé**
 - Page SCAN : le nombre ne passe plus par-dessus le texte à côté.
 
-## 6.5.1 (26/12/2026)
+## 0.6.5.1 (26/12/2026)
 
 **Plusieurs écrans, un seul ordre**
 - Le même bouton touché sur deux écrans à la suite ne part qu'une fois. Avant, TRAIN touché sur la dalle puis sur la tablette sortait le train et le rentrait aussitôt. Le deuxième écran affiche « déjà parti d'un autre écran ».
 - Une demande que le Wi-Fi livre deux fois n'est faite qu'une fois. Ça vaut aussi pour le stock.
 - À la voix, rien ne change : Iris n'écoute que sur le PC, et un ordre part une seule fois.
 
-## 6.5.0 (26/12/2026)
+## 0.6.5.0 (26/12/2026)
 
 **Helm sur ta tablette**
 - Le même tableau de bord s'ouvre dans le navigateur d'une tablette posée à côté de toi. Rien à installer dessus. Première étape : la tablette couchée. Le téléphone et la tablette debout viendront après.
@@ -465,7 +474,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 - La tablette n'a accès ni à tes mots de passe, ni à tes fichiers, ni à tes réglages.
 - La liaison n'est pas chiffrée : à garder pour chez toi, pas pour un Wi-Fi public.
 
-## 6.4.1 (26/12/2026)
+## 0.6.4.1 (26/12/2026)
 
 **L'équipement de minage**
 - « Calcul auto », dans l'équipement d'un vaisseau de minage : Helm propose trois équipements complets. ÉQUILIBRÉ, CASSER GROS et REMPLIR VITE, avec ce que ça change et le prix. Un bouton met tout dans ta liste de courses, un autre le note comme monté.
@@ -482,7 +491,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 **Iris**
 - « Iris, dis bonjour » : elle salue tout le monde, à sa façon. « Iris, dis bonjour à Thomas » marche aussi.
 
-## 6.4.0 (26/12/2026)
+## 0.6.4.0 (26/12/2026)
 
 **Mon hangar**
 - Un nouvel écran, HANGAR, montre les vaisseaux de ton compte RSI. FLOTTE les gare tous en 3D, à la même échelle. LISTE donne l'image, le prix et la fiche de chacun, avec son modèle 3D. PRÊTS montre les vaisseaux que le jeu te prête, et grâce auxquels.
@@ -508,7 +517,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 - Corrigé : les modules FLTR, Vaux, XTR et Forel agissent sur l'extraction. Helm les comptait dans la fracturation, donc la puissance affichée était fausse avec eux.
 - Les têtes et les modules sont les mêmes que dans HANGAR : un seul réglage. La feuille d'équipement affiche aussi le total des bonus et malus.
 
-## 6.3.0 (26/12/2026)
+## 0.6.3.0 (26/12/2026)
 
 **Ordres à la voix, après le premier essai de la 6.2.0**
 - Un ordre demande toujours son nom : « Iris, sors le train ». Sans lui, rien ne part, même juste après sa réponse. Le réglage « Ordres sans dire son nom » a disparu. Seul « stop » marche sans son nom, pour la faire taire quand elle parle ou réfléchit, ou couper un épisode de la radio.
@@ -530,7 +539,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 **Écran de Helm**
 - La barre des tâches de Windows est cachée sur l'écran de Helm, et sur lui seul. Les autres écrans gardent la leur. Si elle remonte, Helm la cache aussitôt. Elle revient quand Helm se ferme, même s'il plante. À couper dans Réglages › Écran et démarrage › Affichage.
 
-## 6.2.0 (26/12/2026)
+## 0.6.2.0 (26/12/2026)
 
 **Demandé le 26 décembre**
 - Iris répond beaucoup plus vite : sa voix est prête en une demi-seconde au lieu de 4 à 6, et en 1 à 2 secondes en jeu au lieu de 8 à 20.
@@ -577,7 +586,7 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 - Iris glisse parfois un clin d'œil à un film, une série ou un sketch. Quand elle n'a pas compris, il lui arrive de dire « C'est pas faux ». Pour un ordre, elle dit clairement que rien n'est parti.
 - Le mode démo n'est plus dans l'application installée.
 
-## 6.1.0 (23/12/2026)
+## 0.6.1.0 (23/12/2026)
 
 **BORD**
 - Écran refait : grand hologramme à gauche, dix pages à droite (VOL, ÉNERGIE, BOUCLIERS, ARMES, SYSTÈMES, QUANTUM, APPROCHE, SCAN, MINAGE, À PIED).
@@ -617,6 +626,6 @@ Les défauts relevés en jeu dans la nuit et la journée du 27/12, et les demand
 - Mentions légales, licence du code et phrase secrète des développeurs.
 - Wiki pour les développeurs : la petite planète en bas des mentions légales.
 
-## 6.0.0 (22/12/2026)
+## 0.6.0.0 (22/12/2026)
 
 - Première version de Helm V6.
