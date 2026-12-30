@@ -157,7 +157,7 @@ async function atcSystem(name) {
 }
 // Données du jeu : d'où vient chaque liste et de quand elle date (services/donnees.js)
 let dn = null;
-const quandDit = (at) => { if (!at) return "livrées avec Helm"; const j = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5); return j <= 0 ? "à jour d'aujourd'hui" : j === 1 ? "reprises hier" : "reprises il y a " + j + " jours"; };
+const quandDit = (at) => { if (!at) return "livrées avec Helm"; const j = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5); return j <= 0 ? "à jour d'aujourd'hui" : j === 1 ? "reprises hier" : `reprises il y a ${j} jours`; };
 async function donneesRows() {
   if (!H.donnees) return "";
   dn = await H.donnees.etat();
@@ -431,6 +431,7 @@ async function body() {
       const cur = S("display.target", "auto"), d = ds.find((x) => String(x.id) === String(cur));
       const ve = VE.choix(), veF = ve === "fichier" ? await H.veille.infos() : null, veS = ve === "scenes" ? Object.keys(await VE.scenes()) : [], veN = veS.filter((k) => !S("veille.sans", []).includes(k)).length;
       return `<h2>Écran et démarrage</h2>
+        ${row("Langue · Language", "Helm redémarre en anglais, en quelques secondes. Tes réglages restent.", btn("langue", "English", "refresh"), "st")}
         <h3 class="set-sub">Affichage</h3>
         ${row("Écran de Helm", "Automatique : l'écran tactile secondaire. Pris en compte au prochain lancement.", val("display", cur === "auto" ? "Automatique" : d ? `${d.label} (${d.w}×${d.h})` : "Écran " + cur))}
         ${row("Taille de l'interface", "Normale : réglée pour la dalle de 12 pouces. Compacte : 10 % plus petit.", seg("display.scale"))}
@@ -474,7 +475,7 @@ async function body() {
         ${row("Voix de Helm", "Naturelle : Iris et onze contrôleurs, sur ce PC. Windows : la voix de synthèse de Windows. Muet : rien n'est dit.", seg("voice.mode"))}
         ${natural ? row(`Voix naturelle · ${esc(nv.label)}`, nvSub, nvCtl, "st") + phrasesRow() : ""}
         ${row("Essai", "", `${btn("testVoice", "Écouter Iris", "play")}${natural && nv.installed ? btn("nvVoices", "Les autres voix", "broadcast", "ghost") : ""}`)}
-        ${natural ? row("Laisser la carte graphique au jeu", "Pendant que Star Citizen tourne, Helm ne fabrique plus de voix et ne lance pas l'IA locale : 3 à 5 Go de mémoire vidéo rendus au jeu. Iris dit ses phrases déjà enregistrées, le reste s'affiche. Tous les ordres à la voix marchent.", sw("voice.jeuLibre")) : ""}
+        ${natural ? row("Laisser la carte graphique au jeu", "Pendant que Star Citizen tourne, Helm ne fabrique plus de voix et ne lance pas l'IA locale : 3 à 5 Go de mémoire vidéo rendus au jeu. Iris dit ses phrases déjà enregistrées, le reste s'affiche. Tous les ordres à la voix fonctionnent.", sw("voice.jeuLibre")) : ""}
         <h3 class="set-sub">Volume et effets</h3>
         ${row("Volume d'Iris", "Aussi dans la fenêtre SON (colonne de droite).", rng("voice.volume", 5, 100, Math.round(S("voice.volume", 0.7) * 100), 100))}
         ${mode === "off" ? "" : row("Volume des stations", "Les contrôleurs, à la radio.", rng("voice.radioVol", 0, 100, Math.round(S("voice.radioVol", 0.7) * 100), 100))}
@@ -953,6 +954,7 @@ const ACTS = {
   async enDel() { await setSetting("modules.phrases", false); phInfo = await H.enreg.retirer(); draw(); toast("Phrases retirées : Iris les fabrique elle-même", "ok"); },
 
   async raPlay() { const r = await window.HelmApp.iris.radio.maintenant(); if (r.ok === false) toast(r.msg, "warn"); },
+  async langue() { const r = await H.app.langue(document.documentElement.lang === "en" ? "fr" : "en").catch(() => null); if (!r || !r.ok) toast((r && r.msg) || "La langue n'a pas pu être changée", "warn"); },
   async spStore() { const r = await H.spotify.store(); if (r && r.ok) toast(r.demo ? "Démo : le Microsoft Store n'est pas ouvert" : "Page de Spotify ouverte dans le Microsoft Store", "ok"); else toast((r && r.msg) || "Ouverture impossible", "warn"); },
   dcMute() { return combo("Raccourci micro de Discord", "discord.muteKey", S("discord.muteKey")); },
   dcDeaf() { return combo("Raccourci casque de Discord", "discord.deafKey", S("discord.deafKey")); },

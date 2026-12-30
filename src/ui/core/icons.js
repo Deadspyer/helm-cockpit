@@ -77,7 +77,7 @@ export const ICON_PATHS = {
   chevronDown: '<path d="M5 9l7 7 7-7"/>',
   back: '<path d="M15 5l-7 7 7 7"/><path d="M8 12h12"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
-  crane: '<path d="M6 15.5a8 8 0 1 1 12 0V20H6z"/><circle cx="9" cy="11.5" r="1.6"/><circle cx="15" cy="11.5" r="1.6"/><path d="M10 20v-3M14 20v-3"/>',
+  crane: '<path d="M12 2.6c-5 0-8.4 3.3-8.4 7.9 0 2.4.8 4 2.2 5.1.6.5.8 1.1.9 1.9l1.7.7V21h7.2v-2.8l1.7-.7c.1-.8.3-1.4.9-1.9 1.4-1.1 2.2-2.7 2.2-5.1 0-4.6-3.4-7.9-8.4-7.9z"/><path d="M7 10l3.4 1.4-.4 2.2c-1.3.7-2.5.3-3-1zM17 10l-3.4 1.4.4 2.2c1.3.7 2.5.3 3-1zM12 15.4v1.2M10.6 18.6V21M13.4 18.6V21"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
   download: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/>',
   upload: '<path d="M12 21V9M7 14l5-5 5 5"/><path d="M4 5h16"/>',

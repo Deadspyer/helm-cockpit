@@ -626,19 +626,19 @@ Stanton, Pyro et Nyx, leurs planètes, leurs lunes et leurs lieux. Tu y gardes a
 :::image carte Un système
 systemes | Les systèmes | Stanton, Pyro ou Nyx.
 planete | Une planète | Touche-la pour voir ses lunes, puis une lune pour la voir de près. Glisse le doigt pour tourner.
-saut | Un jump point | Touche-le pour passer dans l'autre système.
+saut | Un jump point | Une déchirure, à la couleur du système où elle mène. Touche-la pour y passer.
 cherche | La recherche | Une ville, une station, un avant-poste, une planète ou un de tes repères.
 liste | La liste | Ce qu'il y a là où tu regardes. Touche un lieu : la carte y va.
 :::
 
-Le petit carré au-dessus d'une planète ou d'une lune est sa station : touche-le, la carte y va. Le dessin d'un système n'est pas à l'échelle. **ASTÉROÏDES** montre ou cache les ceintures et les anneaux. **TOI** marque l'endroit où tu es, quand le jeu le donne.
+La balise plantée sur une planète ou une lune est sa station : touche-la, la carte y va. Une petite rose des vents est un point de Lagrange, cerclée quand il y a une station. Le dessin d'un système n'est pas à l'échelle. **ASTÉROÏDES** montre ou cache les ceintures et les anneaux. **TOI** marque l'endroit où tu es, quand le jeu le donne.
 
 La carte s'ouvre sur la planète ou la lune où tu es, et te suit quand tu en changes. Si tu viens de la toucher, elle attend une minute.
 
 ## Une planète ou une lune
 
 :::image astre Une lune de près
-lieux | Les lieux | Un losange au sol, un carré en orbite. Touche-en un pour le choisir.
+lieux | Les lieux | Chaque sorte a son dessin, le même que dans la liste : une barre de navire pour une ville, une bouée pour une station, un fanion pour un avant-poste. Un point est un lieu sans la place d'écrire son nom. Une ancre est un de tes repères. Touche-en un pour le choisir.
 nuit | JOUR / NUIT | Assombrit la partie où il fait nuit.
 plus | + 30 MIN | Avance le temps, pour savoir s'il fera jour à ton arrivée. **MAINTENANT** revient en direct.
 fiche | Le lieu choisi | Sa latitude, sa longitude, et le temps avant la nuit ou le jour.
@@ -650,6 +650,25 @@ retour | Revenir | À la planète, ou au système entier.
 - Les images des planètes sont lues dans ton jeu, une seule fois, et restent sur ce PC. En attendant, ou si le jeu n'est pas installé ici, Helm les dessine.
 - Le jour et la nuit sont calculés par Helm : le jeu ne les donne pas.
 - **ALLER** mesure depuis ta position exacte si tu l'as demandée, sinon depuis le lieu où tu es.
+
+## Les dessins de la carte
+
+Les lieux se lisent comme des balises sur une carte marine. Le même dessin sert dans la liste.
+
+| Dessin | Ce que c'est |
+|---|---|
+| Une barre de navire | Une ville |
+| Une bouée | Une station |
+| Un phare | Un relais de communication |
+| Un ponton | Une plateforme en orbite |
+| Un fanion | Un avant-poste |
+| Un foret | Une mine |
+| Des galons | Un poste de sécurité |
+| Une lanterne | Un abri |
+| Une rose des vents | Un point de Lagrange, cerclé s'il y a une station |
+| Une ancre | Un de tes repères, à sa couleur |
+| Un pavillon noir | Là où tu es mort |
+| Une déchirure | Un jump point |
 
 ## Ta position exacte
 
@@ -701,7 +720,7 @@ Tes repères restent sur ce PC. Seul ce que tu copies en sort.
 
 ## Là où tu es mort
 
-Dès que ta santé tombe à zéro, un crâne se pose tout seul au dernier endroit connu, avec l'heure. Si on te relève sur place, il s'enlève. L'endroit : ta position exacte si Helm l'avait lue, sinon le lieu ou la planète que le jeu nommait. À ton retour, un bandeau te le dit, et **LA CARTE** t'y emmène. **ALLER** donne le cap, si l'endroit est connu.
+Dès que ta santé tombe à zéro, un pavillon noir, avec un crâne, se plante tout seul au dernier endroit connu, avec l'heure. Si on te relève sur place, il s'enlève. Mort plusieurs fois au même endroit : un seul pavillon, avec le nombre. L'endroit : ta position exacte si Helm l'avait lue, sinon le lieu ou la planète que le jeu nommait. À ton retour, un bandeau te le dit, et **LA CARTE** t'y emmène. **ALLER** donne le cap, si l'endroit est connu.
 
 Les trois derniers restent, un jour au plus. Ils sont en haut de **MES REPÈRES**, où tu peux les effacer.
 
@@ -743,11 +762,17 @@ groupe | Un groupe | Le nombre dit combien sont réglées. Touche pour voir le d
 | Iris, MES PHRASES | Tes propres ordres à la voix |
 | Suivi de la tête | Bouger la vue du jeu avec ta tête |
 | Mes applications | Relier Discord et Spotify, et la radio |
-| Écran et démarrage | L'écran de Helm, sa taille, le thème, l'écran de veille, le démarrage avec Windows |
+| Écran et démarrage | L'écran de Helm, sa taille, la langue, le thème, l'écran de veille, le démarrage avec Windows |
 | Tablette et téléphone | Helm sur un appareil de la maison |
 | Helm | Mettre à jour les données du jeu, exporter tes réglages, les logs, et cette aide |
 
 Un réglage n'est pas clair ? Active **Explications sous les réglages**, dans **Écran et démarrage**.
+
+## La langue
+
+Helm parle français ou anglais : ses écrans, son aide, Iris, la radio et les ordres à la voix. Tu choisis à l'installation, puis quand tu veux dans **RÉGLAGES**, **Écran et démarrage**, **Langue · Language**. Helm redémarre, et tes réglages ne bougent pas.
+
+Les phrases enregistrées d'Iris et les épisodes de Fréquence Orbite ne sont pas les mêmes d'une langue à l'autre. S'ils sont installés, Helm télécharge à ce moment-là ceux de la nouvelle langue.
 
 ## Les données du jeu
 
@@ -953,7 +978,7 @@ S'il lui manque quelque chose, la fenêtre s'ouvre avec ce qu'elle a compris, et
 | « montre-moi la planque » | Elle connaît tes repères |
 | « guide-moi vers Lorville », « cap sur la planque » | Le cap et la distance, si tu es sur la même planète, et la flèche sur l'écran du jeu |
 | « arrête le guidage » | La flèche s'en va |
-| « où je suis mort ? », « guide-moi vers mon corps » | Le crâne sur la CARTE, ou le cap pour y retourner |
+| « où je suis mort ? », « guide-moi vers mon corps » | Le pavillon noir sur la CARTE, ou le cap pour y retourner |
 
 « Ouvre la carte » reste la Starmap du jeu.
 

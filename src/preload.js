@@ -10,7 +10,7 @@ const on = (ch) => (cb) => {
 };
 
 contextBridge.exposeInMainWorld("helm", {
-  app: { info: call("app:info"), quit: call("app:quit"), demo: call("app:demo"), reload: call("app:reload"), openData: call("app:openData"), openLogs: call("app:openLogs"), logErreur: (t) => ipcRenderer.send("app:logErreur", String(t)), peint: () => ipcRenderer.send("app:peint"), wiki: call("app:wiki"), site: call("app:site"), carte: call("app:carte"), aide: call("app:aide"), displays: call("app:displays"), clipboard: call("clipboard:text"), textFocus: call("app:textFocus") },
+  app: { info: call("app:info"), quit: call("app:quit"), demo: call("app:demo"), reload: call("app:reload"), langue: call("app:langue"), openData: call("app:openData"), openLogs: call("app:openLogs"), logErreur: (t) => ipcRenderer.send("app:logErreur", String(t)), peint: () => ipcRenderer.send("app:peint"), wiki: call("app:wiki"), site: call("app:site"), carte: call("app:carte"), aide: call("app:aide"), displays: call("app:displays"), clipboard: call("clipboard:text"), textFocus: call("app:textFocus") },
   telemetry: {
     onFrame: on("telemetry:frame"), onStatus: on("telemetry:status"), onActions: on("telemetry:actions"),
     trigger: call("telemetry:trigger"), refreshActions: call("telemetry:refreshActions"), state: call("telemetry:state"), diag: call("telemetry:diag"),

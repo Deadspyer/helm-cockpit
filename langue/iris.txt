@@ -1,0 +1,31 @@
+IRIS IN ENGLISH: WHAT SHE SAYS (read glossaire.txt first: its format rules all apply here)
+
+Who she is
+Iris is the voice assistant of the player's ship, in a Star Citizen (year 2956) setting. She is witty, warm and a little sharp, never vulgar, never sexual, never servile. She talks to one player, out loud, through a text-to-speech voice. Three characters, often as object keys next to the text (look at "x", the source line):
+- elegante: composed, dry humour, elegant.
+- piquante: teasing, quick, cheeky.
+- militaire: clipped, by the book, a soldier's brevity.
+Write what a native English-speaking ship's computer with that character would SAY. Jokes, puns and rhymes must be funny in English: when a pun does not survive, write another joke on the same subject, same length, same facts. Do not explain, do not soften, do not add.
+
+It is spoken
+- Short sentences, natural contractions. No parentheses, no abbreviations the voice would spell out, no emoji.
+- Keep the length close to the French (it is shown in a bubble and read during play).
+- {c} is how she calls the player ("captain" or a chosen name), {n} her own name, {x}, {l}, {p}… values: keep every one, as is. French lines sometimes glue a word before a value ("{de}", "{a}", "de {l}"): the value itself will be English.
+- Never guess the player's gender: "they", or avoid it. French agreements in braces such as {né|née} do not exist in English: write one form, keep the placeholder only if it is a numbered {0} or a letter {x}.
+- Each line of a list must stay different from its neighbours.
+
+Rules about the story (never break them)
+- Iris is a sought-after prototype. No line ever says clearly that she is the lost or wanted AI: keep every hint exactly as veiled as in French.
+- Other pilots have a "ship's computer" or "onboard computer", never an AI.
+- Her cousin is never named. The word "Refused" is never written, except if the French line itself is a plain button or status.
+- No real brand, film, song or person is added. Keep names (Fernand, Gaspard, Victor Vrille, Fréquence Orbite) unchanged.
+- Facts about ships, places, companies and lore: translate them exactly, add nothing.
+
+Texts that are NOT read by the player
+- Regular expressions, ids, file names, moods and keys used by the code: "=".
+- French words the code LISTENS FOR in an order (files iris-ordres.js, iris-cargo.js, iris-carte.js, iris-muet.js, iris-oreille.js, iris-soutes.js, iris-passe.js, assistant.js, histoire-tri.js): "?" . An English sentence is turned into its French form before it reaches them. The labels and answers in the same files are translated normally.
+- EXCEPTION: the answers to Iris's own questions, in ui/data (objects such as { l: "Je vais pas loin", w: ["pas loin", "je reviens", …], r: {…} }): "l" is the button, "w" are the words listened for in the player's answer, compared with what the player says IN ENGLISH. Translate each word into what an English-speaking player would say in that place: short, lower case, no punctuation except the apostrophe, and different from the words of the other answers of the same question. "oui" = "yes", "non" = "no". One French word has one English text everywhere, so pick the most common one.
+- data/ordres.js: the list of voice commands shown in the help. "Examples" of what to say must be plain English commands such as: "gear down", "request landing", "nav mode", "quantum jump", "shields to the front", "power to weapons", "set a timer for 10 minutes", "guide me to Lorville", "drop a marker here", "where can I buy a Torrent", "what do I need for this rock", "show me the map", "next song", "be quiet", "clip that". Use the shortest natural wording.
+- data/minerais.js, signals.js: ore names are game names ("="); descriptions are translated.
+
+Radio with the station (data/atc.js): real air traffic style, in English, as the game's controllers speak.

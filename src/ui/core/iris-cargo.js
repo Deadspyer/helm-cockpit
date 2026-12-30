@@ -1,12 +1,12 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Préparer sa tournée de cargo à la voix : le vaisseau, son module, par où on charge, une livraison en plus. La tournée elle-même
 // (« où je mets les caisses », « c'est chargé »…) est dans core/cargo.js. Rien n'est envoyé au jeu.
-import { bus, plat, WEB } from "./util.js";
+import { bus, plat, WEB, EN } from "./util.js";
 import * as C from "./cargo.js";
 import { charge, titre } from "./flotte.js";
 import { L, nomDans, nombre, lisCargo, MOT_NOMBRE } from "./entendu.js";
 import * as PARTS from "./iris-soutes.js";
-import { appelle } from "./soute-plan.js";
+import { appelle, nomDit } from "./soute-plan.js";
 
 const DEB = "^(?:(?:tiens|bon|alors|et|ok|bah|ben|vas y|allez|tu peux|peux tu|tu veux bien|je veux que tu|j aimerais que tu|maintenant|finalement|plutot) )*";
 const POUR = "(?:pour|dans) (?:le cargo|la tournee|(?:la|les|ma|mes|cette|ces) livraisons?|le fret|le transport|transporter)";
@@ -59,14 +59,14 @@ export function comprend(brut) {
   const l = livraison(t); return l && (l.scu || l.vers || l.q || LIVRE.test(t)) ? { quoi: "ajoute", l } : null;
 }
 
-const scu = (v) => `${v.total} SCU`, de1 = (n) => (/^[aeiouyéè]/i.test(n) ? "d'" : "de ") + n; // « d'Orison », « de Lorville »
+const scu = (v) => `${v.total} SCU`, de1 = (n, lieu) => (EN ? (lieu ? "from " : "of ") : /^[aeiouyéè]/i.test(n) ? "d'" : "de ") + n; // « d'Orison », « de Lorville »
 // « la soute avant gauche et l'élévateur »
 const liste = (l) => l.map((s) => (s.nom === "élévateur" ? "l'élévateur" : "la " + appelle(s))).join(", ").replace(/, ([^,]*)$/, " et $1");
 async function parts({ vide, l, cette, toutes, x }) {
   if (x && (C.vaisseau() || {}).slug !== x.slug) { const r = await C.choisisVaisseau(x.slug); if (r && !r.ok) return { dit: `Je n'arrive pas à lire la soute de ce vaisseau : ${x.n}.` }; }
   const c = C.laSoute(), n = C.vaisseau(); if (!c) return { dit: "Dis-moi d'abord quel vaisseau tu prends." };
   if (c.S.length < 2) return { dit: `${n.nom} n'a qu'une seule soute.` };
-  const vue = C.regardee(), i = toutes ? c.S.map((_, k) => k) : cette ? (vue >= 0 ? [vue] : []) : PARTS.lesquelles(l, c.S, c.place), noms = c.S.map((s) => s.nom).sort((a, b) => (a.length === 1 && b.length === 1 ? a.localeCompare(b) : 0)).join(", ");
+  const vue = C.regardee(), i = toutes ? c.S.map((_, k) => k) : cette ? (vue >= 0 ? [vue] : []) : PARTS.lesquelles(l, c.S, c.place), noms = c.S.map((s) => nomDit(s.nom)).sort((a, b) => (a.length === 1 && b.length === 1 ? a.localeCompare(b) : 0)).join(", ");
   if (!i.length) return { dit: cette ? `Laquelle ? Touche-la sur le dessin, ou dis son nom : ${noms}.` : `Je ne vois pas cette partie sur ce vaisseau. Il a : ${noms}.` };
   const change = i.filter((k) => c.S[k].ferme !== vide); if (!change.length) return { dit: vide ? "C'est déjà noté, rien n'y va." : "Elle sert déjà." };
   if (vide && c.S.every((s, k) => s.ferme || change.includes(k))) return { dit: "Il ne resterait plus de place pour charger. J'en laisse au moins une." };
@@ -90,5 +90,5 @@ export async function repond({ quoi, x, id, v, l, s }) {
   if (quoi === "annule") { const y = C.livraisons().filter((z) => z.mien && !z.id && !C.livree(z)), d = y.find((z) => z.k === derniere) || y[y.length - 1]; if (!d) return { dit: "Tu n'as pas ajouté de livraison." }; if (C.bordDe(d.k)) return { dit: "Ses caisses sont à bord. Retire-la à l'écran, si tu es sûr." }; C.retire(d.k); derniere = ""; return { dit: `Retirée : ${d.scu} SCU ${de1(d.q)}, pour ${C.lieuCourt(d.vers)}.` }; }
   const de = l.de || C.lieuIci(), tout = l.q && l.scu && l.vers && de && !C.memeLieu(de, l.vers);
   if (!tout) return { dit: "Je te prépare la livraison, complète et valide.", fiche: { de, l: [{ q: l.q, scu: l.scu, vers: l.vers }] } };
-  derniere = C.ajoute({ q: l.q, scu: l.scu, vers: l.vers, de }); return { dit: `Ajouté : ${l.scu} SCU ${de1(l.q)}, ${de1(C.lieuCourt(de))} à ${C.lieuCourt(l.vers)}.` };
+  derniere = C.ajoute({ q: l.q, scu: l.scu, vers: l.vers, de }); return { dit: `Ajouté : ${l.scu} SCU ${de1(l.q)}, ${de1(C.lieuCourt(de), true)} à ${C.lieuCourt(l.vers)}.` };
 }

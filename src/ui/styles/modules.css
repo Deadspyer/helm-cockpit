@@ -809,6 +809,7 @@ li.on .sk-check { background: var(--acc); border-color: transparent; color: var(
 /* Rase-mottes : assistance encore active à couper */
 .key[data-lf="1"] { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn), 0 0 10px rgba(251,191,36,0.25); }
 .key[data-lf="1"]::before { content: "À COUPER"; position: absolute; top: 0.35rem; left: 0; right: 0; text-align: center; font-family: var(--f-num); font-size: 1.1rem; letter-spacing: 0.14em; color: var(--warn); }
+html[lang="en"] .key[data-lf="1"]::before { content: "CUT IT"; }
 /* État du vaisseau (vue VOL) */
 
 .vc { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 0.4rem; align-items: center; padding: 0.3rem 0.45rem; border-radius: var(--r-sm); background: var(--panel2, rgba(255,255,255,0.03)); border: 1px solid var(--line); }

@@ -1,6 +1,6 @@
 # Construit Helm pret a installer :
 #   dist\Helm\                      application autonome (Helm.exe + Electron + code)
-#   dist\Helm-Setup-<version>.exe   installeur Windows (Inno Setup 6)
+#   Helm-Setup-<version>.exe        installeur Windows (Inno Setup 6), dans Travail\Publication\Installeurs, ou dans dist si ce dossier n'existe pas
 # Usage : npm run dist   (ou double-clic sur Creer-installeur.bat)
 # Fichier volontairement en ASCII : Windows PowerShell 5.1 lit les .ps1 sans BOM en ANSI.
 $ErrorActionPreference = "Stop"
@@ -24,6 +24,11 @@ node build/wiki.mjs
 if ($LASTEXITCODE -ne 0) { throw "Wiki non genere" }
 node build/aide.mjs
 if ($LASTEXITCODE -ne 0) { throw "Aide non generee" }
+# La copie anglaise (src\en) est refaite a partir du francais et de langue\en.json, puis les ordres anglais d'Iris sont relus dessus
+node --expose-internals --no-warnings build/langue.cjs ecrit
+if ($LASTEXITCODE -ne 0) { throw "Copie anglaise non faite" }
+node --import ./build/copie-en.mjs --no-warnings build/ordres.mjs --en
+if ($LASTEXITCODE -ne 0) { throw "Verification echouee (ordres en anglais) : rien n'est construit." }
 
 Step 2 "Icone"
 # Fabriquee par Helm\outils\logo\icone.py, a partir du logo
@@ -96,13 +101,19 @@ function Mo($d, $defaut) {
   return [int][Math]::Ceiling($s / 1MB)
 }
 $data = Join-Path $env:APPDATA "helm-panel"
-$projet = $env:HELM_PROJET; if (-not $projet) { $projet = Split-Path -Parent $root }
-$pack = Join-Path $projet "Frequence_Orbite\Pack\version.json"
-$radio = @{ zip = 31; n = 90 }
-if (Test-Path $pack) { $v = Get-Content $pack -Raw -Encoding UTF8 | ConvertFrom-Json; $radio = @{ zip = [int][Math]::Ceiling($v.octets / 1MB); n = [int]$v.n } }
-$pack = Join-Path $projet "Voix_Iris\Pack\version-phrases.json"
-$phrases = @{ mo = 75; n = 11000 }
-if (Test-Path $pack) { $v = Get-Content $pack -Raw -Encoding UTF8 | ConvertFrom-Json; $phrases = @{ mo = [int][Math]::Ceiling($v.octets / 1MB); n = [int]$v.n } }
+$projet = $env:HELM_PROJET; if (-not $projet) { $projet = Join-Path (Split-Path -Parent $root) "Travail\Fabrication" }
+# Un pack par langue : son poids et son nombre viennent de son petit fichier de version
+function Get-Pack($f, $mo, $n) {
+  $p = Join-Path $projet $f
+  if (-not (Test-Path $p)) { return @{ mo = $mo; n = $n } }
+  $v = Get-Content $p -Raw -Encoding UTF8 | ConvertFrom-Json
+  return @{ mo = [int][Math]::Ceiling($v.octets / 1MB); n = [int]$v.n }
+}
+function Get-Milliers($n, $sep) { $c = [Math]::Round($n / 100); return '{0}{1}{2:000}' -f [Math]::Floor($c / 10), $sep, (($c % 10) * 100) }
+$radio = Get-Pack "Frequence_Orbite\Pack\version.json" 60 169
+$radioEn = Get-Pack "Frequence_Orbite\Anglais\Pack\version-en.json" 60 169
+$phrases = Get-Pack "Voix_Iris\Pack\version-phrases.json" 75 11000
+$phrasesEn = Get-Pack "Voix_Iris\Anglais\Pack\version-phrases-en.json" 75 11000
 $sons = (Get-ChildItem (Join-Path $root "src") -Recurse -File -Include *.ogg, *.mp3, *.wav, *.opus | Measure-Object Length -Sum).Sum / 1MB
 $t = @(
   "; Ecrit par package.ps1, ne pas modifier a la main",
@@ -111,19 +122,25 @@ $t = @(
   ('#define MoVoix {0}' -f (Mo (Join-Path $data "voix-ia") 7441)),
   ('#define MoEcoute {0}' -f (Mo (Join-Path $data "stt") 2020)),
   ('#define MoIa {0}' -f (Mo (Join-Path $data "ia") 9075)),
-  ('#define MoRadioZip {0}' -f $radio.zip),
-  ('#define MoRadio {0}' -f (Mo (Join-Path $projet "Frequence_Orbite\Episodes") 31)),
+  ('#define MoRadioZip {0}' -f $radio.mo),
+  ('#define MoRadioZipEn {0}' -f $radioEn.mo),
+  ('#define MoRadio {0}' -f (Mo (Join-Path $projet "Frequence_Orbite\Episodes") 60)),
+  ('#define MoRadioEn {0}' -f (Mo (Join-Path $projet "Frequence_Orbite\Anglais\Episodes") 60)),
   ('#define NbRadio "{0}"' -f $radio.n),
+  ('#define NbRadioEn "{0}"' -f $radioEn.n),
   ('#define MoPhrases {0}' -f $phrases.mo),
-  ('#define NbPhrases "{0}"' -f ('{0} {1:000}' -f [Math]::Floor([Math]::Round($phrases.n / 100) / 10), (([Math]::Round($phrases.n / 100) % 10) * 100)))
+  ('#define MoPhrasesEn {0}' -f $phrasesEn.mo),
+  ('#define NbPhrases "{0}"' -f (Get-Milliers $phrases.n ' ')),
+  ('#define NbPhrasesEn "{0}"' -f (Get-Milliers $phrasesEn.n ','))
 )
 [IO.File]::WriteAllText((Join-Path $root "build\tailles.iss"), ($t -join "`r`n") + "`r`n", $utf8)
 Write-Host ("  " + (($t | Select-Object -Skip 1) -replace '#define ', '' -join ', '))
 # Inno Setup ne lit le script en UTF-8 (accents) que s'il porte un BOM
 $iss = Join-Path $root "build\helm.iss"
 [IO.File]::WriteAllText($iss, [IO.File]::ReadAllText($iss), (New-Object Text.UTF8Encoding $true))
-& $iscc "/DAppVer=$ver" "/DContact=$($pkg.contact)" "/Q" $iss
+$sortie = Join-Path (Split-Path -Parent $root) "Travail\Publication\Installeurs"; if (-not (Test-Path $sortie)) { $sortie = $dist }
+& $iscc "/DAppVer=$ver" "/DContact=$($pkg.contact)" "/Q" "/O$sortie" $iss
 if ($LASTEXITCODE -ne 0) { throw "Compilation Inno Setup echouee" }
-$setup = Join-Path $dist "Helm-Setup-$ver.exe"
+$setup = Join-Path $sortie "Helm-Setup-$ver.exe"
 Write-Host ""
 Write-Host ("Installeur pret : {0} ({1:N0} Mo)" -f $setup, ((Get-Item $setup).Length / 1MB)) -ForegroundColor Green

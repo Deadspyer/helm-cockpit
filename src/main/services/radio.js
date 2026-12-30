@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
-const { Paquet, table } = require("./paquet");
+const { Paquet, table, deLaLangue } = require("./paquet");
 
 const NOM_SUR = /^(episodes\.json|[A-Za-z0-9_-]+\.mp3)$/; // rien d'autre ne sort du zip, aucun sous-dossier
 const MAX = 400 * 1048576;
@@ -44,7 +44,7 @@ class Radio extends Paquet {
       c.ouvertures = (Array.isArray(c.ouvertures) ? c.ouvertures : []).filter(la).map((e) => ({ ...e, genre: "ouverture" }));
       // Épisodes gardés pour ce qui arrive en jeu : « pour » dit la situation (mort, combat, lieu lorville…)
       c.parties = (Array.isArray(c.parties) ? c.parties : []).filter(la).map((e) => ({ ...e, genre: "partie" }));
-      if (c.episodes.length) this.cat = c;
+      if (c.episodes.length && deLaLangue(c)) this.cat = c;
     } catch {}
   }
   status() {
@@ -68,6 +68,7 @@ class Radio extends Paquet {
   poser(zip) {
     const m = dezipper(fs.readFileSync(zip)), c = JSON.parse((m.get("episodes.json") || Buffer.from("{}")).toString("utf8")), neuf = this.dir + ".neuf";
     if (!Array.isArray(c.episodes) || !c.episodes.length || c.episodes.some((e) => !m.has(e.fichier))) throw new Error("pack incomplet");
+    if (!deLaLangue(c)) throw new Error("pack d'une autre langue");
     fs.rmSync(neuf, { recursive: true, force: true }); fs.mkdirSync(neuf, { recursive: true });
     for (const [n, x] of m) fs.writeFileSync(path.join(neuf, n), x);
     this.remplace();

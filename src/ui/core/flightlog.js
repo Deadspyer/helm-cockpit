@@ -39,7 +39,7 @@ function finish(f, why = "") {
     `Décollage${c.from_place ? " de " + c.from_place : ""} à ${hm(c.started_at)}${c.ship ? " en " + c.ship : ""}`,
     `${dur(secs)} de vol, ${km(distKm)}`,
   ];
-  if (c.qt_jumps) bits.push(`${c.qt_jumps} saut${c.qt_jumps > 1 ? "s" : ""} quantique${c.qt_jumps > 1 ? "s" : ""}${c.qt_dest.length ? " (vers " + c.qt_dest.slice(0, 4).join(", ") + ")" : ""}`);
+  if (c.qt_jumps) bits.push(`${c.qt_jumps} ${c.qt_jumps > 1 ? "sauts quantiques" : "saut quantique"}${c.qt_dest.length ? " (vers " + c.qt_dest.slice(0, 4).join(", ") + ")" : ""}`);
   if (acts.length) bits.push(acts.join(", "));
   if (scu > 0) bits.push(`${Math.round(scu * 100) / 100} SCU en stock (${stock.slice(0, 4).map(([n, q]) => `${n} ${Math.round(q * 100) / 100}`).join(", ")})`);
   if (c.hits) bits.push(`${c.hits} impact${c.hits > 1 ? "s" : ""}`);

@@ -46,6 +46,7 @@ if (MUETTE) app.on("web-contents-created", (_e, wc) => wc.on("dom-ready", () => 
 app.setAppUserModelId("local.helm.panel");
 
 // Logs : dossier « logs » des données de Helm. Erreurs, avertissements et grandes étapes, pour diagnostiquer chez soi.
+const langue = require("./langue");
 const journal = require("./journal");
 journal.ouvre(app.getPath("userData"));
 
@@ -183,7 +184,7 @@ function createWindow() {
     skipTaskbar: false, show: false,
     backgroundColor: "#070a0f", title: "Helm",
     icon: path.join(ROOT, "build", "icon.png"),
-    webPreferences: { preload: path.join(__dirname, "..", "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: false },
+    webPreferences: { preload: langue.copie(path.join(__dirname, "..", "preload.js")), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: false },
   });
   win.setMenuBarVisibility(false);
   win.__noFocus = !win.isFocusable();
@@ -339,7 +340,7 @@ app.whenReady().then(async () => {
     try {
       const at = arg("mock-at");
       // --mock-at=… rejoue le scénario en boucle ; sinon bac à sable piloté par le simulateur
-      S.mock = await require(path.join(ROOT, "mock", "mock-server")).startMock({ port: MOCK_PORT, passphrase: settings.secret("passphrase"), startAt: at ? Number(at) : 0, sandbox: !at, log: process.env.HELM_MOCK_JOURNAL ? (m) => console.log(m) : () => {} });
+      S.mock = await require(path.join(ROOT, "mock", "mock-server")).startMock({ port: MOCK_PORT, passphrase: settings.secret("passphrase"), startAt: at ? Number(at) : 0, sandbox: !at, anglais: langue.EN, log: process.env.HELM_MOCK_JOURNAL ? (m) => console.log(m) : () => {} });
     } catch (e) { console.warn("[helm] faux jeu non lancé :", e.message); }
   }
 
@@ -761,7 +762,7 @@ function openSimWindow() {
   const y = Math.max(wa.y, Math.min(b.y, wa.y + wa.height - Hh));
   simWin = new BrowserWindow({
     x, y, width: W, height: Hh, title: "Simulateur Helm", backgroundColor: "#0b0f16", autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, "..", "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    webPreferences: { preload: langue.copie(path.join(__dirname, "..", "preload.js")), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   simWin.loadFile(path.join(__dirname, "..", "ui", "sim.html"));
   simWin.webContents.on("console-message", (e, level, message, line, source) => { if (level >= 2) console.warn(`[simulateur] ${message} (${path.basename(String(source || ""))}:${line})`); });
@@ -850,6 +851,15 @@ function registerIpc() {
     }, 200);
     return { ok: true };
   });
+  // Langue de Helm : lue sans rien donner, changée avec « fr » ou « en ». Helm redémarre, et charge l'autre copie de ses textes
+  handle("app:langue", (l) => {
+    if (l == null) return { ok: true, code: langue.code };
+    if (l === langue.code) return { ok: true, code: l };
+    if (!langue.garde(l)) return { ok: false, msg: "La langue n'a pas pu être gardée" };
+    quitting = true;
+    stopServices().finally(() => { app.relaunch({ args: process.argv.slice(1).filter((a) => !/^--(langue|takeover)=/.test(a)) }); app.exit(0); });
+    return { ok: true, code: l };
+  });
   handle("app:reload", async () => { await S.clips.finit(() => versPage("clips:touche", "fin")); win.reload(); }); // un enregistrement en cours se termine d'abord
   // --- fabrication (plans, missions, réputations)
   // --- Spotify
@@ -921,7 +931,7 @@ function registerIpc() {
   ipcMain.on("app:logErreur", (_e, t) => console.error("[page]", String(t || "").slice(0, 3000)));
   // Aide (faite par build/aide.mjs), dans le navigateur du PC. Windows perd le « #page » d'une adresse de fichier : une petite page par sujet y mène
   handle("app:aide", (id) => {
-    const f = path.join(__dirname, "..", "aide", "p", `${/^[a-z0-9-]{1,60}$/.test(id) ? id : "bienvenue"}.html`);
+    const f = langue.copie(path.join(__dirname, "..", "aide", "p", `${/^[a-z0-9-]{1,60}$/.test(id) ? id : "bienvenue"}.html`));
     return fs.existsSync(f) ? shell.openPath(f).then((e) => (e ? { ok: false, msg: "Aide : " + e } : { ok: true })) : { ok: false, msg: "Aide introuvable" };
   });
   // Wiki des développeurs (page faite par build/wiki.mjs), dans le navigateur du PC
@@ -931,7 +941,7 @@ const CONTACT = String(require(path.join(ROOT, "package.json")).contact || ""), 
 handle("app:site", (k) => (Object.hasOwn(SITES, k) && /^https:\/\//.test(SITES[k]) ? shell.openExternal(SITES[k]).then(() => ({ ok: true })) : { ok: false }));
 // La marque de la carte graphique, pour le guide des 60 images (NVIDIA d'abord : à côté d'une puce AMD ou Intel, c'est elle qui joue)
 handle("app:carte", async () => { const l = ((await app.getGPUInfo("basic").catch(() => null)) || {}).gpuDevice || [], a = (n) => l.some((g) => g.vendorId === n); return { marque: a(0x10de) ? "nvidia" : a(0x1002) ? "amd" : "" }; });
-handle("app:wiki", () => shell.openPath(path.join(__dirname, "..", "wiki", "index.html")).then((e) => (e ? { ok: false, msg: "Wiki : " + e } : { ok: true })));
+handle("app:wiki", () => shell.openPath(langue.copie(path.join(__dirname, "..", "wiki", "index.html"))).then((e) => (e ? { ok: false, msg: "Wiki : " + e } : { ok: true })));
   handle("app:displays", () => screen.getAllDisplays().map((d, i) => ({ id: d.id, index: i, label: d.label || `Écran ${i + 1}`, w: d.size.width, h: d.size.height, primary: d.id === screen.getPrimaryDisplay().id, touch: d.touchSupport === "available", current: win && screen.getDisplayMatching(win.getBounds()).id === d.id })));
 
   // --- jeu
@@ -1131,7 +1141,7 @@ handle("session:vols", (a, b) => S.db.ssVols(Number(a) || 0, Number(b) || 0));
   // Simulateur de la démo (uniquement en démo, jamais avec le vrai jeu)
   handle("sim:open", () => { if (SIM_WINDOW) openSimWindow(); return { ok: SIM_WINDOW }; });
   handle("sim:relay", (cmd) => { if (win && !win.isDestroyed()) win.webContents.send("sim:run", String(cmd)); return { ok: true }; });
-  handle("demo:sim", (cmd) => (DEMO && S.mock ? S.mock.sim(String(cmd)) : { ok: false, msg: "Démo seulement" }));
+  handle("demo:sim", (cmd) => (DEMO && S.mock ? langue.donnees(S.mock.sim(String(cmd))) : { ok: false, msg: "Démo seulement" }));
   handle("demo:state", () => (DEMO && S.mock ? S.mock.simState() : null));
   handle("nv:status", () => S.nv.status());
   handle("nv:install", () => S.nv.install().then((s) => { if (s.installed) S.warmVoice(); return s; }));

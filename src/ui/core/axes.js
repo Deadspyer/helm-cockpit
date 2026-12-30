@@ -2,7 +2,7 @@
 // Dérive des manettes : Helm regarde où s'arrête chaque axe une fois lâché, et s'il reste décalé quand tu le tiens.
 // Lecture seule : rien n'est corrigé ni envoyé. Helm dit quelle zone morte mettre dans le jeu, c'est toi qui la règles.
 // Toutes les manettes branchées et tous leurs axes y sont, réglés dans le jeu ou non. L'alerte en jeu ne regarde que le pilotage.
-import { bus, mem } from "./util.js";
+import { bus, mem, EN } from "./util.js";
 import { S } from "./store.js";
 import * as journal from "./journal.js";
 import { AXES as RANG, motifDe } from "./manche.js";
@@ -20,6 +20,7 @@ const SUIVI = {
 export const TYPES = {
   gd: "axe principal (gauche / droite)", aa: "axe principal (avant / arrière)", torsion: "torsion du manche", mini: "axe d'un petit stick", levier: "levier", pedale: "pédale", volant: "volant",
 };
+if (EN) Object.assign(TYPES, { levier: "lever", volant: "wheel" }); // ici, le mot est aussi le nom du type dans le code
 // Commandes qui agissent dès que leur axe quitte le repos : à fond sans qu'on y touche, elles agissent sans arrêt
 const GARDE = /space_brake|afterburner|boost/;
 // Les options du jeu règlent la zone morte de 0.00 à 1.00, une ligne par axe et par joystick. Sans réglage, elle vaut 0.03
@@ -152,7 +153,7 @@ function tic() {
     // Tenu presque immobile mais décalé, toujours du même côté : au bout d'une minute, ce n'est plus un geste
     if (!x.bout && x.type !== "levier" && jeu < 0.03 && Math.abs(d) > x.mort + 0.01) {
       const s = Math.sign(d); if (s !== e.sens) { e.sens = s; e.dec = Math.max(0, e.dec - 5); }
-      e.dec += PAS / 1000; if (e.dec > 60) { e.dec = 0; if (!/avant/.test(x.roles[0])) prevenir(x, Math.abs(d), "en permanence quand tu le tiens"); }
+      e.dec += PAS / 1000; if (e.dec > 60) { e.dec = 0; if (!/avant|forward/i.test(x.roles[0])) prevenir(x, Math.abs(d), "en permanence quand tu le tiens"); }
     } else if (Math.abs(d) <= x.mort + 0.005) e.dec = Math.max(0, e.dec - PAS / 2000);
   }
 }

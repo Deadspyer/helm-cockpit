@@ -7,7 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const { EventEmitter } = require("events");
-const { json } = require("./outils");
+const { json } = require("./outils"), enLangue = require("../langue").donnees; // en anglais, leurs mots sont remplacés
 
 const WIKI = "https://api.star-citizen.wiki/api/", PAGES = "https://starcitizen.tools/api.php?format=json&formatversion=2&action=parse&prop=wikitext&page=";
 const JOUR = 24 * 3600e3, LIVRE = path.join(__dirname, "..", "donnees");
@@ -142,8 +142,8 @@ class Donnees extends EventEmitter {
   // Le fichier posé à la main l'emporte s'il est plus récent et entièrement lisible ; sinon celui de Helm
   textes(nom, verifie) {
     const livre = JSON.parse(fs.readFileSync(path.join(LIVRE, nom), "utf8")), mien = this.charge(nom);
-    if (mien && String(mien.date || "") > String(livre.date || "")) try { return { ...verifie(mien), date: mien.date, perso: true }; } catch (e) { console.warn(`[donnees] ${nom} ignoré : ${e.message}`); }
-    return { ...verifie(livre), date: livre.date, perso: false };
+    if (mien && String(mien.date || "") > String(livre.date || "")) try { return enLangue({ ...verifie(mien), date: mien.date, perso: true }); } catch (e) { console.warn(`[donnees] ${nom} ignoré : ${e.message}`); }
+    return enLangue({ ...verifie(livre), date: livre.date, perso: false });
   }
   regles() {
     return (this.r = this.r || this.textes("journal.json", (d) => {

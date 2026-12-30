@@ -3,10 +3,10 @@
 import { RAD, demi } from "./carte-calcul.js";
 import { R } from "./carte-globe.js";
 import { LA, HA, roches } from "./carte-schema.js";
-import { crane } from "./carte-marques.js";
+import { sorte, balise, boiteNom, nomme, point, ancre, pavillonNoir, mat, PIED } from "./carte-icones.js";
 
 export const GX = 470, GY = 277, SOCLE = 567; // centre du globe, et pied du projecteur
-const TOUR = Math.PI * 2, TXT = "'Segoe UI', sans-serif";
+const TOUR = Math.PI * 2, TXT = "'Segoe UI', sans-serif", police = (on) => (on ? "600 19px " : "600 16px ") + TXT;
 
 // e : { image, astre (mesures), lon, lat, t, sol (lieux du jeu), rep (tes repères), vu, lieuxDevant, roches, moi: { lat, lon, o, cap }, chez (le lieu où tu es), route }
 // Rend ce qui se touche : [x, y, lieu, avance donnée au plus petit]
@@ -32,27 +32,32 @@ export function planete(c, e) {
   c.lineJoin = "round"; c.textAlign = "left";
   const rang = (x) => (x.g === "Ville" ? 2 : x.sta ? 1 : 0); // les villes, les stations, puis le reste : l'ordre dans lequel les noms prennent la place
   const pose = (x) => ({ x, p: place(x), on: vu === x }), sol = e.sol.map(pose).filter((l) => l.p).sort((l, m) => m.on - l.on || rang(m.x) - rang(l.x) || m.p[2] - l.p[2]), rep = e.rep.map(pose).filter((l) => l.p && l.p[2] > 0.05);
-  for (const { x, p, on } of [...sol].reverse()) {
-    const T = on ? 9 : x.g === "Ville" ? 8 : 5.5; c.globalAlpha = e.lieuxDevant || on ? 1 : 0.45; c.save(); c.translate(p[0], p[1]); if (!x.o) c.rotate(Math.PI / 4);
-    c.lineWidth = on ? 3 : 2; c.fillStyle = on ? "#58f0d8" : x.o ? "#04161fcc" : x.c; c.strokeStyle = on ? "#fff" : x.o ? x.c : "#04121a"; c.beginPath(); c.rect(-T, -T, T * 2, T * 2); c.fill(); c.stroke(); c.restore(); c.globalAlpha = 1; touche.push([p[0], p[1], x, 0]);
-  }
-  // Les noms : tes repères d'abord, puis ceux qui ne se marchent pas dessus
-  const boites = [];
-  const nom = (x, p, on) => {
-    c.font = (on ? "700 20px " : "600 17px ") + TXT; const l = c.measureText(x.n).width, X = p[0] > GX + R * 0.35 ? p[0] - l - 14 : p[0] + 14; if (X < 4 || X + l > LA - 4) return false;
-    // Une station est juste au-dessus de sa ville (Seraphim Station et Orison) : son nom se décale, il ne disparaît pas
-    for (const d of [0, 27, -27]) {
-      const b = [X - 4, p[1] - 17 + d, l + 8, 26, x], pris = on ? [] : boites.filter((q) => q[0] < b[0] + b[2] && b[0] < q[0] + q[2] && q[1] < b[1] + b[3] && b[1] < q[1] + q[3]);
-      if (pris.length) { if (pris.every((q) => q[4] === e.chez || q[4] === vu || q[4].g === "Ville")) continue; return false; }
-      boites.push(b); c.lineWidth = 5; c.strokeStyle = "#000d"; c.strokeText(x.n, X, p[1] + 6 + d); c.fillStyle = on ? "#9ff5e6" : x === e.chez ? "#ffd27a" : x.id ? "#fff" : "#e6faff"; c.fillText(x.n, X, p[1] + 6 + d); return true;
+  // Les noms cherchent leur place : tes repères d'abord, puis ceux qui ne se marchent pas dessus. Un lieu au sol se dresse sur un mât, penché vers le bord du globe ;
+  // une station est déjà en l'air ; une ancre porte son nom à sa hauteur. h : la hauteur du mât, plus grande quand la place est prise
+  const boites = [], ecrits = new Map(), mats = (x) => (x.id || x.o ? [0, 30, 58] : [27, 55, 83]), tete = (x, p, h = mats(x)[0]) => (x.id ? [p[0], p[1] - (x.mort ? 28 : 14) - h] : [p[0] + ((p[0] - GX) / R) * 0.45 * h, p[1] - h]), marge = (x) => (x.mort ? 17 : x.id ? 14 : 11);
+  const nom = ({ x, p, on }) => {
+    const pref = p[0] > GX + R * 0.35 ? -1 : 1, fort = on || x.id || x.sta || x.g === "Ville" || x === e.chez;
+    // Une station est juste au-dessus de sa ville (Seraphim Station et Orison) : son mât grandit, son nom ne disparaît pas
+    for (const h of mats(x)) for (const cote of [pref, -pref]) {
+      const b = [...boiteNom(c, x.n, ...tete(x, p, h), cote, { police: police(on), m: marge(x) }), x]; if (b[0] < 4 || b[0] + b[2] > LA - 4 || (b[1] < 205 && b[0] + b[2] > 730)) continue; // en haut à droite, les boutons
+      const pied = [p[0] - 7, p[1] - 4, 14, 8, x], pris = on ? [] : boites.filter((q) => [b, pied].some((z) => q[0] < z[0] + z[2] && z[0] < q[0] + q[2] && q[1] < z[1] + z[3] && z[1] < q[1] + q[3]));
+      if (pris.length) { if (fort || pris.every((q) => q[4] === e.chez || q[4] === vu || q[4].g === "Ville")) continue; if (cote === pref) continue; return false; }
+      boites.push(b, pied); ecrits.set(x, { cote, h, police: police(on) }); return true;
     }
     return false;
   };
-  for (const { x, p, on } of rep) { if (x.mort) { crane(c, p[0], p[1] - 15, on ? 1.3 : 1.1, on); touche.push([p[0], p[1] - 12, x, 10]); continue; } c.fillStyle = x.c; c.beginPath(); c.arc(p[0], p[1], on ? 9 : 6.5, 0, TOUR); c.fill(); c.lineWidth = 2; c.strokeStyle = on ? "#fff" : "#04121a"; c.stroke(); touche.push([p[0], p[1], x, 6]); }
-  for (const l of [...sol, ...rep]) if (l.on) nom(l.x, l.p, true);
-  for (const l of sol) if (!l.on && l.x === e.chez) nom(l.x, l.p, false); // là où tu es : toujours écrit
-  for (const l of rep) if (!l.on) nom(l.x, l.p, false);
-  if (e.lieuxDevant) { let n = 0; for (const l of sol) if (!l.on && l.x !== e.chez && nom(l.x, l.p, false) && ++n > 7) break; }
+  for (const l of [...sol, ...rep]) if (l.on) nom(l);
+  for (const l of sol) if (!l.on && l.x === e.chez) nom(l); // là où tu es : toujours écrit
+  for (const l of rep) if (!l.on) nom(l);
+  if (e.lieuxDevant) { let n = 0; for (const l of sol) if (!l.on && l.x !== e.chez && nom(l) && ++n > 7) break; }
+  // Un lieu écrit, une ville ou une station a sa balise ; les autres, un point : la planète reste lisible
+  const etat = (l) => (l.on ? "vu" : l.x === e.chez ? "ici" : ""), grand = (l) => l.on || ecrits.has(l.x) || rang(l.x) > 0, bas = [...sol].reverse();
+  const touches = (l) => { const n = ecrits.get(l.x), [X, Y] = tete(l.x, l.p, n && n.h), a = l.x.id ? 8 : 0; touche.push([X, Y, l.x, a]); if (grand(l) && !l.x.o && !l.x.id) touche.push([l.p[0], l.p[1], l.x, 0]); if (n) { const b = boites.find((q) => q[4] === l.x); touche.push([b[0] + b[2] / 2, b[1] + 13, l.x, 4]); } };
+  for (const l of bas) if (!grand(l)) { c.globalAlpha = e.lieuxDevant ? 1 : 0.5; point(c, sorte(l.x), l.p[0], l.p[1]); touche.push([l.p[0], l.p[1], l.x, 0]); }
+  for (const l of bas) if (grand(l)) { c.globalAlpha = e.lieuxDevant || l.on || l.x === e.chez ? 1 : 0.6; const n = ecrits.get(l.x), h = n ? n.h : mats(l.x)[0]; balise(c, sorte(l.x), ...tete(l.x, l.p, h), { ...n, nom: n ? l.x.n : "", etat: etat(l), sol: h ? l.p : null }); touches(l); }
+  c.globalAlpha = 1;
+  for (const l of [...rep].reverse()) { const n = ecrits.get(l.x), [X, Y] = tete(l.x, l.p), f = l.x.mort ? "#ff8a80" : l.x.c; if (n) { const q = tete(l.x, l.p, n.h); if (n.h) mat(c, X, Y - 8, q[0], q[1] + PIED, f, false); nomme(c, l.x.n, q[0], q[1], n.cote, { ...n, m: marge(l.x), col: l.on ? "#58f0d8" : "#fff", filet: l.on ? "#58f0d8" : f }); } if (l.x.mort) pavillonNoir(c, l.p[0], l.p[1], l.on ? 1.15 : 1, l.on); else ancre(c, l.p[0], l.p[1], f, l.on); touches(l); }
+  c.textAlign = "left";
   const m = e.moi && place(e.moi);
   if (m) {
     c.save(); c.translate(m[0], m[1]); c.fillStyle = "#ffd27a"; c.strokeStyle = "#04120f"; c.lineWidth = 2; c.beginPath();

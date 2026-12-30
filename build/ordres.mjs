@@ -3,6 +3,7 @@
 // essayé sans lancer Helm : le jeu, le son et Spotify sont remplacés par des faux qui notent ce qui serait parti.
 //   node build/ordres.mjs        tout doit être vert avant de construire l'installeur
 // Une phrase mal comprise en jeu ? L'ajouter ici d'abord, puis corriger la formule.
+globalThis.HELM_EN = process.argv.includes("--en"); // node build/ordres.mjs --en : les ordres dits en anglais (ordres-en.mjs)
 globalThis.window = { helm: { mem: { all: () => ({ __migrated: true }), set() {} }, phrases: { all: async () => [{ id: 1, phrase: "lâche les fauves", action: "jeu:v_set_guns_mode" }, { id: 2, phrase: "ne me quitte pas", action: "helm:ext.on" }, { id: 3, phrase: "on range la maison", action: "jeu:v_close_all_doors" }] },
   hangar: { tout: async () => ({ ok: true, vaisseaux: [{ nom: "Orion" }, { nom: "Carrack" }, { nom: "Cutlass Black", petit: "" }], prets: [{ f: { slug: "argo-mole", nom: "MOLE" }, pour: [0] }] }) } }, addEventListener() {} };
 globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], documentElement: { style: {} } };
@@ -50,6 +51,7 @@ const O = creerOrdres({
   ROCHER: { comprend: ROCHER.comprend, repond: () => { partis.push(["rocher"]); return { dit: "Trop dur." }; }, ouvre: note("rocher") }, SYSTEME: { dit: systemeDit, phrase: (s) => { partis.push(["ou", s]); return systemLine(s); } },
   minerai: oreFromText, signal: (o) => (SIGNALS.find((s) => s.name === o.id || s.name === "Raw " + o.id) || {}).name || null, ouMiner: () => "", fiche: note("fiche"),
 });
+if (globalThis.HELM_EN) process.exit((await import("./ordres-en.mjs")).essaie(O) ? 1 : 0);
 
 // ------------------------------------------------------------------ ce qui doit marcher (en disant son nom)
 export const BON = {

@@ -2,7 +2,7 @@
 // Mes phrases : tes propres façons de donner un ordre (« sors les papattes »), rangées dans la base de Helm
 // (table voice_phrases). Une phrase = une action, prise dans la liste fermée des ordres de Helm : on ajoute
 // des mots, jamais une commande nouvelle ni une suite de commandes. La phrase entière doit correspondre.
-import { bus, plat, ecart } from "./util.js";
+import { bus, plat, ecart, EN } from "./util.js";
 
 const H = window.helm;
 export const MAX = 200; // phrases gardées
@@ -13,7 +13,7 @@ export const proposee = { t: "" }; // « Tu veux que je la retienne ? » : la ph
 // Whisper n'écrit pas toujours pareil (« sors », « sort », « papattes », « papates ») : on compare une forme
 // simplifiée, sans accents, sans petits mots, avec les sons proches ramenés à la même écriture.
 const PETITS = new Set("le la les l un une des du de d mon ma mes ton ta tes son sa ses ce cet cette ces moi toi me te m t s il elle on y en et bon alors allez hop vas va euh heu hein stp svp plait please iris merci peux tu veux".split(" "));
-const CHIFFRES = { deux: "2", trois: "3", quatre: "4", cinq: "5", six: "6", sept: "7", huit: "8", neuf: "9", dix: "10", vingt: "20", trente: "30", cent: "100" };
+const CHIFFRES = { deux: "2", trois: "3", quatre: "4", cinq: "5", six: "6", sept: "7", huit: "8", neuf: "9", dix: "10", vingt: "20", trente: "30", cent: "100", ...(EN && { one: "1", two: "2", three: "3", four: "4", five: "5", seven: "7", eight: "8", nine: "9", ten: "10", twenty: "20", thirty: "30" }) };
 const sans = (x, re, min) => { const y = x.replace(re, ""); return y.length >= min ? y : x; };
 function son(m) {
   if (CHIFFRES[m]) return CHIFFRES[m];

@@ -46,6 +46,8 @@ body.tourne-g { top: 100vh; top: 100dvh; transform: rotate(-90deg); --sh: env(sa
 .t-keys { display: grid; gap: 0.6rem; min-width: 0; min-height: 0; }
 .t-keys .key { min-height: 0; padding: 0.3rem 0.4rem 0.7rem; border-color: var(--line2); color: var(--text); gap: 0.35rem; border-radius: 1rem; }
 .t-keys .key .k-lbl { font-size: var(--kl, 1.45rem); letter-spacing: 0.02em; line-height: 1.12; padding: 0.06em 0; white-space: normal; overflow-wrap: anywhere; } .t-keys .key .k-ico { color: var(--dim); } .t-keys .key .k-ico .ico { width: var(--ki, 2.3rem); height: var(--ki, 2.3rem); } .t-keys .key.on .k-ico { color: var(--acc); }
+/* L'état d'une aide de vol, sous son nom (la même règle est dans bord.css, que le téléphone ne charge pas) */
+.t-keys .k-et { display: block; margin-top: 0.1rem; font-size: max(1.05rem, 0.76em); font-weight: 500; letter-spacing: 0; color: var(--mute); } .t-keys .k-et:empty { display: none; } .t-keys .key.on .k-et { color: var(--acc); } .t-keys .key.veille .k-et { color: var(--dim); }
 .t-keys .key.guard-hold, .t-keys .key.guard-danger { padding-top: 0.8rem; } .t-keys .key.brk.on .k-ico { color: var(--bad); }
 .t-keys .t-n { font-size: 2.6rem; line-height: 1; color: var(--text); }
 .t-keys .key.t-coupe { border-color: var(--bad); background: rgba(248, 113, 113, 0.18); } .t-keys .key.t-coupe .k-ico { color: var(--bad); } .t-keys .key.t-rallume { border-color: var(--ok); } .t-keys .key.t-rallume .k-ico { color: var(--ok); }

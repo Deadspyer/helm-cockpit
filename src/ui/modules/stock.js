@@ -147,7 +147,7 @@ function renderRessources() {
       <span class="rs-top"><span class="rs-cat">${esc(catR(r.categorie))}</span>${r.reservedCscu ? `<span class="pill warn">${icon("pin")}${qtyTxt(r.reservedCscu)}</span>` : ""}</span>
       <span class="rs-name">${esc(r.nom)}</span>
       ${qty(r.totalCscu, "rs-total")}
-      <span class="rs-meta"><span>${icon("pin")}${r.lieux} lieu${r.lieux > 1 ? "x" : ""}</span><span>${icon("star")}${r.qualites} qualité${r.qualites > 1 ? "s" : ""}</span>${r.reservedCscu ? `<span class="ok">dispo ${qtyTxt(r.availableCscu)}</span>` : ""}</span>
+      <span class="rs-meta"><span>${icon("pin")}${r.lieux > 1 ? `${r.lieux} lieux` : `${r.lieux} lieu`}</span><span>${icon("star")}${r.qualites > 1 ? `${r.qualites} qualités` : `${r.qualites} qualité`}</span>${r.reservedCscu ? `<span class="ok">dispo ${qtyTxt(r.availableCscu)}</span>` : ""}</span>
     </button>`).join("") || emptyHtml()}</div>`;
   segmented(q(".sk-sort"), [{ id: "nom", label: "A→Z", icon: "sort" }, { id: "qte", label: "QUANTITÉ", icon: "layers" }], st.sort, (v) => { st.sort = v; mem.set("stock.sort", v); render(); });
 }

@@ -21,6 +21,7 @@ Helm est un tableau de bord tactile pour Star Citizen. Il tourne sur un deuxièm
 | Savoir pourquoi c'est fait comme ça | [Choix techniques](#choix-techniques) |
 | Lancer Helm depuis les sources | [Développer](#developper) |
 | Ajouter un bouton, un réglage ou un écran | [Recettes](#recettes) |
+| Changer un texte affiché ou dit | [Les deux langues](#les-deux-langues) |
 | Trouver le bon fichier | [Fichiers](#fichiers), ou la recherche en haut à gauche |
 | Savoir ce qu'un changement peut toucher | [Dépendances](#dependances) |
 
@@ -319,7 +320,7 @@ Trois vues qui s'emboîtent : le système, une planète et ses lunes, un astre d
 | `core/carte-calcul.js` | Jour et nuit, distance et cap, la ligne qu'on copie, la ligne de `/showlocation`. Aucun dessin |
 | `core/regle-vaisseau.js` | Les réglages de chaque modèle (énergie, écrans, page de BORD), dans `hangar.depart`. Suit le vaisseau piloté et son nom |
 | `services/energie.js` | Les colonnes d'énergie et les écrans d'un modèle, d'après `api.star-citizen.wiki` et le loadout. Gardés sur disque |
-| `core/protocole.js` | Le bandeau : systèmes à l'allumage, énergie, écrans du cockpit, contrôle avant de partir. Un appui, une commande, ou une suite d'étapes. Après un FLIGHT READY du joueur, `pasChat()` masque le chat du jeu (`enchaine.chat`, touche `social.showKey`), une fois par connexion. Toutes les étapes enchaînées sont éteintes d'origine depuis la 6.26.1 ; un Helm déjà installé garde ce qu'il faisait (`enchaine.repris`) |
+| `core/protocole.js` | Le bandeau : systèmes à l'allumage, énergie, écrans du cockpit, contrôle avant de partir. Un appui, une commande, ou une suite d'étapes. Après un FLIGHT READY du joueur, `pasChat()` masque le chat du jeu (`enchaine.chat`, touche `social.showKey`), une fois par connexion. Toutes les étapes enchaînées sont éteintes d'origine depuis la 0.6.26.1 ; un Helm déjà installé garde ce qu'il faisait (`enchaine.repris`) |
 | `core/suite.js` | Enchaîner des étapes sur un ordre du joueur, arrêtables, une seule suite à la fois. Réglage `enchaine`, coupé d'origine. Aucune donnée du jeu ne lance une suite |
 | `core/radada.js` | RADADA : les aides de vol à couper, et celles à rallumer |
 | `core/atterrissage.js` | Demande d'atterrissage : train, vitesse lente coupée, puis la proposition de ralentir près du sol |
@@ -332,7 +333,7 @@ Trois vues qui s'emboîtent : le système, une planète et ses lunes, un astre d
 - **Le jour et la nuit** sont calculés d'après la rotation mesurée de chaque astre, depuis une date connue. Le jeu ne les donne pas. À vérifier en jeu à chaque grosse mise à jour.
 - **La position du joueur** n'est connue que par le lieu que donne la télémétrie. Entre deux lieux, la carte dit qu'elle ne sait pas, et n'invente rien.
 - **Les repères** sont dans la table `map_markers`. Ils se copient en une ligne de texte, lisible par un humain, que COLLER sait relire.
-- **Les stations** : `K.station` écarte les relais, les plateformes laser et les postes de sécurité. Leur nom prend la première place libre autour de leur carré. De près, les noms passent dans cet ordre : le lieu choisi, celui où est le joueur, ses repères, les villes, les stations, le reste.
+- **Les stations** : `K.station` écarte les relais, les plateformes laser et les postes de sécurité. Leur nom prend la première place libre autour de leur dessin. De près, les noms passent dans cet ordre : le lieu choisi, celui où est le joueur, ses repères, les villes, les stations, le reste.
 - **Le dessin** tourne à trente images par seconde sous le doigt, quinze au repos, huit quand le jeu est lancé, et zéro quand un autre écran est affiché.
 
 ## La tournée de cargo
@@ -379,7 +380,7 @@ La même page s'ouvre dans le navigateur d'une tablette. Une seule interface à 
 - **Un téléphone** reçoit une autre page : `ui/tel.js`, `modules/tel-pages.js` et `styles/tel.css`. Une page à la fois, comme un MFD. C'est `services/tablette.js` qui choisit, d'après le navigateur.
 - **Le sens** part avec chaque mesure de délai, et dès que l'appareil tourne. Les dessins sont dans `core/appareils.js`, faits pour Helm.
 - **Un navigateur trop vieux** est refusé avant d'envoyer le code, qui reste donc valable. La limite est Chrome 94 : `three.js` ne se lit pas avant. Android 5 va jusqu'à Chrome 95, Android 4 s'arrête à 81.
-- **Sans WebGL 2**, `moteur()` (`modules/modele3d.js`) rend un moteur vide : BORD et HANGAR marchent, sans la 3D.
+- **Sans WebGL 2**, `moteur()` (`modules/modele3d.js`) rend un moteur vide : BORD et HANGAR fonctionnent, sans la 3D.
 
 ## Par-dessus le jeu
 
@@ -437,9 +438,10 @@ Iris est une assistante avec un nom, un caractère, des jauges cachées et une m
 | `core/iris-nom.js` | Les questions sur elle (son sigle, ses papiers, l'avis de recherche), répondues sans l'IA, qui avouerait |
 | `core/iris-stations.js` | Les échanges gardés pour chaque station, vaisseau et sens |
 | `core/rappels.js` | « Avant de partir » : la petite liste rappelée quand le jeu se ferme |
-| `build/passe.mjs` | 133 essais : ton passé, sa voix, l'écoute |
+| `build/passe.mjs` | Près de 500 essais : ton passé, sa voix, l'écoute |
 | `data/ordres.js` | La liste des actions possibles à la voix |
-| `build/ordres.mjs` | Plus de 900 phrases d'essai : ce qui doit partir, et ce qui ne doit pas |
+| `build/ordres.mjs` | Plus de 11 000 essais : ce qui doit partir, et ce qui ne doit pas. Avec `--en`, les ordres en anglais (`build/ordres-en.mjs`) |
+| `core/iris-anglais.js` | Une phrase anglaise devient la phrase française que le moteur connaît |
 | `data/iris-phrases.js` | Ses répliques par situation |
 | `data/iris-clins.js` | Ses clins d'œil aux films, séries et sketchs |
 | `data/persona.js` | Ses répliques neutres, pour ses trois caractères |
@@ -521,7 +523,7 @@ Ces phrases sont une surprise : aucun écran, aucun journal, aucun export ne les
 3. Chaque détail est vérifié mot à mot dans le récit (`detailsLus`). Ce qui n'y est pas est jeté.
 4. Le détail gardé entre dans un moule écrit à la main (`parDetail`). Un récit douloureux (`grave`) n'a que des phrases sobres.
 
-5. La voix de chaque phrase est fabriquée dans la foulée (`nv:fabrique`) et gardée en cache : ensuite, tout marche IA locale éteinte. Validée en jeu, l'histoire peut attendre la fermeture du jeu (`attend` dans `histoire.json`). Le jeu se lance au milieu : le travail s'arrête et reprend plus tard.
+5. La voix de chaque phrase est fabriquée dans la foulée (`nv:fabrique`) et gardée en cache : ensuite, tout fonctionne IA locale éteinte. Validée en jeu, l'histoire peut attendre la fermeture du jeu (`attend` dans `histoire.json`). Le jeu se lance au milieu : le travail s'arrête et reprend plus tard.
 
 Si l'IA ne répond pas, les réponses du formulaire comptent quand même. Seul le récit attend. `build/histoire.mjs` contrôle tout : longueur, tutoiement, réponses sans phrase, détails inventés.
 
@@ -582,7 +584,7 @@ Ce qui reste d'attente est réduit de quatre façons :
 
 Chaque demande a une priorité : 0 tout de suite, 1 bientôt, 2 quand le PC est libre. La priorité 2 attend que le jeu soit fermé et la carte graphique disponible.
 
-Les treize voix sont inventées, créées à partir de descriptions en mots. Aucune ne copie une personne réelle. `services/pronounce.js` corrige la prononciation des noms anglais du jeu avant la synthèse.
+Les treize voix sont inventées, créées à partir de descriptions en mots. Aucune ne copie une personne réelle. `services/pronounce.js` corrige la prononciation des noms anglais du jeu avant la synthèse. Les mêmes voix parlent anglais avec un accent français : c'est voulu.
 
 ### Les phrases enregistrées
 
@@ -591,12 +593,12 @@ Tout ce qu'Iris, les stations et la voix système disent sans avoir besoin d'un 
 - **Le fichier.** `phrases/phrases.zip`, sans compression. `services/phrases.js` en lit la table au démarrage, puis chaque phrase à sa place dans le fichier : rien n'est déballé.
 - **Le nom d'une phrase** est celui que `qwenvoice.js` lui donne dans son cache, calculé d'après la voix et le texte. Une phrase corrigée depuis ne se trouve plus dans le pack : elle est fabriquée comme avant, sans rien casser.
 - **L'ordre.** Le pack, puis le cache, puis la carte graphique. Le moteur de voix n'a pas besoin d'être installé pour lire le pack.
-- **Le téléchargement** passe par `services/paquet.js`, commun avec la radio : même dépôt GitHub, `version-phrases.json` puis `Phrases_Iris.zip`, taille et empreinte vérifiées, l'ancien pack gardé en cas d'échec.
-- **La fabrication.** Hors de `panel`, dans `outils/voix-iris` : `phrases.mjs` relève les phrases dans une démo de Helm, `fabrique.mjs` les dit et les réécoute, `pack.mjs` fait le pack. À refaire quand beaucoup de phrases ont changé, ou quand une voix est refaite.
+- **Le téléchargement** passe par `services/paquet.js`, commun avec la radio : même dépôt GitHub, `version-phrases.json` puis `Phrases_Iris.zip` (en anglais, `version-phrases-en.json` et `Phrases_Iris_EN.zip`), taille et empreinte vérifiées, l'ancien pack gardé en cas d'échec.
+- **La fabrication.** Hors de l'application, dans `outils/voix-iris` : `phrases.mjs` relève les phrases dans une démo de Helm, `fabrique.mjs` les dit et les réécoute, `pack.mjs` fait le pack. À refaire quand beaucoup de phrases ont changé, ou quand une voix est refaite.
 
 Les phrases tirées du personnage du joueur, son pseudo et son anniversaire n'y sont jamais.
 
-**Les deux langues.** Un mot resté en anglais à l'écran se dit aussi en français : « decoy » ou « leurre », « blueprints » ou « plans ». `core/iris-ordres.js` prend les deux, `core/iris-oreille.js` rattrape ce que la reconnaissance écrit de travers, et `build/ordres.mjs` essaie les deux.
+**Deux mots pour une chose.** Un mot resté en anglais à l'écran se dit aussi en français : « decoy » ou « leurre », « blueprints » ou « plans ». `core/iris-ordres.js` prend les deux, `core/iris-oreille.js` rattrape ce que la reconnaissance écrit de travers, et `build/ordres.mjs` essaie les deux.
 
 ## L'écoute
 
@@ -639,11 +641,11 @@ Le modèle quitte la mémoire 90 secondes après usage.
 
 Entre deux chansons de Spotify, Helm met la musique en pause, passe un épisode, puis la relance. Ce n'est que du son : rien ne part au jeu ni dans Discord.
 
-- **Le pack.** Les épisodes ne sont pas dans l'installeur. `services/radio.js` les télécharge (`services/paquet.js`) depuis le dépôt public GitHub `helm-packs` de l'auteur : `version.json`, puis `Frequence_Orbite.zip`. La taille et l'empreinte sont vérifiées, et un pack abîmé laisse l'ancien en place. L'installeur le prend si la radio est cochée. Ensuite, Helm regarde à chaque démarrage s'il a changé.
+- **Le pack.** Les épisodes ne sont pas dans l'installeur. `services/radio.js` les télécharge (`services/paquet.js`) depuis le dépôt public GitHub `helm-packs` de l'auteur : `version.json`, puis `Frequence_Orbite.zip` (en anglais, `version-en.json` et `Frequence_Orbite_EN.zip`). La taille et l'empreinte sont vérifiées, et un pack abîmé laisse l'ancien en place. L'installeur le prend si la radio est cochée. Ensuite, Helm regarde à chaque démarrage s'il a changé.
 - **La lecture.** `core/radio.js` choisit un épisode jamais entendu, et jamais deux fois de suite le même genre. Un passage revient après deux ou trois chansons, tiré au sort (réglage `radio.rythme`), et une fois sur trois ou quatre ce n'est qu'une petite phrase. Devant l'épisode, il pose toujours une annonce dite sur le jingle, de temps en temps la signature de la radio. Jamais de musique sans voix : ni devant, ni à la fin, où le fond s'éteint en une seconde. « La petite histoire » de Fernand et Gaspard (genre `histoire`) a toujours une de ses annonces, puisque c'est elle qui interrompt la musique, et aucune transition devant. Dans chaque tas, toutes les phrases passent avant qu'une revienne (`aTour`). Une transition (« Après ce long interlude musical… ») se glisse parfois avant ou après. Aucun épisode ne démarre en combat, en approche, ni dans les 45 secondes après un missile, des boucliers à zéro ou une coque critique. Celui qui passe déjà baisse, sous la voix d'Iris ou d'une station comme en combat, puis remonte au calme. Il attend seulement quand le joueur discute avec Iris.
 - **Ta partie.** `iris-reactions.js` signale une arrivée, un saut, un combat fini, une mort, un atterrissage raté ou un CrimeStat (`I.vecu`), même Iris coupée. `core/radio.js` (`sujet`) cherche alors un épisode de la liste `parties` du pack, et le passe à la fin de la chanson en cours. Deux par heure au plus, le plus marquant d'abord. Une arrivée attend que le vaisseau soit posé, ou le joueur à pied : Helm n'entend pas la tour du jeu et ne doit pas parler par-dessus. Elle n'est racontée que si le joueur est encore sur place.
 - **Iris.** Elle n'entend pas le son. Chaque épisode peut porter des répliques avec leur instant exact, et elle en dit une de temps en temps, selon son humeur.
-- **La fabrication.** Hors de `panel`, dans `outils/radio` : des textes, la voix de Helm, le montage, puis une réécoute automatique. `Frequence_Orbite/Regie.cmd` ouvre La Régie, la fenêtre pour en créer d'autres : épisodes inventés, ou d'après une nouvelle collée à la main (Helm ne lit jamais Spectrum tout seul, les conditions de RSI l'interdisent).
+- **La fabrication.** Hors de l'application, dans `outils/radio` : des textes, la voix de Helm, le montage, puis une réécoute automatique. `Frequence_Orbite/Regie.cmd` ouvre La Régie, la fenêtre pour en créer d'autres : épisodes inventés, ou d'après une nouvelle collée à la main (Helm ne lit jamais Spectrum tout seul, les conditions de RSI l'interdisent).
 
 @groupe Sous le capot
 
@@ -744,7 +746,7 @@ Page | Ce qui manque est masqué
 
 Il est fait avec Inno Setup (`build/helm.iss`), pour l'utilisateur seul, sans droits administrateur. Helm s'installe dans `%LOCALAPPDATA%\Programs\Helm`.
 
-La première page, « Avant d'installer », dit ce que fait Helm, ses limites, ce que deviennent les données et qui contacter : la licence du SDK le demande. Elle n'est montrée qu'une fois. Le lien du serveur Discord vient de `contact`, dans `package.json` : le même sert au bouton des mentions légales. Les couleurs sont posées par `Habille()`. Les images de `build/installeur` sont faites avec le logo et les écrans de l'aide par `outils\installeur\images.ps1`, à relancer si l'un d'eux change.
+Il demande d'abord la langue, français ou anglais. La page suivante, « Avant d'installer », dit ce que fait Helm, ses limites, ce que deviennent les données et qui contacter : la licence du SDK le demande. Elle n'est montrée qu'une fois. Le lien du serveur Discord vient de `contact`, dans `package.json` : le même sert au bouton des mentions légales. Les couleurs sont posées par `Habille()`. Les images de `build/installeur` sont faites avec le logo et les écrans de l'aide par `outils\installeur\images.ps1`, à relancer si l'un d'eux change.
 
 - La fenêtre est dessinée par-dessus celle d'Inno : une colonne avec le logo et les étapes, la page à droite, un bouton bleu en bas. Les vraies listes et les vrais boutons d'Inno restent, hors de la vue (`Loin`), et tout passe par eux.
 - La page des modules montre six cartes (`Element`, genre `CARTE`) et la fiche de celle qui est choisie, avec ses options à droite. Un interrupteur coche ou décoche la ligne de `[Components]` (`Bascule`). Les deux réglages de Windows sont sur la page « Ton PC ».
@@ -764,12 +766,65 @@ La première page, « Avant d'installer », dit ce que fait Helm, ses limites, c
 
 `build/package.ps1` enchaîne six étapes et s'arrête à la première erreur.
 
-1. Vérifier le code et refaire ce wiki.
+1. Vérifier le code, refaire l'aide et ce wiki, et fabriquer la copie anglaise.
 2. Vérifier que l'icône est là. Elle est faite par `outils/logo/icone.py` à partir du logo.
 3. Copier Electron dans `dist/Helm`.
 4. Copier le code et la licence.
 5. Copier les bibliothèques utiles, sans les outils de développement.
 6. Compiler l'installeur.
+
+# Les deux langues
+
+Helm existe en français et en anglais. Le code est écrit une seule fois, en français. La copie anglaise est fabriquée à partir de lui.
+
+> [!deux] Une modification se fait toujours dans les deux langues
+> Écrans, aide, wiki, phrases d'Iris, radio, installeur : le français et l'anglais changent ensemble. Plusieurs contrôles arrêtent la construction quand l'un a bougé sans l'autre.
+
+## Comment Helm choisit
+
+:::flux
+Installeur | Demande la langue avant tout le reste
+helm-install.ini | Porte ce choix jusqu'à Helm
+langue.txt | Le garde, dans les données de Helm
+main/langue.js | Le lit avant tout autre fichier
+src/en | Remplace chaque fichier qui a sa copie anglaise
+:::
+
+- **Un fichier demandé, une copie rendue.** Page, service, aide, wiki : `copie()` donne le fichier de `src/en` s'il existe, sinon l'original. Le reste du code ne sait pas dans quelle langue il tourne.
+- **Changer de langue**, dans RÉGLAGES › Écran et démarrage, relance Helm. Les réglages, les touches et les listes ne bougent pas. Les packs de la radio et des phrases sont remplacés par ceux de la langue.
+- **Une tablette ou un téléphone** suit la langue du PC.
+- **Les données reprises en ligne** (lieux, minage, notifications) arrivent en français : `donnees()` remplace les mots connus, et rien d'autre.
+
+## Où est l'anglais
+
+| Quoi | Français | Anglais |
+|---|---|---|
+| Écrans et services | `src` | `src/en`, fabriqué par `build/langue.cjs` avec `langue/en.json` |
+| Ordres à la voix | `core/iris-ordres.js` | `core/iris-anglais.js` |
+| Personnage du joueur | `core/histoire-tri.js` | `core/histoire-anglais.js` |
+| Aide | `aide/aide.md` | `aide/aide-en.md`, et ses images dans `src/en/aide/images` |
+| Wiki | `wiki/wiki.md` | `wiki/wiki-en.md`, et `wiki/code-en.json` pour les phrases lues dans le code |
+| Radio et phrases enregistrées | `Frequence_Orbite.zip`, `Phrases_Iris.zip` | `Frequence_Orbite_EN.zip`, `Phrases_Iris_EN.zip` |
+| Installeur | `build/helm.iss` | Le même fichier, chaque texte dans les deux langues |
+
+## Changer un texte
+
+1. Change-le en français, dans le code.
+2. `node --expose-internals build/langue.cjs ecrit` refait `src/en` et dit combien de textes n'ont pas d'anglais. `liste` les donne, `ajoute` range les traductions dans `langue/en.json`.
+3. Une nouvelle phrase comprise par Iris demande sa formule dans `core/iris-anglais.js`, et son essai dans `build/ordres-en.mjs`.
+4. L'aide et le wiki : la même modification dans les deux textes, ligne pour ligne.
+
+## Les contrôles
+
+- `langue.cjs verifie` dit si `src/en` est à jour.
+- `ordres.mjs --en` dit chaque phrase en anglais, et attend la même action que sa phrase française. Chaque phrase anglaise de l'aide y passe aussi.
+- `jumelles()`, dans `build/pages.mjs`, compare l'aide et le wiki ligne par ligne : mêmes titres, mêmes tableaux, mêmes images, mêmes liens. Il garde une empreinte de chaque partie. Une partie changée dans une seule langue arrête tout. `--valide` accepte une faute corrigée d'un seul côté.
+
+## À savoir sur les deux langues
+
+- **Les mots du jeu restent en anglais** dans le Helm français : STAGGERED, JUMP POINT, LOADOUT. Iris comprend les deux.
+- **Les noms internes restent en français** (clés, canaux, noms des soutes). Seul ce qui s'affiche ou se dit est traduit.
+- **Une traduction peut être propre à un fichier** : `fichier.js|texte`, dans `langue/en.json`. Elle passe avant l'autre.
 
 # Sécurité et licence
 
@@ -831,7 +886,7 @@ Les capteurs, la lecture d'écran et la table de mixage tournent en priorité ba
 
 ## L'écran de veille
 
-`core/veille.js` décide quand il s'ouvre, `core/veille-scenes.js` dessine les sept scènes. Il ne s'ouvre jamais pendant que Star Citizen tourne. `services/perf.js` signale une fenêtre en plein écran : l'animation se fige alors, et la carte graphique ne travaille plus. L'image ou la vidéo du joueur passe par `helm://veille`, servie par `services/veille.js`, toujours sans le son.
+`core/veille.js` décide quand il s'ouvre, `core/veille-scenes.js` dessine les dix scènes. Il ne s'ouvre jamais pendant que Star Citizen tourne. `services/perf.js` signale une fenêtre en plein écran : l'animation se fige alors, et la carte graphique ne travaille plus. L'image ou la vidéo du joueur passe par `helm://veille`, servie par `services/veille.js`, toujours sans le son.
 
 ## Dessiner moins
 
@@ -868,6 +923,7 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | **Electron** | Un seul langage pour l'écran et les services, la 3D incluse, et un accès complet à Windows par Node |
 | **Pas de framework** | L'interface se redessine jusqu'à 20 fois par seconde : écrire directement dans la page est plus léger et plus prévisible |
 | **Pas de compilation** | On modifie un fichier, la fenêtre se recharge. Rien à construire, rien à casser |
+| **Deux langues, un seul code** | La copie anglaise est fabriquée : il n'y a pas un deuxième Helm à entretenir |
 | **SQLite intégré à Node** | Aucun module à compiler, une vraie base, un seul fichier à sauvegarder |
 | **PowerShell pour Windows** | Déjà présent sur chaque PC : aucun programme tiers à installer ni à signer |
 
@@ -941,6 +997,12 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | 0.6.25.0 | 29/12/2026 | Crâne là où le joueur est mort, tournée sur la CARTE, oxygène, ce qu'un patch a changé, chiffres depuis toujours |
 | 0.6.26.0 | 29/12/2026 | Clips vidéo : retour en arrière et direct, dossier au choix |
 | 0.6.26.1 | 29/12/2026 | Installeur aux couleurs de Helm, page « Avant d'installer », mentions légales complètes, étapes enchaînées éteintes d'origine |
+| 0.6.27.0 | 29/12/2026 | L'installeur regarde si le PC suffit pour la voix et l'IA. Star Citizen à 60 images par seconde, expliqué. La cousine d'Iris |
+| 0.6.27.1 | 29/12/2026 | Sur le téléphone, l'état d'un bouton s'écrit sous son nom |
+| 0.6.28.0 | 29/12/2026 | Points de la CARTE redessinés en balises marines, pavillon noir, déchirure des jump points |
+| 0.6.29.0 | 29/12/2026 | Helm en anglais, choisi dans l'installeur ou dans RÉGLAGES |
+| 0.6.30.0 | 30/12/2026 | Radio et phrases d'Iris en anglais : chaque langue a ses packs |
+| 0.6.31.0 | 30/12/2026 | L'aide et ce wiki en anglais |
 
 La version 5 tenait dans quelques gros fichiers. La 6 sépare chaque sujet, pour pouvoir en changer un sans toucher aux autres.
 
@@ -959,7 +1021,7 @@ Helm a été développé avec Claude, l'IA d'Anthropic. Deadspyer décide, décr
 
 ## Numéros de version
 
-Le deuxième chiffre change pour des nouveautés, le troisième pour des corrections.
+Quatre chiffres. Le troisième change pour des nouveautés, le quatrième pour des corrections. La 1.0.0.0 sera la première version publique, une fois Helm terminé et testé.
 
 # Développer
 
@@ -979,8 +1041,8 @@ npm run demo
 | `npm run demo` | Helm avec le faux jeu. Aucune touche envoyée |
 | `lancer-dev.cmd` | La démo en fenêtre, avec rechargement automatique. Peut tourner à côté du Helm installé |
 | `npm run check` | Vérifie la syntaxe de tout le code et la règle CSP |
-| `npm run wiki` | Refait ce wiki |
-| `npm run aide` | Refait l'aide de ceux qui se servent de Helm |
+| `npm run wiki` | Refait ce wiki, dans les deux langues |
+| `npm run aide` | Refait l'aide de ceux qui se servent de Helm, dans les deux langues |
 | `npm run dist` | Construit l'installeur dans `dist` |
 
 Avec `--live`, un fichier de `src/ui` modifié recharge la fenêtre. Un fichier de `src/main` modifié redémarre Helm.
@@ -990,6 +1052,7 @@ Avec `--live`, un fichier de `src/ui` modifié recharge la fenêtre. Un fichier 
 | Option | Effet |
 |---|---|
 | `--demo` | Faux jeu |
+| `--langue=en` | Helm en anglais, pour cet essai seulement |
 | `--size=1920x720` | Fenêtre de cette taille |
 | `--mock-at=20` | Rejoue le scénario du faux jeu à partir de 20 s |
 | `--profil=dossier` | Données à part, pour un essai isolé et muet |
@@ -1003,7 +1066,7 @@ Le simulateur de la démo change la situation : décollage, saut, impact, missil
 ## Conventions
 
 - Chaque fichier commence par la mention de licence, puis par un commentaire qui dit à quoi il sert. La page [Fichiers](#fichiers) est faite à partir de ces commentaires.
-- Le code et les commentaires sont en français.
+- Le code et les commentaires sont en français. Ce qui s'affiche ou se dit existe aussi en anglais : voir [Les deux langues](#les-deux-langues).
 - Un commentaire explique pourquoi, pas ce que la ligne fait déjà voir.
 - Un texte venu de l'extérieur passe par `esc()` avant d'aller dans du HTML.
 - Une nouvelle bibliothèque ou source de données s'ajoute à l'article 4 de `LICENCE.txt`.
@@ -1026,26 +1089,28 @@ Avant d'écrire une petite fonction, regarde si elle existe :
 
 ## Vérifier avant de livrer
 
-1. `npm run check`, puis, dans `build` : `themes.mjs`, `ordres.mjs`, `histoire.mjs`, `passe.mjs` et `tete.mjs`.
-2. L'écran modifié, en démo, en 1920 × 720 puis en fenêtre.
+1. `npm run check`, puis, dans `build` : `themes.mjs`, `ordres.mjs`, `histoire.mjs`, `passe.mjs` et `tete.mjs`. En anglais : `langue.cjs ecrit`, puis `ordres.mjs --en`.
+2. L'écran modifié, en démo, en 1920 × 720 puis en fenêtre, dans les deux langues.
 3. Aucun texte coupé, aucun bouton trop petit.
 4. Ce qui envoie une touche : à essayer en jeu, et à noter dans `SUIVI.md`.
 
 ## Mettre à jour ce wiki
 
-Les textes sont dans `wiki/wiki.md`. Les pages de la partie Référence et les chiffres de l'accueil sont lus dans le code par `build/wiki.mjs`. L'installeur refait le wiki à chaque construction.
+Les textes sont dans `wiki/wiki.md` et, ligne pour ligne, dans `wiki/wiki-en.md`. Les pages de la partie Référence et les chiffres de l'accueil sont lus dans le code par `build/wiki.mjs`. L'installeur refait le wiki à chaque construction.
+
+Un commentaire changé en tête d'un fichier demande aussi son anglais : `wiki/a-traduire.json` donne les phrases qui manquent, et `wiki/code-en.json` les garde une fois traduites.
 
 ## L'aide, pour ceux qui s'en servent
 
-Le wiki parle à ceux qui modifient Helm. L'aide explique chaque écran à celui qui s'en sert. Ses textes sont dans `aide/aide.md`, avec la même écriture que le wiki, et `build/aide.mjs` en fait `src/aide/index.html`. Les deux partagent leur mise en page : `build/pages.mjs`.
+Le wiki parle à ceux qui modifient Helm. L'aide explique chaque écran à celui qui s'en sert. Ses textes sont dans `aide/aide.md` et `aide/aide-en.md`, avec la même écriture que le wiki. `build/aide.mjs` en fait `src/aide/index.html` et `src/en/aide/index.html`. Les deux partagent leur mise en page : `build/pages.mjs`.
 
 - **Les entrées** : le logo, Réglages › Application, et ÉCRAN sur une tablette. `src/ui/core/aide.js` dit quelle page ouvrir pour chaque écran.
 - **Sur le PC**, Windows perd le `#page` d'une adresse de fichier. Une petite page par sujet, dans `src/aide/p`, y mène.
 - **Sur une tablette**, `tablette.js` la sert à l'adresse `/aide/index.html`, aux appareils autorisés seulement.
-- **Les images** viennent de la démo, photographiée par `outils/aide/captures.mjs`, à côté de `panel`. Il note aussi la place de chaque numéro dans `aide/reperes.json`. Aucune image de FleetYards n'y entre : l'installeur part chez des amis.
-- **Les contrôles** : `build/aide.mjs` s'arrête si une page, une image ou un repère manque. `build/ordres.mjs` vérifie que chaque phrase écrite dans l'aide lance bien un ordre.
+- **Les images** viennent de la démo, photographiée par `outils/aide/captures.mjs`, hors de l'application, avec `LANGUE=en` pour les anglaises. Il note aussi la place de chaque numéro, dans `aide/reperes.json` et `aide/reperes-en.json`. Aucune image de FleetYards n'y entre : l'installeur part chez des amis.
+- **Les contrôles** : `build/aide.mjs` s'arrête si une page, une image ou un repère manque. `build/ordres.mjs` vérifie que chaque phrase écrite dans l'aide lance bien un ordre, dans les deux langues.
 
-Un écran change ? Corrige le texte, refais son image, puis lance `npm run aide`.
+Un écran change ? Corrige les deux textes, refais ses deux images, puis lance `npm run aide`.
 
 # Recettes
 

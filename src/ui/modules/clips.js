@@ -43,7 +43,7 @@ export async function corps(val, sw, seg) {
     ${e.liste.length ? row("Derniers clips", `${e.total} dans ce dossier`, "", "st") + e.liste.slice(0, 3).map((x) => row(esc(x.n.replace(/^Helm |\.mp4$/g, "").replace(/(\d{4})-(\d\d)-(\d\d) (\d\d)-(\d\d)-\d\d/, "$3/$2 à $4 h $5")), mo(x.mo), btn("clVoir:" + esc(x.n), "Voir", "play"))).join("") : ""}
     <h3 class="set-sub" data-open="1">L'image</h3>
     ${row("Ce qui est filmé", ecran ? "Tout ce qui passe sur l'écran du jeu, avec la tête haute de Helm, et aussi une autre fenêtre si tu l'ouvres dessus." : "La fenêtre du jeu, et elle seule.", seg("clips.quoi"), "st")}
-    ${row("Retour en arrière", retour ? `« ${nm}, clip », ou CLIP à droite de l'écran : les ${retour < 60 ? "trente dernières secondes" : `${duree(retour).replace(" min", "")} dernière${retour > 60 ? "s" : ""} minute${retour > 60 ? "s" : ""}`} deviennent un fichier. D'ici là, elles occupent environ ${mo(Math.round((min * retour) / 60))} de disque.` : "Seulement en direct : FILMER, à droite de l'écran.", seg("clips.retour"), "st")}
+    ${row("Retour en arrière", retour ? `« ${nm}, clip », ou CLIP à droite de l'écran : les ${retour < 60 ? "trente dernières secondes" : `${duree(retour).replace(" min", "")} ${retour > 60 ? "dernières minutes" : "dernière minute"}`} deviennent un fichier. D'ici là, elles occupent environ ${mo(Math.round((min * retour) / 60))} de disque.` : "Seulement en direct : FILMER, à droite de l'écran.", seg("clips.retour"), "st")}
     ${row("Qualité", `Environ ${mo(min)} par minute.`, seg("clips.qualite"), "st")}
     ${row("Images par seconde", "Au plus. Un écran à 165 Hz en donne 55, régulières.", seg("clips.ips"), "st")}
     ${row("Hauteur de l'image", "", seg("clips.taille"))}

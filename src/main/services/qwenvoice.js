@@ -21,7 +21,7 @@ const { spawn } = require("child_process");
 const { EventEmitter } = require("events");
 const { download } = require("./download");
 const { lignesJson, deballe } = require("./outils");
-const { pronounce } = require("./pronounce");
+const { pronounce } = require("./pronounce"), langue = require("../langue"), { EN } = langue;
 
 const HERE = path.join(__dirname, "..", "voix");
 const SERVER = path.join(HERE, "qwen-serveur.py");
@@ -106,7 +106,7 @@ class QwenVoice extends EventEmitter {
     return ok;
   }
   // (les voix de la radio ne se choisissent pas dans les réglages)
-  voices() { return Object.entries(VOICES).filter(([, v]) => !v.radio).map(([id, v]) => ({ id, name: v.nom, g: v.genre, role: v.role })); }
+  voices() { return Object.entries(VOICES).filter(([, v]) => !v.radio).map(([id, v]) => ({ id, name: langue.donnees(v.nom), g: v.genre, role: langue.donnees(v.role) })); }
   status() {
     return { installed: this.installed(), installing: !!this.job, step: this.job ? this.job.step : "", pct: this.job ? this.job.pct : 0, detail: this.job ? this.job.detail || "" : "",
       error: this.error, label: "Qwen3-TTS", credit: "Qwen3-TTS 0.6B (Alibaba Qwen, Apache 2.0), sur ta carte graphique · 13 voix créées pour Helm",
@@ -148,7 +148,7 @@ class QwenVoice extends EventEmitter {
   }
   clean(text) { return pronounce(String(text || "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim()).slice(0, 500); }
   // « rev » d'une voix (voix.json) : changée quand la voix est refaite, ses anciennes phrases en cache sont ignorées
-  fileOf(voice, text) { const rev = (VOICES[voice] || {}).rev; return path.join(this.cacheDir, crypto.createHash("sha1").update(`${TAG}|${voice}${rev ? "#" + rev : ""}|${text}`).digest("hex").slice(0, 24) + ".ogg"); }
+  fileOf(voice, text) { const rev = (VOICES[voice] || {}).rev; return path.join(this.cacheDir, crypto.createHash("sha1").update(`${TAG}${EN ? "|en" : ""}|${voice}${rev ? "#" + rev : ""}|${text}`).digest("hex").slice(0, 24) + ".ogg"); }
   partsOf(text, who) { const voice = this.voiceId(who), clean = this.clean(text); return clean ? sentences(clean).map((s) => ({ voice, text: s })) : []; }
 
   // ------------------------------------------------------------------ phrases
@@ -247,7 +247,7 @@ class QwenVoice extends EventEmitter {
       for (const x of batch) x.ko(e);
       console.warn("[voix] synthèse :", e.message);
       // En jeu, une seule phrase trop lente ne fait pas décharger le moteur : le recharger prend plus d'une minute carte pleine
-      if (/arrêt|ne démarre/.test(e.message) || (/délai/.test(e.message) && (!this.inGame || (this.lents = (this.lents || 0) + 1) >= 3))) { this.lents = 0; this.stop(); }
+      if (/arrêt|ne démarre|stopped|won't start/.test(e.message) || (/délai|timed out/.test(e.message) && (!this.inGame || (this.lents = (this.lents || 0) + 1) >= 3))) { this.lents = 0; this.stop(); }
     } finally {
       for (const x of batch) this.items.delete(x.file);
       this.busy = false;
@@ -263,7 +263,7 @@ class QwenVoice extends EventEmitter {
     if (this.loaded && this.proc) return Promise.resolve();
     if (this.loading) return this.loading;
     this.loading = new Promise((ok, ko) => {
-      const env = { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONNOUSERSITE: "1" };
+      const env = { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONNOUSERSITE: "1", HELM_LANGUE: EN ? "English" : "French" };
       delete env.PYTHONPATH; delete env.PYTHONHOME;
       const p = spawn(this.py, ["-I", "-u", SERVER, this.model, HERE, this.cacheDir], { cwd: HERE, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env });
       this.proc = p; this.errTail = "";

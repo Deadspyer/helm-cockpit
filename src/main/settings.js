@@ -156,6 +156,7 @@ class Settings extends EventEmitter {
       this.secrets = raw.secrets || {};
       delete raw.secrets;
       this.data = modernise(merge(structuredClone(DEFAULTS), raw));
+    if (this.data.assistant) this.data.assistant.callMe = require("./langue").appel(this.data.assistant.callMe);
       // Touches d'énergie du jeu (4.10) : F5 armes, F6 moteurs, F7 boucliers, F8 par défaut, Alt + la même pour baisser. Helm avait
       // l'ordre d'avant (F7, F5, F6), et le remettait à chaque démarrage. Repris une seule fois, et seulement s'il n'a pas été changé
       const pw = this.data.power;

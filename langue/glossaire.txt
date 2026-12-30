@@ -1,0 +1,41 @@
+HELM IN ENGLISH: RULES AND GLOSSARY FOR THE TRANSLATION
+
+What Helm is
+A free, unofficial touch dashboard for Star Citizen players: it shows ship data, sends key presses the player asks for, and has a voice assistant, Iris. The French source speaks to the player as "tu", like a colleague: short, clear, warm, no marketing, no jargon for its own sake. English must read as if written by a native player, not translated.
+
+Format rules
+- One French text has ONE English text everywhere in Helm (the same words may be compared with each other in the code). Pick a wording that works in every place.
+- Keep every placeholder {0}, {1}… exactly once or as many times as in the French; their order may change.
+- Keep every HTML tag and every attribute that is not a visible text exactly as it is (same number of tags). Translate visible text and the values of title, placeholder, aria-label, alt.
+- Keep leading and trailing spaces, line breaks, "·", "›", "→", "…", "*" at the start, and capitals (UPPERCASE stays UPPERCASE).
+- English punctuation: no space before : ; ! ? %, and “ ” instead of « ». Decimal point, not comma. No em dash as a sentence break: use a comma, a colon or a full stop.
+- Buttons and labels in capitals must stay short: about the length of the French or less. Abbreviate the way the game does.
+- Numbers of time: a clock time "{0} h {1}" becomes "{0}:{1}"; a duration "{0} h {1}" becomes "{0}h {1}". Look at the source line to tell which.
+- "Go" (size) = GB, "Mo" = MB, "Ko" = KB.
+- Locale "fr-FR" becomes "en-GB"; "fr" given to localeCompare becomes "en".
+- Do not mention French-only things as if they were English; do not add or remove information, warnings, legal wording or promises.
+
+Special answers
+- "=" : stays as it is. Game names (ships, places, makers, ores), key names, file names, code, CSS, SQL, ids, regular expression pieces, anything the player never reads.
+- "?" : must be handled by hand. Use it when the text is there to RECOGNISE or PRONOUNCE French (words listened for, phonetic spellings, speech prompts, French grammar pieces such as "de ", "d'", "le " glued to another word), or when translating would clearly break the code.
+When unsure, open the source file at the line given in "f" and look.
+
+Game words (they are the words players say)
+CRUISE, SPACEBRAKE, FLIGHT READY, JUMP POINT, STARMAP, DOCKING, STAGGERED, GIMBALS, DECOY, NOISE, SALVAGE, BLUEPRINTS, LOADOUT, POWER PLANT, COOLERS, LIFE SUPPORT, NIGHT VISION: unchanged.
+COUPLÉ = COUPLED · DÉCOUPLÉ = DECOUPLED · LIMITEUR = LIMITER · COMP. GRAV = GRAV COMP · COMP. VENT = WIND COMP · SAUT QT = QT JUMP · saut quantique = quantum jump · PIP FONDU = PIP FADE · PIP UNIQUE = SINGLE PIP · LIGNES PRÉC. = PREC. LINES · LARGUER CARGO = JETTISON CARGO · DÉSINTÉGRER = DISINTEGRATE · ÉCART = SPACING · RAVITAIL. = REFUEL · FRACTURER = FRACTURE · EXTRAIRE = EXTRACT · TRAIN = LANDING GEAR (button: GEAR) · MINAGE = MINING · RAFFINERIE = REFINERY · DÉMARRAGE = START-UP · VITESSE LENTE = SLOW SPEED · tourelle = turret · leurre = decoy · verrouillage = lock · postcombustion = boost
+
+Helm's own names
+BORD (screen) = COCKPIT · LOGISTIQUE = LOGISTICS · HANGAR = HANGAR · CARTE = MAP · TOUCHES (screen) = KEYBINDS · RÉGLAGES = SETTINGS · AIDE = HELP · QUITTER = QUIT · VOL = FLIGHT · COMBAT = COMBAT · APPROCHE = APPROACH · À PIED = ON FOOT · STOCK = STOCK · PLANS = BLUEPRINTS · GESTION CARGO / CARGO = CARGO · MES REPÈRES = MY MARKERS · repère = marker · lieu = place · LIEUX DU JEU = GAME PLACES · MA POSITION = MY POSITION · cap = heading · tournée = route · arrêt = stop · course = delivery · trajet = trip · minuteur = timer · écran de veille = screensaver · alerte = alert · annonce = callout · bandeau = banner · ordre (à la voix) = voice command · phrase (d'Iris) = line · étapes enchaînées = chained steps · MON RÉGLAGE = MY SETUP · tête haute = head-up display (HUD) · par-dessus le jeu = over the game · suivi de la tête = head tracking · communication externe / EXTERNE = external voice / EXTERNAL · Fréquence Orbite (radio) = Fréquence Orbite, unchanged · épisode = episode · équipage, équipiers = crew, crewmates · bilan = report · échelon = rank · fiche = card · pastille = pill · module = module · pack = pack · journal = log
+capitaine = captain · pilote = pilot · Iris is "she".
+
+Ship and cargo
+vaisseau = ship · coque = hull · bouclier = shield · énergie = power · armes = weapons · moteurs = engines · propulseurs = thrusters · radiateur = cooler · carburant = fuel · soute = cargo hold · caisse = box · marchandise = commodity · minerai = ore · rocher = rock · cristal = crystal · instabilité = instability · résistance = resistance · acheter / vendre = buy / sell · comptoir = terminal · prix = price · équipement = gear · casque = helmet · arme de poing = sidearm · assurance = insurance · prêt (loan ship) = loaner · déclaration (claim) = claim
+
+Places
+ville = city · station = station · avant-poste = outpost · plateforme = platform · poste = post · grotte = cave · abri = shelter · relais = relay · ceinture d'astéroïdes = asteroid belt · point de Lagrange = Lagrange point · lune = moon · en orbite = in orbit · au sol = on the surface
+
+Controls
+touche (keyboard) = key · toucher (screen) = tap · appui long / rester appuyé = hold · manche = stick · manette = controller, or stick when it is a flight stick · manette des gaz = throttle · palonnier, pédales = pedals · axe = axis · zone morte = deadzone · dérive = drift · bouton = button · raccourci = shortcut · clavier = keyboard · dalle = touchscreen
+
+States
+prêt = ready · en cours = in progress · en attente = waiting · coupé = off, or cut for power · activé = on · éteint = off · allumé = on · relié = connected · pas relié = not connected · introuvable = not found · jamais = never · aucun = none · inconnu = unknown · à jour = up to date · ENREGISTRER = SAVE · ANNULER = CANCEL · FERMER = CLOSE · EFFACER = DELETE · CHOISIR = CHOOSE · ALLER = GO · ICI = HERE · TOI = YOU · COLLER = PASTE · COPIER = COPY · À LA MAIN = MANUAL · CHUT = SHH · JOUR = DAY · NUIT = NIGHT · MAINTENANT = NOW · En direct = Live · RECENTRER = RECENTER · Touche pour parler = Tap to talk

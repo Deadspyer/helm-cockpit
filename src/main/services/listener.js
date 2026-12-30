@@ -6,6 +6,9 @@
 // Plus bas, l'écoute permanente (WakeListener) n'attend que son nom. Ce qui est entendu ne sert
 // qu'à la conversation : jamais à envoyer une touche ou une action au jeu.
 const { spawn } = require("child_process");
+const { EN } = require("../langue");
+// Helm en anglais : la reconnaissance anglaise de Windows, quelle que soit sa région, à la place de la française
+const parLangue = (s) => (!EN ? s : s.replace("$ci = [Globalization.CultureInfo]::new('fr-FR')", () => "").replace(/^(\s*\$info = .*)\$_\.Culture\.Name -eq 'fr-FR'(.*)$/m, (_m, a, b) => a + "$_.Culture.Name -like 'en-*'" + b + "\n  $ci = if ($info) { $info.Culture } else { $null }").replace("'dis '", "'hey '").replace("'hé '", "'hi '"));
 const { EventEmitter } = require("events");
 const path = require("path");
 const { lignes } = require("./outils");
@@ -47,7 +50,7 @@ try {
   } else { Write-Output 'NONE' }
 } catch { Write-Output ('ERR|' + $_.Exception.Message) }
 `;
-const ENCODED = Buffer.from(SCRIPT, "utf16le").toString("base64");
+const ENCODED = Buffer.from(parLangue(SCRIPT), "utf16le").toString("base64");
 
 class Listener {
   // wavDir : dossier temporaire où la dictée dépose le son de ta phrase (pour Whisper)
@@ -141,7 +144,7 @@ try {
   }
 } catch { Write-Output ('ERR|' + $_.Exception.Message) }
 `;
-const WAKE_ENCODED = Buffer.from(WAKE_SCRIPT, "utf16le").toString("base64");
+const WAKE_ENCODED = Buffer.from(parLangue(WAKE_SCRIPT), "utf16le").toString("base64");
 
 class WakeListener extends EventEmitter {
   constructor({ wavDir = "" } = {}) { super(); this.wavDir = wavDir; this.proc = null; this.name = ""; this.wanted = false; this.paused = 0; this.retry = null; this.ready = false; this.rates = 0; this.sansFr = false; }

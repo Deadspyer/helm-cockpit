@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
-const { Paquet, table } = require("./paquet");
+const { Paquet, table, deLaLangue } = require("./paquet");
 
 const MAX = 400 * 1048576;
 const NOM_SUR = /^[0-9a-f]{24}\.ogg$/;
@@ -30,8 +30,8 @@ function sommaire(fichier) {
       if (e.nom === "pack.json") info = e; else if (NOM_SUR.test(e.nom)) sons.set(e.nom, e);
     }
     if (!info || !sons.size) throw new Error("pack incomplet");
-    const { version = "", date = "" } = JSON.parse(lire(fd, info).toString("utf8"));
-    return { version: String(version), date: String(date), octets: taille, sons };
+    const { version = "", date = "", langue = "fr" } = JSON.parse(lire(fd, info).toString("utf8"));
+    return { version: String(version), date: String(date), langue, octets: taille, sons };
   } finally { fs.closeSync(fd); }
 }
 function extrait(entete, corps, e) { if (entete.readUInt32LE(0) !== 0x04034b50 || (zlib.crc32(corps) >>> 0) !== e.crc) throw new Error(`pack abîmé (${e.nom})`); return corps; }
@@ -46,7 +46,7 @@ class Phrases extends Paquet {
   }
   lire() {
     this.cat = null;
-    if (fs.existsSync(this.fichier)) try { this.cat = sommaire(this.fichier); } catch (e) { console.warn("[phrases]", e.message); }
+    if (fs.existsSync(this.fichier)) try { const c = sommaire(this.fichier); if (deLaLangue(c)) this.cat = c; } catch (e) { console.warn("[phrases]", e.message); }
   }
   versionLa() { return this.cat ? this.cat.version : ""; }
   coche() { return !this.settings || this.settings.get("modules.phrases") !== false; } // module gardé à l'installation
@@ -69,7 +69,7 @@ class Phrases extends Paquet {
   }
   poser(zip) {
     const neuf = this.dir + ".neuf";
-    sommaire(zip);
+    if (!deLaLangue(sommaire(zip))) throw new Error("pack d'une autre langue");
     fs.rmSync(neuf, { recursive: true, force: true }); fs.mkdirSync(neuf, { recursive: true });
     fs.renameSync(zip, path.join(neuf, "phrases.zip"));
     this.remplace();

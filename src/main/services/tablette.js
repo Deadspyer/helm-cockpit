@@ -20,6 +20,7 @@ const crypto = require("crypto");
 const { EventEmitter } = require("events");
 const { touches } = require("./keys");
 
+const { copie } = require("../langue"); // en anglais, chaque fichier a sa copie
 const RACINE = path.join(__dirname, "..", "..", "..");
 const WEB = path.join(RACINE, "src", "ui", "web");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".woff2": "font/woff2", ".woff": "font/woff",
@@ -266,10 +267,10 @@ class Tablette extends EventEmitter {
     if (chemin === "/src/ui/index.html") return this.page(r, app);
     // L'aide : une page seule et ses images, rien d'autre
     const aide = /^\/aide\/(index\.html|images\/[\w-]+\.webp)$/.exec(chemin);
-    if (aide) { this.entetes(r, { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }); return this.sert(q, r, path.join(RACINE, "src", "aide", aide[1])); }
+    if (aide) { this.entetes(r, { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }); return this.sert(q, r, copie(path.join(RACINE, "src", "aide", aide[1]))); }
     let m = /^\/helm\/(models|vues|draco|stock-img)\/([^/]+)$/.exec(chemin);
     if (m) return this.sert(q, r, await this.fichier(m[1], path.basename(m[2])).catch(() => null), "max-age=86400");
-    return this.sert(q, r, this.interface_(chemin));
+    return this.sert(q, r, copie(this.interface_(chemin)));
   }
   // L'appareil dit son délai, et dans quel sens il est tenu
   ping(b, r, app) {
@@ -290,7 +291,7 @@ class Tablette extends EventEmitter {
   fichierWeb(r, nom, cache) {
     const csp = "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
     this.entetes(r, { "Content-Type": TYPES[path.extname(nom)], "Cache-Control": cache, "Content-Security-Policy": csp });
-    r.end(fs.readFileSync(path.join(WEB, nom)));
+    r.end(fs.readFileSync(copie(path.join(WEB, nom))));
   }
   async sert(q, r, f, cache = "no-cache") {
     let s = null;
@@ -311,7 +312,7 @@ class Tablette extends EventEmitter {
   // La page de Helm, avec le pont de la tablette avant son code. Un téléphone a son interface à lui (src/ui/tel.js)
   page(r, app) {
     const tel = TELEPHONES.has(app.genre);
-    let h = fs.readFileSync(path.join(RACINE, "src", "ui", "index.html"), "utf8")
+    let h = fs.readFileSync(copie(path.join(RACINE, "src", "ui", "index.html")), "utf8")
       .replace('<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black">\n<meta name="theme-color" content="#06090e">\n<link rel="apple-touch-icon" href="/icone.png">\n<link rel="icon" href="/icone.png">\n<link rel="manifest" href="/manifest.json">')
       .replace("</head>", '<link rel="stylesheet" href="styles/web.css">\n</head>')
       .replace('<script type="module" src="app.js">', '<script src="/pont.js"></script>\n<script type="module" src="app.js">');
@@ -322,7 +323,7 @@ class Tablette extends EventEmitter {
   // Le pont : preload.js tel quel (même liste de services que sur le PC), avec le réseau à la place d'Electron
   pont(r, app) {
     const donnees = { nom: app.nom, genre: app.genre, sys: app.sys || {}, version: this.version, lance: this.lance, t: Date.now(), appels: [...APPELS], commandes: COMMANDES, partage: [...PARTAGE], mem: this.partagee() };
-    const pre = fs.readFileSync(path.join(RACINE, "src", "preload.js"), "utf8"), web = fs.readFileSync(path.join(WEB, "pont.js"), "utf8");
+    const pre = fs.readFileSync(copie(path.join(RACINE, "src", "preload.js")), "utf8"), web = fs.readFileSync(copie(path.join(WEB, "pont.js")), "utf8");
     this.entetes(r, { "Content-Type": TYPES[".js"], "Cache-Control": "no-store" });
     r.end(web.replace("/*DONNEES*/ null", () => JSON.stringify(donnees)).replace("/*PRELOAD*/", () => pre));
   }

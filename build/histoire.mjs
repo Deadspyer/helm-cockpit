@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+globalThis.window = { helm: { mem: { all: () => ({ __migrated: true }), set() {} } }, addEventListener() {} };
+globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], documentElement: { style: {} } };
 const U = new URL("../src/ui/", import.meta.url), req = createRequire(import.meta.url);
 const T = await import(new URL("core/histoire-tri.js", U)), C = await import(new URL("core/consigne.js", U)), { LIEUX, JEUX, STATUTS, ARMEES, METIERS } = await import(new URL("data/lore.js", U));
 const P = await import(new URL("data/lore-phrases.js", U)), { PAR_LIEU } = await import(new URL("data/lore-lieux.js", U));

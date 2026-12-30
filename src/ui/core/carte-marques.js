@@ -1,15 +1,9 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Ce qui se pose par-dessus les dessins de la CARTE : le crâne là où tu es mort, et ta tournée de CARGO, arrêt par arrêt.
+// Ce qui se pose par-dessus les dessins de la CARTE : le pavillon noir là où tu es mort, et ta tournée de CARGO, arrêt par arrêt.
 // Les astres et les points de l'espace sont là où carte-schema.js vient de les dessiner (touche : [x, y, sorte, quoi, rayon]).
-const TOUR = Math.PI * 2, ROUGE = "#ff8a80", LIGNE = "#c4b5fd", ICI = "#ffd27a";
+import { pavillonNoir } from "./carte-icones.js";
+const LIGNE = "#c4b5fd", ICI = "#ffd27a";
 
-export function crane(c, x, y, k = 1, on = false) {
-  c.save(); c.translate(x, y); c.scale(k, k); c.lineJoin = "round";
-  c.beginPath(); c.arc(0, -2, 11, Math.PI * 0.86, Math.PI * 0.14); c.lineTo(7, 6); c.lineTo(7, 12); c.lineTo(-7, 12); c.lineTo(-7, 6); c.closePath();
-  c.lineWidth = 6; c.strokeStyle = "#04121a"; c.stroke(); c.fillStyle = on ? "#fff" : ROUGE; c.fill();
-  c.fillStyle = "#04121a"; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 4.4, -1.5, 3.1, 0, TOUR); c.fill(); } c.beginPath(); c.moveTo(0, 2.5); c.lineTo(2, 6); c.lineTo(-2, 6); c.closePath(); c.fill();
-  c.lineWidth = 1.6; c.strokeStyle = "#04121a"; c.beginPath(); for (const s of [-2.6, 2.6]) { c.moveTo(s, 8.5); c.lineTo(s, 12); } c.stroke(); c.restore();
-}
 // cote : de quel côté est écrit le nom du lieu ; une pastille large s'en écarte
 export function pastille(c, x, y, n, cours, cote = 0) {
   c.font = "700 19px Rajdhani, sans-serif"; const l = Math.max(13, c.measureText(n).width / 2 + 7); x -= cote * (l - 13);
@@ -18,9 +12,11 @@ export function pastille(c, x, y, n, cours, cote = 0) {
 }
 const trouve = (touche, a, h) => (a ? (a.l && touche.find((t) => t[2] === "lieu" && t[3] === a.l)) || touche.find((t) => (a.j ? t[2] === "saut" && t[3] === a.j : a.x ? t[2] === "lieu" && t[3] === a.x : (t[2] === "planete" || t[2] === "astre") && t[3] === h(a.p))) : null);
 
+// Un seul pavillon par endroit, avec leur nombre ; le toucher ouvre celle qui est choisie, sinon la plus récente.
 // L : [{ cle, a: { p } | { x } | { j }, on }]. h : l'astre dessiné sur cette vue pour un astre donné (une lune compte pour sa planète)
 export function cranes(c, touche, L, h) {
-  const n = new Map(); for (const m of L) { const o = trouve(touche, m.a, h); if (!o) continue; const i = n.get(o) || 0, r = o[2] === "lieu" ? 28 : o[2] === "saut" ? 50 : o[2] === "planete" ? 30 : o[4] - 30, x = Math.min(884, o[0] + r * 0.78), y = o[1] - r * 0.66 + i * 28; n.set(o, i + 1); crane(c, x, y, 1.1, m.on); touche.push([x, y, "mort", m.cle, 18]); }
+  const n = new Map(); for (const m of L) { const o = trouve(touche, m.a, h); if (o) n.set(o, [...(n.get(o) || []), m]); }
+  for (const [o, l] of n) { const m = l.find((q) => q.on) || l[0], r = o[2] === "lieu" ? 40 : o[2] === "saut" ? 0 : o[2] === "planete" ? 30 : o[4] - 30, x = Math.min(880, o[0] + r * 0.5), y = o[1] - r * 0.4 + (o[2] === "saut" ? 4 : 22); pavillonNoir(c, x, y, 1, m.on, l.length); touche.push([x, y - 26, "mort", m.cle, 20]); }
 }
 // L : les arrêts qui restent, dans l'ordre : { n, a, cours }. moi : d'où tu pars, ou null
 // traits : pendant un saut, les numéros restent mais son trajet est seul à l'écran

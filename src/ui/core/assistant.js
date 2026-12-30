@@ -13,7 +13,7 @@
 //
 // Règle de Helm : la télémétrie ne fait que changer l'affichage et la voix. D'elle-même, l'assistante n'envoie
 // jamais de touche ni d'action au jeu : seulement l'ordre que tu viens de donner (core/iris-ordres.js).
-import { bus, esc, mem, plat, WEB } from "./util.js";
+import { bus, esc, mem, plat, WEB, EN } from "./util.js";
 import { icon } from "./icons.js";
 import { tap, longPress } from "./touch.js";
 import { toast } from "./ui.js";
@@ -50,6 +50,7 @@ import * as ANEC from "../data/anecdotes.js";
 import { phrasesVaisseau, toutes as phrasesVaisseaux } from "../data/iris-vaisseaux.js";
 import { setBrake, brakeOn } from "./frein.js";
 import { creerOrdres, adresse, estStop } from "./iris-ordres.js";
+import { enFrancais } from "./iris-anglais.js";
 import * as MES from "./mes-phrases.js";
 import * as EXT from "./externe.js";
 import * as CLIPS from "./clips.js";
@@ -151,10 +152,10 @@ function whenLong(at) {
   const days = Math.round((new Date(new Date().toDateString()) - new Date(new Date(at).toDateString())) / 864e5);
   if (days <= 0) return "tout à l'heure";
   if (days === 1) return "hier";
-  if (days < 7) return new Date(at).toLocaleDateString("fr-FR", { weekday: "long" }) + " dernier";
+  if (days < 7) return `${new Date(at).toLocaleDateString("fr-FR", { weekday: "long" })} dernier`;
   if (days < 14) return "la semaine dernière";
   if (days > 330 && days < 400) return "l'année dernière à la même période";
-  return "le " + new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  return `le ${new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
 }
 const majuscules = (s) => s.replace(/(^|[.!?]\s+)([a-zàâçéèêëîïôûù])/g, (m, a, b) => a + b.toUpperCase()); // en début de phrase
 const T_FILL = (s, o) => majuscules(fill(String(s).replace(/\{n\}/g, o.n ?? "").replace(/\{v\}/g, o.v ?? "").replace(/\{when\}/g, o.when ?? "").replace(/\{y\}/g, o.y ?? ""), o.x ?? ""));
@@ -217,6 +218,8 @@ function lifeMemory(place) {
 // Les 12 derniers échanges des 6 dernières heures servent de fil à la conversation.
 const MEMORY_MS = 4 * 24 * 3600e3, THREAD_MS = 6 * 3600e3;
 const journal = [], facts = [];
+// Après un changement de langue, les échanges d'avant ne servent plus de fil : l'IA répondrait dans l'ancienne
+const AUTRE_LANGUE = EN ? /[àâçèêîôùûœ]|(?<!\p{L})(?:je|tu|nous|vous|une|des|est|dans|avec|pas)(?!\p{L})/iu : /(?<!\p{L})(?:you|your|you're|i'm|it's|the)(?!\p{L})/iu;
 (async () => {
   if (WEB) return; // sur une tablette, Iris reste au PC
   let rows = [];
@@ -230,6 +233,7 @@ const journal = [], facts = [];
     rows.sort((a, b) => a.at - b.at);
   }
   const early = facts.splice(0), earlyJ = journal.splice(0); // notés pendant le chargement
+  rows = rows.filter((r) => r.kind !== "talk" || !AUTRE_LANGUE.test(r.content));
   for (const r of rows) (r.kind === "talk" ? journal : facts).push(r.kind === "talk" ? { role: r.role, content: r.content, at: r.at } : { txt: r.content, at: r.at, kind: r.kind });
   facts.push(...early); journal.push(...earlyJ);
   if (facts.length > 500) facts.splice(0, facts.length - 500);
@@ -316,7 +320,7 @@ const FEM_PHRASES = [[/mauvais garçons/g, "mauvaises filles"], [/\bmon héros\b
   [/\bUn bricoleur\b/g, "Une bricoleuse"], [/\bUn justicier\b/g, "Une justicière"], [/\bCommerçant avisé(?=\.)/g, "Commerçante avisée"], [/\bles hommes utiles\b/g, "les femmes utiles"], [/\bMenteur ou saint\b/g, "Menteuse ou sainte"], [/\bMalin, tu\b/g, "Maligne, tu"], [/\bMignon, mais naïf\b/g, "Mignonne, mais naïve"], [/\bTotalement perdu\b/g, "Totalement perdue"],
   [/\bRecherché(?=[ .,…])/g, "Recherchée"], [/\bSoigné, et un peu parti\b/g, "Soignée, et un peu partie"], [/(\b[Tt]u [^.!?…]{0,20})\btout seule?\b/g, "$1toute seule"]];
 function toPilot(s) {
-  if (S("user.gender", "homme") !== "femme") return s;
+  if (EN || S("user.gender", "homme") !== "femme") return s; // l'anglais n'accorde rien
   s = s.replace(/(\b(?:[Tt]u es|[Tt]'es|[Tt]e voilà|[Tt]u n'es (?:pas|plus)|es-tu|[Tt]u étais|[Tt]u serais|[Tt]u as l'air|[Tt]u sembles|[Tt]u te sens|[Jj]e t'ai|[Tt]u restes|[Rr]este|[Rr]estez(?: pas)?|[Ss]ois|[Ss]oyez|[Vv]ous êtes)\s+(?:(?:si|très|trop|bien|encore|déjà|toujours|vraiment|un peu|plutôt|juste|complètement|tout)\s+)*)([a-zàâçéèêëîïôûù-]+)/g, (m, a, w) => a + (FEM[w] || w));
   s = s.replace(/((?:^|[.!?…:]\s+)(?:(?:Ou|Toujours|Bien)\s+)?(?:(?:bien|mal|pas assez)\s+)?)([A-Za-zÀ-ÿ]+)(?=[.!?…]|$)/g, (m, a, w) => { const k = w.toLowerCase(), f = FEM_SEULS.has(k) && FEM[k]; return f ? a + (w[0] === k[0] ? f : f[0].toUpperCase() + f.slice(1)) : m; });
   for (const [re, r] of FEM_PHRASES) s = s.replace(re, r);
@@ -1020,7 +1024,7 @@ function litMission(quoi = "lire") {
   return [MISSIONS.titreLu(c.title), c.current_objective ? MISSIONS.objectifLu(c.current_objective.text) : "", n > 1 ? `${c.objectives_completed || 0} sur ${n} de faits.` : "", temps].filter(Boolean).join(" ");
 }
 const nomMin = (m) => m.nom.replace(/ min$/, " minutes");
-const resteMin = (s) => { if (s >= 300 || s < 60) return MISSIONS.dureeDite(s); const m = Math.floor(s / 60), d = Math.floor((s % 60) / 10) * 10; return (m === 1 ? "une minute" : `${m} minutes`) + (d ? " " + d : ""); };
+const resteMin = (s) => { if (s >= 300 || s < 60) return MISSIONS.dureeDite(s); const m = Math.floor(s / 60), d = Math.floor((s % 60) / 10) * 10; return (m === 1 ? "une minute" : `${m} minutes`) + (d ? " " + d + (EN ? " seconds" : "") : ""); };
 const ditMin = (set, m, x = "") => fill(lineFor(set), x).replace(/\bque une\b/, "qu'une").replaceAll("{m}", nomMin(m)).replace(/^./, (l) => l.toUpperCase());
 const estMin = (nom) => (m) => plat(m.nom) === plat(nom);
 // → la phrase à dire, ou { dit, choix } (elle demande lequel), ou { dit, duree } (elle demande combien de temps)
@@ -1191,7 +1195,7 @@ let wakeOn = false; // écoute permanente active (elle attend son nom)
 // la base quand leur texte a changé (empreinte de la liste) ; ce que tu as répondu, la date où chacune a été posée et celles
 // que tu ajoutes sont gardés.
 const T3 = (x) => (x == null ? {} : typeof x === "string" ? { elegante: x } : x);
-const WORDS_FOR = (label) => (/^oui$/i.test(label) ? WORDS.yes : /^non$/i.test(label) ? WORDS.no : /^(peut-être|je ne sais pas|bof)$/i.test(label) ? WORDS.unsure : [label.toLowerCase()]);
+const WORDS_FOR = (label) => (/^(oui|yes)$/i.test(label) ? WORDS.yes : /^(non|no)$/i.test(label) ? WORDS.no : /^(peut-être|je ne sais pas|bof|maybe|i don.t know|not sure|meh)$/i.test(label) ? WORDS.unsure : [label.toLowerCase()]);
 function chainToSeed(c) {
   return { theme: c.theme || null, text: T3(c.q), answers: (c.a || []).map((a) => ({
     label: a.l, words: a.w || WORDS_FOR(a.l), reply: T3(a.r), mood: a.m || 0, unsure: !!a.u, chatter: 0, next: a.next ? [].concat(a.next).map(chainToSeed) : [],
@@ -1275,8 +1279,8 @@ async function ask(index = null, follow = null, text = null, sinon = null) {
   if (n !== ecouteTok || !encore()) return;
   listeningNow = false; paintChip();
   if (r && r.ok && r.confidence >= 0.5) {
-    const hit = words.find((x) => x.w === r.text) || words.find((x) => r.text.toLowerCase().includes(x.w.toLowerCase()));
-    if (hit) return answer(hit.k, "voix");
+    const hit = words.find((x) => x.w === r.text), k = hit ? hit.k : matchAnswer(q, r.text); // des mots entiers : « no » n'est pas dans « know »
+    if (k != null) return answer(k, "voix");
   }
   waitTimeout();
 }
@@ -1298,10 +1302,10 @@ function demander(s, x) {
 function confirme(texte, fait, non = "Je ne touche à rien.", sinon = LIS) {
   oublieQuestion();
   return ask(null, { id: null, situ: true, ordre: true, ask: { elegante: texte }, answers: [
-    { id: null, label: "Oui", say: ["oui", "ouais", "ouaip", "vas y", "affirmatif", "je confirme", "confirme", "d'accord", "ok", "go"], mood: 0, reply: { elegante: "" }, agit: fait },
-    { id: null, label: "Non", say: ["non", "negatif", "annule", "laisse"], mood: 0, reply: { elegante: non } }] }, texte, sinon);
+    { id: null, label: "Oui", say: EN ? ["yes", "yeah", "yep", "sure", "go ahead", "affirmative", "confirm", "confirmed", "do it", "ok", "okay", "go"] : ["oui", "ouais", "ouaip", "vas y", "affirmatif", "je confirme", "confirme", "d'accord", "ok", "go"], mood: 0, reply: { elegante: "" }, agit: fait },
+    { id: null, label: "Non", say: EN ? ["no", "nope", "negative", "cancel", "leave it", "don't"] : ["non", "negatif", "annule", "laisse"], mood: 0, reply: { elegante: non } }] }, texte, sinon);
 }
-const REFUS = /\b(?:non|pas|ne|n|annule|laisse|negatif|attends|surtout|stop)\b/;
+const REFUS = /\b(?:non|pas|ne|n|annule|laisse|negatif|attends|surtout|stop|no|not|don|dont|never|cancel|wait|abort)\b/;
 
 // Texte libre → numéro de réponse (mots prévus pour chaque réponse, sans accents ni majuscules)
 function matchAnswer(q, text) {
@@ -1412,13 +1416,13 @@ async function talk(heard = null) {
     listeningNow = false; paintChip();
   }
   if (!r || !r.ok || !r.text || r.confidence < 0.2) { say(fill(lineFor(P.LISTEN.miss))); return; }
-  if (estStop(r.text, true) && !MUET.comprend(r.text)) return shut(); // « Iris, chut » : muette, et pas seulement la phrase en cours
+  if (estStop(r.text, true) && !muetDit(r.text)) return shut(); // « Iris, chut » : muette, et pas seulement la phrase en cours
   // « C'est pas faux. » « Qu'est-ce que tu n'as pas compris ? »
   if (now() - pasFauxLe < 90e3 && /\b(?:compris|comprends|comprend|quel mot|c'est quoi)\b/i.test(r.text)) { pasFauxLe = -1e9; show(`« ${r.text} »`, { ms: 3000 }); remember("user", r.text); return sayFollow(fill(lineFor(P.LISTEN.avoue)), { face: "peine" }); }
   if (!r.suite && ORDRES.fait(r.text)) return;
   if (SORRY.test(r.text)) { show(`« ${r.text} »`, { ms: 4000 }); remember("user", r.text); apology(r.text); return; }
   // Un ordre que rien n'a reconnu. En jeu, elle le dit tout de suite : l'IA mettrait des secondes, carte graphique pleine
-  const nie = ORDRES.nie(r.text) && /^(?:non |surtout |iris )*(?:ne|n) /.test(plat(r.text)) && !/[?]/.test(r.text), ordre = nie || ressembleOrdre(r.text);
+  const nie = ORDRES.nie(r.text) && /^(?:non |surtout |iris |please |no )*(?:ne|n|don|dont|do not|never) /.test(plat(r.text)) && !/[?]/.test(r.text), ordre = nie || ressembleOrdre(r.text);
   const pasFait = () => { remember("user", r.text); return nie ? sayFollow(fill(lineFor(P.LISTEN.nie))) : inconnu(r.text); };
   if (ordre && (store.gameUp || !brainOn())) return pasFait();
   if (!brainOn()) { remember("user", r.text); say(sansIA(r.text, r.demande), { entendu: r.text }); return; }
@@ -1451,7 +1455,9 @@ async function talk(heard = null) {
 const ORDRE = /^\W*(?:iris\W+)?(?:(?:bon|allez|ok|oui|vas[- ]y|tu peux|tu pourrais|peux[- ]tu|il faut|je veux|j'aimerais)\W+)*(?:que tu\W+)?(?:me\W+|m'|nous\W+)?(?:mets?|mettre|coupes?|couper|allumes?|allumer|[ée]teins?|[ée]teindre|ouvres?|ouvrir|fermes?|fermer|sors|sortir|rentres?|rentrer|actives?|activer|d[ée]sactives?|d[ée]sactiver|lances?|lancer|passes?|passer|baisses?|baisser|montes?|monter|augmentes?|verrouilles?|d[ée]verrouilles?|demandes?|demander|appelles?|appeler|changes?|changer|r[èe]gles?|engages?|annules?|annuler|arr[êe]tes?|d[ée]marres?|d[ée]marrer|envoies?|envoyer|tires?|tirer|vises?|largues?|r[ée]pares?|scannes?|fais|faire|d[ée]collez?|d[ée]coller|atterris|pose|poses)(?![a-zéèê])/i;
 // « Fais-moi rire », « pose-moi une question », « change de sujet » : ça commence comme un ordre, mais c'est de la conversation
 const CAUSETTE = /\b(?:blagues?|rire|rigoler|sourire|r[êe]ver|histoires?|anecdotes?|questions?|compliments?|po[èe]mes?|plaisir|confiance|peur|sujet|avis|bouder|r[âa]ler|r[ée]sum[ée]|le point|connaissance|semblant|gaffe|attention|la t[êe]te|la gueule|un effort|(?:bonne|belle) (?:soir[ée]e|nuit|journ[ée]e)|demande[- ]moi|appelle[- ]moi|un bisou|un c[âa]lin)(?![a-zéèê])/i;
-const ressembleOrdre = (t) => ORDRE.test(t) && !CAUSETTE.test(t) && !/[?]\s*$/.test(t.replace(/^\W*(?:tu peux|tu pourrais|peux[- ]tu).*/i, ""));
+const ORDRE_EN = /^\W*(?:iris\W+)?(?:(?:ok(?:ay)?|please|well|so|now|then|yes|come on|go ahead and|can you|could you|will you|would you|i want you to|i need you to|you can)\W+)*(?:turn|switch|cut|kill|open|close|shut|lower|raise|drop|deploy|retract|extend|activate|deactivate|enable|disable|engage|disengage|launch|start|stop|lock|unlock|request|call|set|put|boost|power|fire|aim|repair|refuel|scan|land|take off|eject|send|arm|cancel|change|increase|decrease|recenter|reset)\b/i;
+const CAUSETTE_EN = /\b(?:jokes?|laugh|smile|dream|stor(?:y|ies)|anecdotes?|questions?|compliments?|poems?|trust|afraid|subject|opinion|sulk\w*|attention|good (?:evening|night|day|morning)|ask me|call me|kiss|hug|talking about|the subject)\b/i;
+const ressembleOrdre = (t) => (EN ? ORDRE_EN.test(t) && !CAUSETTE_EN.test(t) && !/[?]\s*$/.test(t.replace(/^\W*(?:iris\W+)?(?:can|could|will|would) you.*/i, "")) : ORDRE.test(t) && !CAUSETTE.test(t) && !/[?]\s*$/.test(t.replace(/^\W*(?:tu peux|tu pourrais|peux[- ]tu).*/i, "")));
 const REMARQUE = (s) => !/[?]|\b(?:qui|quoi|que|quel\w*|quand|comment|pourquoi|combien|o[ùu]|est-ce|dis|raconte|explique|parle)(?![a-zéèê])/i.test(s) && plat(s).split(" ").length >= 5;
 // Un ordre qu'elle ne connaît pas : elle le dit, avec ce qu'elle a cru entendre. Le même deux fois en dix minutes : elle propose
 // d'en faire une phrase à toi (Réglages › Mes phrases), où tu choisis ce qu'elle déclenche
@@ -1500,7 +1506,7 @@ const VOCAL = creerVocal({
 EXT.brancher(VOCAL);
 // « Pardon », « désolé », « on fait la paix » : elle se radoucit (rancunière, mais pas au point de gâcher
 // la partie). Répliques écrites, sans IA. La réconciliation est gardée dans ses souvenirs.
-const SORRY = /\b(pardon|d[eé]sol[eé]e?|excuse[- ]moi|je m.excuse|on fait la paix|faisons la paix|sans rancune|tu me pardonnes)\b/i;
+const SORRY = /\b(sorry|apologi[sz]e|my apologies|forgive me|my bad|truce|pardon|d[eé]sol[eé]e?|excuse[- ]moi|je m.excuse|on fait la paix|faisons la paix|sans rancune|tu me pardonnes)\b/i;
 function apology(text) {
   if (!SORRY.test(text)) return false;
   const t = temper(), set = G.vexee() || G.boude() ? P.APOLOGY.sulk : G.froissee() ? P.APOLOGY.meh : P.APOLOGY.fine, face = G.froissee() ? "retour" : "contente";
@@ -1576,15 +1582,18 @@ const warmSoon = (ms = 30000) => { clearTimeout(warmT); warmT = setTimeout(warmV
 
 // Un « stop » pour elle. Pendant qu'elle réfléchit ou qu'elle parle, une phrase courte qui finit par « stop » suffit, même
 // si son nom est mal entendu (« il est stop ») : se taire ne risque rien
-const estStopLa = (reste, text) => !(reste != null && MUET.comprend(reste)) && ((reste != null && estStop(reste, true)) || ((thinking || aiBusy > 0 || enParole > 0) && (estStop(text, true) || /^(?:\S+\s+){0,3}stop\W*$/i.test(String(text).trim()))));
+const muetDit = (t) => MUET.comprend(EN ? enFrancais(t).fr : t); // en anglais, la phrase est lue dans sa version française
+const estStopLa = (reste, text) => !(reste != null && muetDit(reste)) && ((reste != null && estStop(reste, true)) || ((thinking || aiBusy > 0 || enParole > 0) && (estStop(text, true) || /^(?:\S+\s+){0,3}stop\W*$/i.test(String(text).trim()))));
 // Ce que l'écoute permanente a entendu → vrai si c'était pour elle
 function entendu(text) {
   const reste = adresse(text, name());
   if (estStopLa(reste, text)) { shut(); return true; } // « Iris, stop » : tout s'arrête, même l'IA en plein calcul
   if (reste != null && on() && !mutedIris) H.as.prechauffe(true); // son nom suffit : sa voix se charge pendant qu'elle cherche quoi répondre
-  // Sa question est encore affichée : un ordre avec son nom passe avant, puis ta réponse ; toute autre phrase pour elle la remplace
-  if (on() && question && !listeningNow) {
-    const k = S("assistant.voiceAnswers", true) && !(reste && ORDRES.comprend(reste)) ? matchAnswer(question.q, reste || text) : null;
+  // Sa question est encore affichée : un ordre avec son nom passe avant, même quand elle attend déjà la réponse, puis ta réponse ;
+  // toute autre phrase pour elle la remplace
+  const ordre = !!(on() && question && reste && ORDRES.comprend(reste));
+  if (on() && question && (ordre || !listeningNow)) {
+    const k = S("assistant.voiceAnswers", true) && !ordre ? matchAnswer(question.q, reste || text) : null;
     if (k != null) { answer(k, "voix"); return true; }
     if (reste) oublieQuestion();
   }

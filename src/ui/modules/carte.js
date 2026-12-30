@@ -17,6 +17,7 @@ import { regle, globe } from "../core/carte-globe.js";
 import { LA, HA, prepare, systeme, lunes } from "../core/carte-schema.js";
 import { planete, GX, GY } from "../core/carte-planete.js";
 import { cranes, tournee, arrets } from "../core/carte-marques.js";
+import { puce } from "../core/carte-icones.js";
 import { ruban, EN_FACE } from "../core/ruban.js";
 import { fenetre, copie } from "./repere.js";
 
@@ -38,7 +39,7 @@ async function charge() {
   astres = P.complete(d.mesures.astres); regle(astres, d.images); etat = d.etat; SYS = new Map(); FAM = new Map();
   for (const s of d.systemes) {
     SYS.set(s.id, prepare(s, astres, d.mesures.ceintures, (d.mesures.paliers || {})[s.id], (d.mesures.vues || {})[s.id]));
-    for (const p of s.planetes) { FAM.set(p.n, { s: s.id, p: p.n, sous: (astres[p.n] || {}).k || "Planète" }); for (const m of p.lunes) FAM.set(m.n, { s: s.id, p: p.n, sous: (/^Planète/.test((astres[m.n] || {}).k || "") ? "Près de " : "Lune de ") + p.n }); }
+    for (const p of s.planetes) { FAM.set(p.n, { s: s.id, p: p.n, sous: (astres[p.n] || {}).k || "Planète" }); for (const m of p.lunes) FAM.set(m.n, { s: s.id, p: p.n, sous: (/^Plan[eè]t/.test((astres[m.n] || {}).k || "") ? "Près de " : "Lune de ") + p.n }); }
   }
   const e = [...SYS.values()];
   LIEUX = [
@@ -95,7 +96,6 @@ const ici = (x) => x.s === sId && (niv === 0 || (niv === 1 ? !!x.p && FAM.get(x.
 const heureDe = (x) => (auSol(x) && !(x.o > 1) ? K.heure(astres[x.p], x, quand()) : null);
 const etatDe = (x) => { const h = heureDe(x); return h ? `<u class="${h.jour ? "jour" : "nuit"}">${h.jour ? "Jour" : "Nuit"} · ${h.hm}</u>` : ""; };
 const sousDe = (x) => (x.mort ? [x.p, x.sous].filter(Boolean).map(esc).join(" · ") : x.id ? (x.dist != null ? "Dans l'espace, " + K.altitude(x) : esc(x.p) + (x.alt ? " · " + K.altitude(x) : "")) : esc(x.g) + (x.sous ? " · " + esc(x.sous) : ""));
-const puce = (x) => x.mort ? `<i class="ct-crane">${icon("crane")}</i>` : `<i class="ct-p ${x.id ? "rep" : x.cei ? "cei" : x.lag ? "lag" + (x.st ? " st" : "") : x.o || x.esp ? "orb" : "sol"}${x.g === "Ville" ? " ville" : ""}"${x.id ? ` style="--c:${x.c}"` : ""}></i>`;
 function maj() {
   if (!root || !pret) return;
   const s = sys(), m = norm(cherche), mots = m.split(/\s+/), dans = (x) => mots.every((y) => x.mots.includes(y)), lieu = onglet === "lieux", ou = niv === 0 ? s.n : niv === 1 ? pl : astre;
@@ -105,7 +105,7 @@ function maj() {
     + (L.length + A.length ? "" : `<p class="ct-vide">${m ? "Rien à ce nom." : lieu ? "Aucun lieu connu ici." : "Aucun repère ici."}</p>`));
   if (page !== pageVue) { pageVue = page; l.scrollTop = 0; }
   setText(q(".ct-nb"), m ? cpt(L.length + A.length, "TROUVÉ", "TROUVÉS") : String(L.length)); setText(q(".ct-cherche .sf-q"), cherche || "Un lieu, un repère ou une planète"); setHidden(q(".ct-efface"), !m);
-  const nl = LIEUX.filter((x) => ici(x) && !x.rare).length; setText(q(".ct-titre b"), ou); setText(q(".ct-titre span"), [niv ? (FAM.get(ou) || {}).sous === "Planète" ? "" : (astres[ou] || {}).k : moi && moi.s === sId ? (moi.p ? "Tu es près de " + moi.p : "Tu es dans ce système") : "", nl ? cpt(nl, "lieu", "lieux") : "", reperesDe(ici)].filter(Boolean).join(" · "));
+  const nl = LIEUX.filter((x) => ici(x) && !x.rare).length; setText(q(".ct-titre b"), ou); setText(q(".ct-titre span"), [niv ? (FAM.get(ou) || {}).sous === "Planète" ? "" : (astres[ou] || {}).k : moi && moi.s === sId ? (moi.p ? "Tu es près de " + moi.p : "Tu es dans ce système") : "", nl ? (nl > 1 ? `${nl} lieux` : `${nl} lieu`) : "", reperesDe(ici)].filter(Boolean).join(" · "));
   setHtml(q(".ct-retour"), niv ? `${niv === 2 && avecLunes(pl) ? `<button class="btn" data-n="1">${icon("back")}${esc(pl)}</button>` : ""}<button class="btn" data-n="0">${icon("back")}${esc(s.n)}</button>` : [...SYS.values()].map((x) => `<button class="btn${x.id === sId ? " on" : ""}" data-s="${x.id}">${esc(x.n)}</button>`).join(""));
   ouToi();
   const jour = niv === 2 && !!(astres[astre] || {}).soleil; for (const b of root.querySelectorAll(".ct-av")) setHidden(b, !jour); setClass(q(".ct-nuit"), "btn ct-nuit" + (nuit ? " on" : "")); setClass(q(".ct-roc"), "btn ct-roc" + (cailloux ? " on" : ""));

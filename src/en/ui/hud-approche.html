@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'">
+<title>Helm, approach</title>
+<link rel="stylesheet" href="styles/hud-approche.css">
+</head>
+<body>
+<svg id="ap" viewBox="110 14 420 332">
+  <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".25" stop-color="#fff"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <mask id="bord" maskUnits="userSpaceOnUse" x="110" y="76" width="420" height="208"><rect x="110" y="76" width="420" height="208" fill="url(#fg)"/></mask></defs>
+  <text id="mot" class="k" x="320" y="44" font-size="26" text-anchor="middle"></text>
+  <g id="ra" mask="url(#bord)"></g><path d="M168 82V278"/><path class="fl" d="M171 180l13-8v16z"/>
+  <g id="rb" mask="url(#bord)"></g><path d="M472 82V278"/><path class="fl" d="M469 180l-13-8v16z"/>
+  <text id="vi" class="k" x="196" y="191" font-size="34"></text><text class="p" x="196" y="214" font-size="14">m/s</text>
+  <text id="so" class="k" x="444" y="191" font-size="34" text-anchor="end"></text><text class="p" x="444" y="214" font-size="14" text-anchor="end">m to ground</text>
+  <text id="al" x="320" y="330" font-size="20" text-anchor="middle"></text>
+</svg>
+<script type="module" src="hud-approche.js"></script>
+</body>
+</html>

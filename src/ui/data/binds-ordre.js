@@ -3,6 +3,7 @@
 // profil, avec leur nom français, le nom affiché par le jeu (Options › Keybindings) et leurs actions.
 // Une ligne = action | nom français | nom dans le jeu | idée. Idée : « b » un bouton utile sur un manche,
 // « a » un axe ; vide : l'action n'apparaît que si tu l'avais réglée. Rien n'est écrit dans le jeu.
+import { EN } from "../core/util.js";
 const T = `
 # seat_general | Siège et modes | Vehicles - Seats and Operator Modes
 v_emergency_exit | Sortie d'urgence du siège | Emergency Exit Seat
@@ -399,11 +400,12 @@ view_load_view_9 | Aller à la vue 9 | Load View 9
 # RemoteRigidEntityController | Objets télécommandés | |
 # server_renderer | Divers | |
 `;
+const AILLEURS = { RemoteRigidEntityController: "Remote-controlled objects", server_renderer: "Misc" };
 export const SECTIONS = [];
 const SEULE = new Map(); // action → sa section, quand elle n'existe que dans une seule
 export const NOMS = new Map(); // « section/action » → { fr, en, idee }
 for (const l of T.trim().split("\n")) {
-  const c = l.replace(/^# /, "").split("|").map((x) => x.trim());
+  const c = l.replace(/^# /, "").split("|").map((x) => x.trim()); if (EN) { c[1] = c[2] || AILLEURS[c[0]] || c[1]; c[2] = ""; } // en anglais : le nom du jeu, une seule fois
   if (l.startsWith("#")) SECTIONS.push({ id: c[0], fr: c[1], en: c[2] || "", actions: [] });
   else { const s = SECTIONS[SECTIONS.length - 1]; s.actions.push(c[0]); NOMS.set(s.id + "/" + c[0], { fr: c[1], en: c[2] || "", idee: c[3] || "" }); SEULE.set(c[0], SEULE.has(c[0]) ? "" : s.id); }
 }

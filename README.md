@@ -4,7 +4,7 @@
 
 Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.
 
-*A touch dashboard for Star Citizen, with Iris, a voice assistant. Free, unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium Games. The interface is in French for now.*
+*A touch dashboard for Star Citizen, with Iris, a voice assistant. Free, unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium Games. The interface, the voice and the radio come in English or in French.*
 
 > This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners. Official site: [robertsspaceindustries.com](https://robertsspaceindustries.com)
 

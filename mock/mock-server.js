@@ -8,6 +8,7 @@
 //   52-80 saut quantique       80-86 refroidissement    86-104 combat (impacts, missile)
 //   104-122 tourelle           122-142 approche (alarme de proximité)   142-150 posé puis à pied
 "use strict";
+let ANGLAIS = false; // Helm en anglais (index.js) : la mission inventée aussi
 const { grpc, pkg } = require("../src/main/services/proto");
 
 const INTERVAL_MS = 50;
@@ -182,7 +183,7 @@ const PLACES = [
 
 // Contrats de la démo. done : l'étape en cours, à partir de 1 ; min : durée limitée
 const CONTRATS = [
-  { id: "mock_delivery_01", title: "Livraison prioritaire", qui: "Covalex Shipping", n: 5, obj: (d) => `Livrer ${d}/5 caisses à Area18` },
+  { id: "mock_delivery_01", get title() { return ANGLAIS ? "Priority Delivery" : "Livraison prioritaire"; }, qui: "Covalex Shipping", n: 5, obj: (d) => (ANGLAIS ? `Deliver ${d}/5 boxes to Area18` : `Livrer ${d}/5 caisses à Area18`) },
   { id: "mock_rescue", title: "Alliance Aid: Ship Under Attack", qui: "Alliance Aid", n: 3, min: null, obj: (d) => ["Go to the distress signal near Yela", "Defend the ship from attackers", "Escort the ship to Port Tressler"][d - 1] },
   { id: "mock_cargo", title: "Rookie Rank - Direct Medium Cargo Haul", qui: "Covalex Shipping", n: 3, min: 50, obj: (d) => ["Collect 0/96 SCU of Titanium from Everus Harbor", "Deliver 0/96 SCU of Titanium to Port Tressler", "Return to Everus Harbor"][d - 1] },
   { id: "mock_mining", title: "Small Purchase Order: Hand Mined Materials", qui: "Shubin Interstellar", n: 2, min: null, obj: (d) => ["Collect 0/12 Hadanite", "Deliver the Hadanite to Lorville"][d - 1] },
@@ -531,7 +532,8 @@ function createScenario(startAt = 0) {
 // Service gRPC
 // ---------------------------------------------------------------------------
 // sandbox: true → monde stable piloté par sim(commande) ; sinon scénario en boucle de 150 s
-function startMock({ port = 2942, passphrase = "mock-passphrase", actionsEnabled = true, startAt = 0, sandbox = false, log = console.log } = {}) {
+function startMock({ port = 2942, passphrase = "mock-passphrase", actionsEnabled = true, startAt = 0, sandbox = false, log = console.log, anglais = false } = {}) {
+  ANGLAIS = anglais;
   const box = sandbox ? createSandbox() : null;
   const buildFrame = box ? box.buildFrame : createScenario(startAt);
   const authOk = (call) => call.metadata.get("authorization")[0] === `Bearer ${passphrase}`;

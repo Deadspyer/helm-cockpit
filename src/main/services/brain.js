@@ -105,7 +105,7 @@ class Brain {
     } catch (e) {
       if (coupe.signal.aborted) { console.log(`[ia] arrêtée après ${Date.now() - t0} ms`); return { ok: false, reason: "arrêtée" }; }
       // Trop lente (carte graphique prise par le jeu) n'est pas absente : seul un moteur qui ne répond plus du tout l'est
-      if (!/délai/.test(e.message)) this.online = false;
+      if (!/délai|timed out/.test(e.message)) this.online = false;
       console.warn(`[ia] pas de réponse après ${Date.now() - t0} ms : ${e.message}`);
       return { ok: false, reason: e.message };
     } finally { this.cours.delete(no); }

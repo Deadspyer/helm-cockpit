@@ -81,7 +81,7 @@ export async function ouvre(c, f, nom, vueCourses = false, ferme = () => {}) {
     if (b.dataset.o === "annule") { annule(); annule = null; toast("Ton loadout est revenu", "ok"); return relit(); }
     const { changes: m, prevus: p } = EQ.ecarts(e);
     if (!(await confirmHold({ title: "Revenir au loadout d'origine ?", ico: "refresh", danger: false, label: "Maintenir pour revenir", ms: 800,
-      text: `${[m ? `${m} pièce${pl(m)} changée${pl(m)} redevien${m > 1 ? "nent celles" : "t celle"} d'origine` : "", p ? `${p} achat${pl(p)} prévu${pl(p)} ${p > 1 ? "sortent" : "sort"} de ta liste` : ""].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}. Helm ne change rien dans le jeu, c'est ton carnet.` }))) return;
+      text: `${[m ? `${m} pièce${pl(m)} changée${pl(m)} redevien${m > 1 ? "nent celles" : "t celle"} d'origine` : "", p ? `${p} ${p > 1 ? "achats prévus sortent" : "achat prévu sort"} de ta liste` : ""].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}. Helm ne change rien dans le jeu, c'est ton carnet.` }))) return;
     annule = EQ.origine(e); prevu = false;
     toast("Loadout d'origine", "ok");
     await relit();

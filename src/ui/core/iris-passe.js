@@ -2,8 +2,9 @@
 // « Tu sais ce que je faisais avant ? » : des questions sur TON passé, pas sur le sien. L'IA locale les confondait. Ici, pas d'IA :
 // la question est reconnue, et la réponse est une phrase écrite à la main, remplie avec ta fiche (Réglages › Iris, « Le lore de mon
 // personnage »). Rien n'est inventé : sans l'information, elle le dit. Ce module ne touche ni à la page ni au jeu (build/passe.mjs l'essaie).
-import { plat } from "./util.js";
+import { plat, EN } from "./util.js";
 import { ageDe, recitDe, vide } from "./histoire-tri.js";
+import { metierSimple, PROCHES as PROCHES_EN, TRAVAIL } from "./histoire-anglais.js";
 import { LIEUX, ARMEE_FAIT, JEUX } from "../data/lore.js";
 
 // ------------------------------------------------------------------ la question
@@ -34,8 +35,8 @@ export function comprend(brut) {
 
 // ------------------------------------------------------------------ la réponse
 const maj = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s), min = (s) => (s ? s[0].toLowerCase() + s.slice(1) : s);
-const de = (n) => (/^La /.test(n) ? "de la " + n.slice(3) : /^Le /.test(n) ? "du " + n.slice(3) : /^[aeiouyhéèêâîôAEIOUYHÉÈ]/.test(n) && !/^(?:Hurston|Hyperion|Helios)/.test(n) ? "d'" + n : "de " + n);
-const simple = (m) => /^[\p{L}][\p{L}' -]{2,45}$/u.test(m) && m.split(/\s+/).length <= 5 && !/(?<!\p{L})(?:je|j'|tu|il|elle|on|et|mais|pas|rien|aucun)(?!\p{L})/iu.test(m);
+const de = (n) => (EN ? `from ${n}` : /^La /.test(n) ? "de la " + n.slice(3) : /^Le /.test(n) ? "du " + n.slice(3) : /^[aeiouyhéèêâîôAEIOUYHÉÈ]/.test(n) && !/^(?:Hurston|Hyperion|Helios)/.test(n) ? "d'" + n : "de " + n);
+const simple = (m) => (EN ? metierSimple(m) : /^[\p{L}][\p{L}' -]{2,45}$/u.test(m) && m.split(/\s+/).length <= 5 && !/(?<!\p{L})(?:je|j'|tu|il|elle|on|et|mais|pas|rien|aucun)(?!\p{L})/iu.test(m));
 const liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l[l.length - 1]);
 const phrases = (t) => (String(t).replace(/\s+/g, " ").match(/[^.!?…]+[.!?…]*/g) || []).map((x) => x.trim()).filter(Boolean);
 
@@ -97,14 +98,14 @@ export function reponses(q, f, { femme = false, ton = "elegante", secret = false
   const lieu = () => {
     if (!f.lieu) return [];
     const la = LIEUX.find(([n]) => n === f.lieu), L = la ? la[0] : maj(f.lieu), o = { L, dL: de(L), N: la ? maj(la[2]) : "", n: la ? la[2] : "" };
-    return remplis([...DIT.lieu[cote], ...(la && !v ? DIT.lieu.note : [])].filter((s) => !/^La Lune/.test(L) || !/ à \{L\}/.test(s)), o);
+    return remplis([...DIT.lieu[cote], ...(la && !v ? DIT.lieu.note : [])].filter((s) => !/^(?:La Lune|The Moon)/.test(L) || !/ (?:à|in) \{L\}/.test(s)), o);
   };
   const armee = () => (!f.armee ? [] : f.armee === "non" ? remplis(v ? DIT.armee.nonv : DIT.armee.non, {}) : remplis(DIT.armee[cote], { F: String(ARMEE_FAIT[f.armee] || "").replace(/^a servi/, v ? "avez servi" : "as servi") }));
   const metier = () => { const m = String(f.metier || "").trim().replace(/[.!]+$/, ""); return !m ? [] : simple(m) ? remplis(DIT.metier[cote], { m: min(m), M: maj(m) }) : cite(new RegExp(m.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")); };
   const age = () => (f.annee ? remplis(DIT.age[cote], { A: f.annee, X: ageDe(f) }) : []);
   const statut = () => (f.statut ? remplis(DIT.statut[f.statut + (v ? "v" : "")] || [], {}) : []);
   const jeux = () => { const l = JEUX.filter(([id]) => (f.jeux || []).includes(id)).map((x) => x[2]).slice(0, 4), G = liste(l); return l.length ? remplis(DIT.jeux[cote], { G, G2: maj(G) }) : []; };
-  const proche = () => { const re = new RegExp(`(?<!\\p{L})(?:${q.proche})(?!\\p{L})`, "iu"); return [...cite(re), ...dites.filter((t) => re.test(t))]; };
+  const proche = () => { const re = new RegExp(`(?<!\\p{L})(?:${(EN && PROCHES_EN[q.proche]) || q.proche})(?!\\p{L})`, "iu"); return [...cite(re), ...dites.filter((t) => re.test(t))]; };
   const un = (l) => (l.length ? [l[Math.floor(Math.random() * l.length)]] : []);
   // « Tu te souviens de mon histoire ? » : deux ou trois faits à la suite, jamais les mêmes
   const tout = () => {
@@ -113,7 +114,7 @@ export function reponses(q, f, { femme = false, ton = "elegante", secret = false
     const deux = l.sort(() => Math.random() - 0.5).slice(0, 2).join(" ");
     return [deux, ...l];
   };
-  const L = { lieu, age, armee, statut, jeux, metier: () => { const m = metier(); return m.length ? m : f.armee && f.armee !== "non" ? armee() : cite(/(?<!\p{L})(?:travaill|boss|métier|boulot|gagn|réparais|vendais|conduisais|pilotais)/iu); }, proche, tout }[q.sujet];
+  const L = { lieu, age, armee, statut, jeux, metier: () => { const m = metier(); return m.length ? m : f.armee && f.armee !== "non" ? armee() : cite(EN ? TRAVAIL : /(?<!\p{L})(?:travaill|boss|métier|boulot|gagn|réparais|vendais|conduisais|pilotais)/iu); }, proche, tout }[q.sujet];
   const r = L ? L() : [];
   return r.length ? r : DIT.rien[cote];
 }

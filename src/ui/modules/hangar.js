@@ -5,7 +5,7 @@
 // modèles 3D viennent de FleetYards, les boutiques du jeu et leurs prix viennent d'UEX (services/prix.js).
 import { icon } from "../core/icons.js";
 import { tap, onTap } from "../core/touch.js";
-import { esc, mem, setHtml, bus, HELM, WEB } from "../core/util.js";
+import { esc, mem, setHtml, bus, HELM, WEB, EN } from "../core/util.js";
 import { toast, refus, segmented, sheet, confirmHold, choose, numpad } from "../core/ui.js";
 import { charge, oublie, nb, titre, auec, heures } from "../core/flotte.js";
 import * as V3D from "./hangar3d.js";
@@ -22,7 +22,9 @@ let bilan = null; // tes vols et tes gains avec chaque vaisseau
 let root = null, visible = false, d = null, etat = null, onglet = () => {}, veille = 0, enCours = false;
 let vue = VUES.some((v) => v.id === mem.get("hangar.vue", "")) ? mem.get("hangar.vue") : "flotte", choix = 0, choixPret = 0;
 const q = (s) => root.querySelector(s);
-const usd = (n) => (n == null ? "?" : nb(n) + " $");
+const usd = (n) => (n == null ? "?" : EN ? "$" + nb(n) : nb(n) + " $");
+// « 10 ans », « 6 mois » : écrit dans la langue d'aujourd'hui, même si la liste a été lue dans l'autre
+const duree = (a) => { const m = /^(\d+) (an|year|mois|month)/i.exec(a); if (!m) return a; const n = +m[1], ans = /^[ay]/i.test(m[2]); return n + (EN ? (ans ? " YEAR" : " MONTH") + (n > 1 ? "S" : "") : ans ? (n > 1 ? " ANS" : " AN") : " MOIS"); };
 const date = (s) => (s ? s.split("-").reverse().join("/") : "");
 const quand = (at) => { const x = new Date(at), h = x.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); return x.toDateString() === new Date().toDateString() ? `aujourd'hui à ${h}` : `le ${x.toLocaleDateString("fr-FR")} à ${h}`; };
 const image = (f) => (f ? `<img src="${HELM}vues/${esc(f.slug)}.webp" alt="" loading="lazy">` : icon("ship"));
@@ -49,7 +51,7 @@ async function action(a) {
   const r = await (a === "prendre" ? H.hangar.prendre() : H.hangar.joindre()).catch((e) => ({ ok: false, msg: e.message }));
   enCours = false;
   if (r.canceled || refus(r, "Fichier refusé")) return;
-  toast(`${r.n} vaisseau${r.n > 1 ? "x" : ""} dans ton hangar`, "ok");
+  toast(`${r.n} ${r.n > 1 ? "vaisseaux" : "vaisseau"} dans ton hangar`, "ok");
   if (fermer) fermer(true);
   choix = choixPret = 0;
   await recharge(true);
@@ -128,7 +130,7 @@ function fiche() {
     <button class="btn ghost hg-retire" data-retire="1">${icon("trash")}<span>Vendu, ou à retirer</span></button>`;
   const prets = f ? f.prets.map((s) => d.prets.findIndex((p) => p.f.slug === s)).filter((i) => i >= 0) : [];
   return `<div class="hg-f-h"><h3>${esc(titre(v))}</h3><small>${esc(sous)}</small></div>
-    <div class="hg-f-p">${f ? (f.jeu ? `<span class="pill ok">EN JEU</span>` : `<span class="pill warn">PAS ENCORE EN JEU</span>`) : `<span class="pill">SANS FICHE</span>`}${v.assurance ? `<span class="pill">${icon("shields")}${v.assurance === "vie" ? "ASSURÉ À VIE" : esc(v.assurance.toUpperCase()) + " D'ASSURANCE"}</span>` : ""}</div>${f && f.jeu ? boutonEquip({ i: choix }) : ""}${vols(f)}
+    <div class="hg-f-p">${f ? (f.jeu ? `<span class="pill ok">EN JEU</span>` : `<span class="pill warn">PAS ENCORE EN JEU</span>`) : `<span class="pill">SANS FICHE</span>`}${v.assurance ? `<span class="pill">${icon("shields")}${v.assurance === "vie" ? "ASSURÉ À VIE" : esc(duree(v.assurance).toUpperCase()) + " D'ASSURANCE"}</span>` : ""}</div>${f && f.jeu ? boutonEquip({ i: choix }) : ""}${vols(f)}
     ${f && f.jeu ? `<div class="hg-vente">${ouAcheter(f)}</div>` : ""}
     ${prets.length ? `<div class="bp-sec">${f.jeu ? "PRÊTÉ AVEC" : "PRÊTÉ EN ATTENDANT"}</div>${prets.map((i) => `<button class="hg-lie" data-p="${i}">${image(d.prets[i].f)}<span>${esc(d.prets[i].f.nom)}</span>${icon("chevron")}</button>`).join("")}` : ""}
     <div class="hg-kv">${kv(lot > 1 ? `Pack de ${lot} vaisseaux` : "Ton pledge", v.valeur == null ? "" : usd(v.valeur))}${kv("Boutique RSI", f && f.usd ? usd(f.usd) : "")}${kv("Pris le", date(v.date))}${f ? taille(f) : ""}</div>`;
@@ -190,7 +192,7 @@ function dessine() {
   if (!a) { V3D.cache(); setHtml(q(".hg-vide"), etat ? `<div class="hg-titre"><h2>MON HANGAR</h2><p>Tes vaisseaux, leur valeur et leurs prêts${WEB ? "" : ", en trois étapes"}.</p></div>${guide()}` : ""); return; }
   const nonJeu = d.vaisseaux.filter((v) => v.f && !v.f.jeu).length, achats = d.vaisseaux.length - d.pledges;
   setHtml(q(".hg-question"), question());
-  setHtml(q(".hg-comptes"), `<div><b class="num">${d.vaisseaux.length}</b><small>VAISSEAU${d.vaisseaux.length > 1 ? "X" : ""}</small></div>${achats ? `<div><b class="num">${achats}</b><small>ACHETÉ${achats > 1 ? "S" : ""}</small></div>` : ""}${nonJeu ? `<div><b class="num">${nonJeu}</b><small>PAS EN JEU</small></div>` : ""}${d.prets.length ? `<div><b class="num">${d.prets.length}</b><small>EN PRÊT</small></div>` : ""}${d.pledges ? `<div><b class="num">${usd(d.valeur)}</b><small>PLEDGES</small></div>` : ""}${d.boutique ? `<div><b class="num">${usd(d.boutique)}</b><small>BOUTIQUE</small></div>` : ""}`);
+  setHtml(q(".hg-comptes"), `<div><b class="num">${d.vaisseaux.length}</b><small>${d.vaisseaux.length > 1 ? "VAISSEAUX" : "VAISSEAU"}</small></div>${achats ? `<div><b class="num">${achats}</b><small>ACHETÉ${achats > 1 ? "S" : ""}</small></div>` : ""}${nonJeu ? `<div><b class="num">${nonJeu}</b><small>PAS EN JEU</small></div>` : ""}${d.prets.length ? `<div><b class="num">${d.prets.length}</b><small>EN PRÊT</small></div>` : ""}${d.pledges ? `<div><b class="num">${usd(d.valeur)}</b><small>PLEDGES</small></div>` : ""}${d.boutique ? `<div><b class="num">${usd(d.boutique)}</b><small>BOUTIQUE</small></div>` : ""}`);
   setHtml(q(".hg-neuf"), etat && etat.neuf ? `<button class="btn primary" data-a="prendre">${icon("download")}<span>Nouvel export</span></button>` : "");
   onglet(vue);
   if (d.erreur) toast("Fiches FleetYards : " + d.erreur, "warn");

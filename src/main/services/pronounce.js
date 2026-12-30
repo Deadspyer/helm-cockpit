@@ -119,6 +119,7 @@ function setRomains(noms) {
 const romains = (t) => t.replace(ROMAIN_PLUS, (m) => U[ROMAINS[m]]).replace(ROMAIN_SEUL, (m) => U[ROMAINS[m]]);
 
 // Tes prononciations (Réglages › Iris › Voix, et celle de ton pseudo) : passent avant celles de Helm.
+const { EN } = require("../langue");
 // Majuscules et minuscules confondues, mot entier seulement.
 let USER = [];
 function setUserWords(list) {
@@ -133,6 +134,7 @@ function pronounce(text) {
   let t = String(text || "");
   // (prononciation libre : pas de $ spéciaux dans le remplacement)
   for (const [re, say] of USER) t = t.replace(re, () => say);
+  if (EN) return t; // en anglais, la voix lit déjà bien les chiffres et les noms : ce qui suit est du français
   t = romains(t);
   t = t.replace(/\b(ARC|CRU|HUR|MIC)-L(\d)\b/g, (_, a, n) => `${LAGRANGE[a]} elle ${n}`);
   t = t.replace(STATION, "Stéïcheune");

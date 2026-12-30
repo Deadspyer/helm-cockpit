@@ -22,6 +22,8 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
+LANGUE = os.environ.get("HELM_LANGUE") or "French"  # la langue de Helm : « French » ou « English »
+
 # La sortie standard sert au dialogue avec Helm : tout le reste (messages des bibliothèques) va sur stderr
 PROTO = sys.stdout
 sys.stdout = sys.stderr
@@ -117,7 +119,7 @@ def main():
 
     with torch.inference_mode():
         # Échauffement : la toute première phrase paie l'initialisation de la carte
-        model.generate_voice_clone(text="Prête.", language="French", voice_clone_prompt=[prompt("iris")])
+        model.generate_voice_clone(text="Prête." if LANGUE == "French" else "Ready.", language=LANGUE, voice_clone_prompt=[prompt("iris")])
     reply({"ready": True, "loadMs": int((time.time() - t0) * 1000), "vramMb": int(torch.cuda.memory_allocated() / 2**20)})
 
     # Helm écrit en UTF-8, quelle que soit la langue de Windows
@@ -150,7 +152,7 @@ def main():
             # Même phrase, même voix : toujours le même rendu (la graine dépend du texte)
             torch.manual_seed(zlib.crc32(("|".join(str(it.get("voice")) + ":" + s for it, s in zip(items, texts))).encode("utf-8")))
             with torch.inference_mode():
-                wavs, sr = model.generate_voice_clone(text=texts, language=["French"] * len(texts), voice_clone_prompt=voice_list, max_new_tokens=cap)
+                wavs, sr = model.generate_voice_clone(text=texts, language=[LANGUE] * len(texts), voice_clone_prompt=voice_list, max_new_tokens=cap)
             res = []
             for i, (w, out) in enumerate(zip(wavs, outs)):
                 # Prise ratée, refaite seule (quatre fois au plus, autre graine) et la meilleure gardée : crépitements
@@ -166,7 +168,7 @@ def main():
                         break
                     torch.manual_seed(zlib.crc32((str(items[i].get("voice")) + ":" + texts[i]).encode("utf-8")) + k)
                     with torch.inference_mode():
-                        w2, _ = model.generate_voice_clone(text=texts[i], language="French", voice_clone_prompt=[voice_list[i]], max_new_tokens=int(12.5 * (2.0 * expect(texts[i]) + 2.0)))
+                        w2, _ = model.generate_voice_clone(text=texts[i], language=LANGUE, voice_clone_prompt=[voice_list[i]], max_new_tokens=int(12.5 * (2.0 * expect(texts[i]) + 2.0)))
                     g = grade(finish(w2[0], sr))
                     if g[0] < best[0]:
                         best = g

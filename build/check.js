@@ -14,7 +14,7 @@ let bad = 0, n = 0;
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (e.name !== "vendor") walk(p, out); } // bibliothèques tierces telles quelles
+    if (e.isDirectory()) { if (e.name !== "vendor" && p !== path.join(ROOT, "src", "en")) walk(p, out); } // bibliothèques tierces telles quelles ; la copie anglaise est relue par langue.cjs
     else if (/\.(m?js)$/.test(e.name)) out.push(p);
   }
   return out;

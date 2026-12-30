@@ -8,6 +8,7 @@
 //  - démo : base temporaire remplie d'exemples (la vraie base n'est jamais ouverte)
 // Le moteur vient de Cargo Stock s'il est installé (même version que l'application), sinon de la
 // copie livrée avec Helm (vendor/cargo-db.mjs).
+const langue = require("../langue");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -168,7 +169,7 @@ class StockService extends EventEmitter {
       if (write) { this.selfWriteAt = Date.now(); setTimeout(() => this.emit("changed", "helm"), 10); }
       return r;
     } catch (e) {
-      return { error: e.message };
+      return { error: langue.donnees(e.message) };
     }
   }
 
@@ -176,11 +177,11 @@ class StockService extends EventEmitter {
     if (!this.demo) this.jeu.rafraichis().then((neuf) => { if (neuf) this.emit("changed", "jeu"); });
     return this.call((db) => {
       const s = db.listStock();
-      return { ressources: s.ressources, catalogue: this.jeu.complete(s.catalogue, s.categories.ressources), lieux: s.lieux, lieuxDetail: s.lieuxDetail, categories: s.categories, reservations: db.listReservations() };
+      return { ressources: s.ressources, catalogue: this.jeu.complete(s.catalogue, s.categories.ressources), lieux: s.lieux, lieuxDetail: s.lieuxDetail, categories: langue.donnees(s.categories), reservations: db.listReservations() };
     });
   }
 
-  historique(n) { return this.call((db) => db.listHistorique(n || 200)); }
+  historique(n) { return this.call((db) => { const l = db.listHistorique(n || 200); return langue.EN ? l.map((x) => ({ ...x, action: langue.donnees(x.action), detail: String(x.detail).replace(/ligne\(s\) de stock/, "stock line(s)").replace(/ligne\(s\)/, "line(s)").replace(/ressource\(s\)/, "resource(s)").replace(/(\d),(\d)/g, "$1.$2").replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, "$1,") })) : l; }); }
   applyLot(mode, lines) { return this.call((db) => db.applyLot(mode, lines), true); }
   update(id, cscu) { return this.call((db) => db.updateStock(id, cscu), true); }
   remove(id) { return this.call((db) => db.deleteStock(id), true); }

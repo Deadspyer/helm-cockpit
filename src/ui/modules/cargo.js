@@ -12,7 +12,7 @@ import * as C from "../core/cargo.js";
 import { appelle } from "../core/soute-plan.js";
 import { dessine as image, angleDe } from "./soute-dessin.js";
 import { choisitModule, choisitPorte } from "./soute-choix.js";
-import { lieu, marchandise, quantite, fenetreCaisses, transport, pluriel } from "./livraison.js";
+import { lieu, marchandise, quantite, fenetreCaisses, transport, enCaisses } from "./livraison.js";
 
 const H = window.helm;
 let root, visible = false, vue = mem.get("cargo.vue", "tour"), vu = -1, tour = mem.get("cargo.angle", 0), onglets = () => {}; // vu : l'arrêt regardé, -1 : celui en cours
@@ -66,7 +66,7 @@ function dessineTour() {
     + t.arrets.map((x, i) => ligne(C.numero(i), x.ou, C.quantites(x.poses), C.quantites(x.montes), `${i < t.fait ? "fait" : i === t.fait ? "cours" : ""}${i === n ? " on" : ""}`, { i, droite: i < t.fait ? icon("check") : i === t.fait && C.yEst() ? `<em class="pill ok">TU Y ES</em>` : x.gm != null && x.gm > 0 ? `<em>${x.gm} Gm</em>` : "" })).join("")
     + (non ? `<p class="note">${NON[non]} Le plan d'avant reste affiché.</p>` : ""));
   const pas = ici ? C.guide() : -1, repart = C.scu(C.aBord(n + 1)), sortes = [...new Set(l.map((g) => g.type))];
-  const cote = l.map((g, i) => `${i === 0 || l[i - 1].type !== g.type ? `<div class="bp-sec">${TITRE[g.type]}</div>` : ""}<button class="cg-c${i === pas ? " vise" : pas > i ? " fait" : ""}"${ici ? ` data-cg="caisse:${i}"` : " disabled"} style="--t:${couleur(g.lot)}"><b class="num">${g.n} × ${g.s}</b><span><b>${esc(g.q)}</b><small>${esc(g.ou).replace("par-dessus", "par&#8209;dessus")}</small></span></button>`).join("");
+  const cote = l.map((g, i) => `${i === 0 || l[i - 1].type !== g.type ? `<div class="bp-sec">${TITRE[g.type]}</div>` : ""}<button class="cg-c${i === pas ? " vise" : pas > i ? " fait" : ""}"${ici ? ` data-cg="caisse:${i}"` : " disabled"} style="--t:${couleur(g.lot)}"><b class="num">${g.n} × ${g.s}</b><span><b>${esc(g.q)}</b><small>${esc(g.ou).replace(/-(?=dessus)/, "&#8209;")}</small></span></button>`).join("");
   const leg = lieuxLivres().map((x) => { const lots = t.lots.map((y, i) => i).filter((i) => t.lots[i].vers === x), nums = [...new Set(lots.map(num))].filter((k) => k > 0).sort((a, b) => a - b); const par = [...new Map(lots.map((i) => [t.lots[i].q, couleur(i)]))], ou = `${nums.join(" et ")} · ${esc(C.lieuCourt(x))}`;
     return par.length < 2 ? `<span style="--t:${par[0][1]}"><i></i>${ou}</span>` : `<span>${ou}${par.map(([m, c]) => ` <em style="--t:${c}"><i></i>${esc(m)}</em>`).join("")}</span>`; }).join("");
   const boutons = fini ? `<button class="btn" data-cg="defait">${icon("prev")}<span>PAS FINI</span></button><button class="btn primary" data-cg="neuve"><span>NOUVELLE TOURNÉE</span></button>`
@@ -87,7 +87,7 @@ function dessineMissions() {
     <div class="cg-tete"><span>MARCHANDISE</span><span>RAMASSAGE</span><span></span><span>LIVRAISON</span><span>CAISSES</span><span></span></div>
     ${seules.map((x) => `<div class="cg-m muette"><span class="cg-n"><b>${esc(titreLu(x.t))}</b><small>Le jeu n'a donné que son titre</small></span><button class="btn primary cg-large" data-cg="complete:${esc(x.id)}">${icon("plus")}<span>DIRE CE QU'ELLE TRANSPORTE</span></button><button class="btn icon-only ghost" data-cg="retire:${esc(x.id)}" aria-label="Retirer">${icon("close")}</button></div>`).join("")}
     ${rangs.map((x) => `<div class="cg-m${C.livree(x) ? " fait" : ""}"><button class="cg-n" data-cg="${x.mien ? "nom:" + esc(x.k) : ""}"${x.mien ? "" : " disabled"}><b><em class="num">${x.scu} SCU</em> ${esc(x.q)}</b><small>${esc(x.t ? titreLu(x.t) : "Ajoutée par toi")}</small></button>
-      ${C.livree(x) ? `<span class="cg-ok">${icon("check")}LIVRÉE</span>` : `${b("de", x.k, C.lieuCourt(x.de), "Où ?")}${icon("chevron")}${b("vers", x.k, C.lieuCourt(x.vers), x.vague ? esc(x.vague) + " : où ?" : "Où ?")}${b("max", x.k, pluriel(C.caissesDe(x).length, "caisse"), "")}`}<button class="btn icon-only ghost" data-cg="retire:${esc(x.k)}" aria-label="Retirer">${icon("close")}</button></div>`).join("")}`);
+      ${C.livree(x) ? `<span class="cg-ok">${icon("check")}LIVRÉE</span>` : `${b("de", x.k, C.lieuCourt(x.de), "Où ?")}${icon("chevron")}${b("vers", x.k, C.lieuCourt(x.vers), x.vague ? esc(x.vague) + " : où ?" : "Où ?")}${b("max", x.k, enCaisses(C.caissesDe(x).length), "")}`}<button class="btn icon-only ghost" data-cg="retire:${esc(x.k)}" aria-label="Retirer">${icon("close")}</button></div>`).join("")}`);
 }
 async function prends(slug) { const r = await C.choisisVaisseau(slug); if (r && !r.ok) toast(`Soute illisible : ${r.msg || "fiche introuvable"}`, "warn"); }
 async function vaisseau() {

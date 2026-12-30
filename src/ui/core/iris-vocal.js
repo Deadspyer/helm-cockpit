@@ -5,7 +5,7 @@
 //  · Elle sait qui parle (Discord le dit à Helm), l'appelle par le surnom de sa fiche et peut reprendre une vanne
 //    que tu as notée. Elle retient quelques petites choses sur le jeu, effaçables dans Réglages › Mes applications › Discord.
 //  · Elle ne leur raconte rien de ta mémoire de vol : leur conversation a son propre fil.
-import { norm } from "./util.js";
+import { norm, EN } from "./util.js";
 import { S, store } from "./store.js";
 import { toast } from "./ui.js";
 import * as EXT from "./externe.js";
@@ -16,9 +16,11 @@ const H = window.helm;
 const MOTS = "(?:musiques?|zik|zique|chansons?|playlist|spotify|(?:le|du|ton|ce) son)";
 // « On n'a pas envie d'entendre la musique, nous », « coupe la musique », « stop la musique ». Dans le doute, elle coupe.
 const NON = new RegExp(`\\b(?:pas|(?<!mets |mettre )plus(?! fort)|marre|assez|ras[- ]le[- ]bol|coupe[rsz]?|arrete[rsz]?|stop(?:pe[rsz]?)?|enleve[rsz]?|retire[rsz]?|vire[rsz]?|baisse[rsz]?|eteins|eteindre|desactive[rsz]?)\\b.{0,45}\\b${MOTS}\\b|\\b${MOTS}\\b.{0,30}\\b(?:stop|suffit|off|soule|saoule|gonfle|insupportable)`);
+const NON_EN = /\b(?:no|not|don't|dont|stop|cut|kill|mute|off|down|lower|enough|sick|tired|hate|remove|lose|without|less)\b.{0,45}\b(?:music|songs?|playlist|spotify|tunes?|sound)\b|\b(?:music|songs?|playlist|spotify|tunes?|sound)\b.{0,30}\b(?:stop|off|down|enough|annoying|sucks|unbearable|too loud)\b/;
+const OUI_EN = /\b(?:play|put on|resume|start|turn up|turn on|louder|more)\b.{0,30}\b(?:music|songs?|playlist|spotify|tunes?)\b|\b(?:music|songs?|playlist|spotify)\b.{0,12}\b(?:up|on|louder|back)\b/;
 const OUI = new RegExp(`\\b(?:remets?|mets?|remettre|relance|lance|monte|plus fort|plus de)\\b.{0,30}\\b${MOTS}\\b`);
-export const pasDeMusique = (t) => NON.test(norm(t));
-export const deMusique = (t) => OUI.test(norm(t));
+export const pasDeMusique = (t) => (EN ? NON_EN : NON).test(norm(t));
+export const deMusique = (t) => (EN ? OUI_EN : OUI).test(norm(t));
 
 export function creer({ nom, estPourElle, comprend, reflechir, dire, libre, temperament, pilote }) {
   let dernier = 0, occupe = false, choses = 0, fil = [];

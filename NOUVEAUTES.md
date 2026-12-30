@@ -4,6 +4,37 @@ Numéro de version : le 3e chiffre change pour des nouveautés, le 4e pour des c
 
 Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 est la 0.6.21.0.
 
+## 0.6.31.0 (30/12/2026)
+
+- **L'aide et le wiki existent en anglais.** Helm installé en anglais ouvre les siens, avec les écrans photographiés en anglais. Pareil sur la tablette et le téléphone. En français, rien ne change.
+- **Iris comprend plus de phrases en anglais** : préparer sa tournée et ses soutes, garder un clip, l'oxygène, ses statistiques, ce que le patch a changé, les courses. Chaque phrase écrite dans l'aide anglaise lance ce qu'elle annonce.
+- **En anglais aussi, un équipier peut faire couper la musique** dans le salon Discord : « cut the music ».
+- Corrigé : en anglais, « gimbals off » et « staggered fire off » les allumaient. « Stop all timers » n'en arrêtait qu'un.
+- Dans l'aide, une page dit comment changer de langue.
+
+## 0.6.30.0 (30/12/2026)
+
+- **La radio Fréquence Orbite et les phrases enregistrées d'Iris existent en anglais** : les 169 épisodes, leurs annonces, et plus de 11 000 phrases.
+- **Helm prend les packs de sa langue.** Installé en anglais, l'installeur télécharge les packs anglais, et les français en français. Si tu changes de langue dans RÉGLAGES, Helm remplace les deux packs tout seul (environ 140 Mo).
+- **Encore en français seulement** : l'aide et le wiki.
+
+## 0.6.29.0 (29/12/2026)
+
+- **Helm existe en anglais.** L'installeur te demande la langue avant tout le reste : français ou anglais. Tu en changes ensuite dans RÉGLAGES, Écran et démarrage, ligne « Langue · Language ». Tes réglages, tes touches et tes listes ne bougent pas.
+- **Iris parle et comprend l'anglais**, avec les mêmes ordres et le même caractère. Son IA locale répond en anglais. La tablette et le téléphone suivent la langue du PC.
+- **Encore en français seulement** : la radio Fréquence Orbite, les phrases enregistrées d'Iris, l'aide et le wiki. En anglais, l'installeur ne propose pas les phrases et laisse la radio éteinte.
+- Corrigé : un ordre dit juste après une question d'Iris était parfois pris pour la réponse. L'ordre passe d'abord.
+
+## 0.6.28.0 (29/12/2026)
+
+- **Les points de la CARTE sont redessinés**, comme les balises d'une carte marine : une barre de navire pour une ville, une bouée pour une station, un phare pour un relais, une ancre pour tes repères. Le même dessin sert dans la liste, et l'aide les explique.
+- **Là où tu es mort**, un pavillon noir. Plusieurs fois au même endroit : un seul pavillon, avec le nombre.
+- **Les jump points** sont une déchirure, à la couleur du système où ils mènent.
+
+## 0.6.27.1 (29/12/2026)
+
+- **Sur le téléphone**, l'état d'un bouton (ALLUMÉ, ÉTEINT, EN ATTENTE) s'écrit sous son nom. Il était collé derrière : « LIMITEURALLUMÉ ».
+
 ## 0.6.27.0 (29/12/2026)
 
 - **L'installeur regarde ton PC** : ta carte graphique et ta mémoire vive. Trop juste pour la voix ou l'IA d'Iris, il te le dit et les éteint d'avance. À toi de les rallumer si tu veux.

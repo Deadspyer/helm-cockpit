@@ -92,6 +92,8 @@ if (window.helm && window.helm.mem && window.helm.mem.onAutre) window.helm.mem.o
 // Normalisation pour la recherche (accents, casse)
 export const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 // Pareil, et seulement des lettres, des chiffres et des espaces simples : pour comparer des phrases
+// Helm en anglais (src/en, main/langue.js). HELM_EN : les essais sans écran
+export const EN = globalThis.HELM_EN === true || (typeof document !== "undefined" && document.documentElement.lang === "en");
 export const plat = (s) => norm(String(s || "").replace(/œ/gi, "oe")).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 // Nombre de lettres à changer pour passer d'un mot à l'autre
 export function ecart(a, b) {

@@ -3,14 +3,19 @@
 // et les phrases d'Iris (phrases.js). Lecture seule : Helm n'y envoie rien, et n'a besoin d'aucun compte.
 // Une « release » par pack, à une adresse qui ne change pas, avec deux fichiers : un petit .json (version, taille, empreinte) et
 // un .zip sans compression.
+// Chaque pack existe en français et en anglais, dans la même release : Helm prend celui de sa langue. L'autre ne lui sert à rien :
+// il compte comme absent, et le bon prend sa place.
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { EventEmitter } = require("events");
 const { download } = require("./download");
 const { requete } = require("./outils");
+const { EN } = require("../langue");
 
 const PACKS = "https://github.com/Deadspyer/helm-packs/releases/download/"; // la même adresse que dans build\helm.iss
+const enLigne = (nom) => (EN ? nom.replace(/\.zip$/, "_EN.zip").replace(/\.json$/, "-en.json") : nom); // les mêmes noms que dans build\helm.iss
+const deLaLangue = (c) => (c.langue === "en") === EN; // les premiers packs ne disent pas leur langue : ils sont en français
 async function texte(url) {
   const r = await requete(url, { sauts: 6, delai: 20000, max: 4e6 });
   if (r.status !== 200) throw new Error(r.status === 404 ? "introuvable pour l'instant" : `HTTP ${r.status}`);
@@ -35,7 +40,7 @@ function* table(b, depuis = 0) {
 class Paquet extends EventEmitter {
   constructor({ release, dir, zip, version, max, demo = false }) {
     super();
-    Object.assign(this, { adresse: `${PACKS}${release}/`, dir, zip, fichierVersion: version, max, demo });
+    Object.assign(this, { adresse: `${PACKS}${release}/`, dir, zip: enLigne(zip), fichierVersion: enLigne(version), max, demo });
     this.travail = ""; this.pct = 0; this.detail = ""; this.distant = null; this.vu = 0; // vu : dernière vérification réussie
   }
   suivi() { const v = this.versionLa(); return { travail: this.travail, pct: this.pct, detail: this.detail, distant: this.distant, nouveau: !!(this.distant && this.distant.version !== v) }; }
@@ -96,4 +101,4 @@ class Paquet extends EventEmitter {
   stop() { clearInterval(this.t); }
 }
 
-module.exports = { Paquet, table };
+module.exports = { Paquet, table, deLaLangue };

@@ -90,7 +90,7 @@ export function comprend(brut) {
 const liste = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l[l.length - 1]);
 const NOMBRES = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
 const combien = (l) => { const m = new Map(); for (const n of l) m.set(n, (m.get(n) || 0) + 1); return liste([...m].map(([n, k]) => `${NOMBRES[k] || k} ${n}`)); };
-const COTES = { GAUCHE: "à gauche", CENTRE: "au centre", DROITE: "à droite" };
+const COTES = { "GAUCHE": "à gauche", "CENTRE": "au centre", "DROITE": "à droite" };
 // L'équipement dit à voix haute : le minage et ce qui a changé, ou toute une rubrique
 function equipement(e, g) {
   const tetes = e.slots.filter((s) => s.k === "minage"), mods = e.slots.filter((s) => s.k === "minemod" && s.monte).map((s) => s.monte), l = [];
@@ -139,7 +139,7 @@ export async function repond(m) {
   if (quoi === "valeur") {
     const jeu = d.vaisseaux.filter((o) => o.achat), somme = jeu.reduce((s, o) => s + (o.achat.prix || 0), 0);
     const enJeu = jeu.length ? ` ${phrase(NOMBRES[jeu.length] || String(jeu.length))} ${jeu.length > 1 ? "autres achetés" : "autre acheté"} en jeu${somme ? `, pour ${nb(somme)} crédits` : ""}.` : "";
-    if (!x) return d.pledges ? `Ton hangar vaut ${nb(d.valeur)} dollars de pledges, pour ${d.pledges} vaisseau${d.pledges > 1 ? "x" : ""}. En boutique, il y en a pour ${nb(d.boutique)}.${enJeu}` : `Tu as ${NOMBRES[jeu.length] || jeu.length} vaisseau${jeu.length > 1 ? "x" : ""} acheté${jeu.length > 1 ? "s" : ""} en jeu${somme ? `, pour ${nb(somme)} crédits` : ""}.`;
+    if (!x) return d.pledges ? `Ton hangar vaut ${nb(d.valeur)} dollars de pledges, pour ${d.pledges} ${d.pledges > 1 ? "vaisseaux" : "vaisseau"}. En boutique, il y en a pour ${nb(d.boutique)}.${enJeu}` : `Tu as ${NOMBRES[jeu.length] || jeu.length} ${jeu.length > 1 ? "vaisseaux achetés" : "vaisseau acheté"} en jeu${somme ? `, pour ${nb(somme)} crédits` : ""}.`;
     if (x.achat) return `Ton ${titre(x)}, tu l'as acheté en jeu${x.achat.prix ? ` ${nb(x.achat.prix)} crédits` : ""}.`;
     const seul = d.vaisseaux.filter((o) => o.lot === x.lot).length < 2, b = x.f && x.f.usd;
     return `Ton ${titre(x)} : ${x.valeur ? `${nb(x.valeur)} dollars ${seul ? "au pledge" : "pour tout le pack"}` : "il ne t'a rien coûté"}${b ? `, ${nb(b)} en boutique` : ""}.`;

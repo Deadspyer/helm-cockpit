@@ -2,6 +2,7 @@
 // Le plan d'une soute, sans écran : où est chaque grille dans le vaisseau, lesquelles se touchent, par où on les atteint, et comment
 // les appeler. Repère du vaisseau : u vers la gauche, v vers l'arrière, h vers le haut, en cases de 1,25 m.
 // Repère d'une grille, celui du calcul (soute-calcul.js) : x la largeur, y du fond (0) à son accès, z la hauteur.
+import { EN } from "./util.js";
 const COLLE = 0.6, LOIN = 8, TROU = 3; // cases : deux grilles collées, une allée au plus, un vide au plus sur le dessin
 const PASSAGE = /lift|access|walkway|ladder|ramp/i; // un élévateur, un couloir : remplis en dernier
 const SURE = (g) => /secure/i.test(g.n || ""); // le stockage sécurisé : une seule soute, même en plusieurs coffres séparés
@@ -100,4 +101,6 @@ export function endroit(c, { G, S }) {
   return [prof, large].filter(Boolean).join(prof && cote ? ", " : " ");
 }
 // « soute gauche », « soute du centre », « élévateur »
-export const appelle = (s) => (!s.nom || s.nom === "élévateur" ? s.nom : `soute ${/^(milieu|centre|bas|haut)$/.test(s.nom) ? "du " : ""}${s.nom}`);
+const ANGLAIS = { "sécurisée": "secure", principale: "main", avant: "front", milieu: "middle", "arrière": "rear", centre: "center", gauche: "left", droite: "right", bas: "lower", "mi-hauteur": "mid-level", haut: "upper", "élévateur": "elevator" };
+export const nomDit = (n) => (EN ? n.replace("à mi-hauteur", "mi-hauteur").split(" ").map((m) => ANGLAIS[m] || m).join(" ") : n);
+export const appelle = (s) => (EN ? (!s.nom || s.nom === "élévateur" ? nomDit(s.nom) : s.nom.length === 1 ? "hold " + s.nom : nomDit(s.nom) + " hold") : !s.nom || s.nom === "élévateur" ? s.nom : `soute ${/^(milieu|centre|bas|haut)$/.test(s.nom) ? "du " : ""}${s.nom}`);

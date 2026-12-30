@@ -5,6 +5,8 @@
 //     mot à mot dans ton texte, puis glissé dans des phrases écrites à la main.
 // Pourquoi elle ne rédige pas : essayé sur huit personnages, relu en entier. Elle glissait de l'anglais, faisait mourir un frère vivant,
 // ou prenait ton récit pour le sien. Or le joueur ne voit jamais ces phrases (c'est une surprise) : rien ne rattrape une mauvaise.
+import { EN } from "./util.js";
+import * as A from "./histoire-anglais.js"; // Helm en anglais : la grammaire change, pas la méthode
 import { DECALAGE, LIEUX, ARMEE_FAIT, JEUX } from "../data/lore.js";
 import { PAR_LIEU } from "../data/lore-lieux.js";
 import { ANNIVERSAIRE, PAR_AGE, PAR_STATUT, PAR_ARMEE, PAR_JEU, PAR_METIER, METIER_LIBRE, LIEU_LIBRE, PAR_DETAIL, DU_RECIT, DOULOUREUX } from "../data/lore-phrases.js";
@@ -20,7 +22,7 @@ export function annee(v) {
 // Le jour et le mois sont facultatifs : sans eux, l'âge est celui de l'année, comme avant
 export const MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" ");
 export const jourOk = (j, m) => Number.isInteger(j) && Number.isInteger(m) && m >= 1 && m <= 12 && j >= 1 && j <= new Date(2000, m, 0).getDate();
-export const leJour = (f) => (f && jourOk(f.jour, f.mois) ? `${f.jour === 1 ? "1er" : f.jour} ${MOIS[f.mois - 1]}` : "");
+export const leJour = (f) => (f && jourOk(f.jour, f.mois) ? (EN ? `${MOIS[f.mois - 1]} ${f.jour}` : `${f.jour === 1 ? "1er" : f.jour} ${MOIS[f.mois - 1]}`) : "");
 // Né un 29 février : fêté le 28 les années sans 29
 const fete = (f, an) => (f.jour === 29 && f.mois === 2 && new Date(an, 2, 0).getDate() === 28 ? 28 : f.jour);
 export function ageDe(f, le = new Date()) {
@@ -38,10 +40,10 @@ const ditLieu = (f) => { const l = LIEUX.find(([n]) => n === f.lieu); return l ?
 
 // Ce qu'on sait du pilote, une phrase par réponse du formulaire. e : accord au féminin
 export function faits(f, femme = false) {
-  const e = femme ? "e" : "", l = [];
-  if (f.annee) l.push(`né${e} ${leJour(f) ? `le ${leJour(f)}` : "en"} ${f.annee}, ${ageDe(f)} ans`); else if (leJour(f)) l.push(`né${e} un ${leJour(f)}`);
+  const e = femme && !EN ? "e" : "", l = [];
+  if (f.annee) l.push(`né${e} ${leJour(f) ? `le ${leJour(f)}` + (EN ? "," : "") : "en"} ${f.annee}, ${ageDe(f)} ans`); else if (leJour(f)) l.push(`né${e} un ${leJour(f)}`);
   if (f.lieu) { const x = ditLieu(f); l.push(`a grandi à ${x.nom}${x.note ? ` : ${x.note}` : ""}`); }
-  if (f.statut) l.push(f.statut === "citoyen" ? `citoyen${femme ? "ne" : ""} de l'UEE, un titre qui se mérite` : `civil${e} : n'a pas la citoyenneté de l'UEE`);
+  if (f.statut) l.push(f.statut === "citoyen" ? `citoyen${e ? "ne" : ""} de l'UEE, un titre qui se mérite` : `civil${e} : n'a pas la citoyenneté de l'UEE`);
   if ((f.metier || "").trim()) l.push(`ancien métier : ${f.metier.trim()}`);
   if (f.armee) l.push(ARMEE_FAIT[f.armee]);
   if ((f.jeux || []).length) l.push(`aime ${JEUX.filter(([id]) => f.jeux.includes(id)).map((x) => x[2]).join(", ")}`);
@@ -60,8 +62,8 @@ const racines = (t) => [...new Set(plat(t).split(" ").filter((m) => m.length > 3
 const maj = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 // Les phrases d'une fiche écrite à la main pour ce caractère : tu (élégante, piquante), plus la sienne ; vous (militaire)
 const pour = (x, ton) => (!x ? [] : ton === "militaire" ? x.vous || [] : [...(x.tu || []), ...((ton === "piquante" ? x.p : x.e) || [])]);
-const metierConnu = (m) => PAR_METIER.find(([re]) => re.test(plat(m)));
-const metierSimple = (m) => /^[\p{L}][\p{L}' -]{2,45}$/u.test(m) && m.split(/\s+/).length <= 5 && !/(?<!\p{L})(?:je|j'|tu|il|elle|on|et|mais|pas|rien|aucun)(?!\p{L})/iu.test(m);
+const metierConnu = (m) => (EN ? PAR_METIER[A.METIERS.findIndex((re) => re.test(plat(m)))] : PAR_METIER.find(([re]) => re.test(plat(m))));
+const metierSimple = (m) => (EN ? A.metierSimple(m) : /^[\p{L}][\p{L}' -]{2,45}$/u.test(m) && m.split(/\s+/).length <= 5 && !/(?<!\p{L})(?:je|j'|tu|il|elle|on|et|mais|pas|rien|aucun)(?!\p{L})/iu.test(m));
 
 // Ce qu'il a raconté, avec l'ancien métier quand il tient en une vraie phrase (« je vendais des trucs volés »)
 export const recitDe = (f) => { const m = (f.metier || "").trim(); return [m && !metierConnu(m) && !metierSimple(m) ? m.replace(/[.!?…]*$/, ".") : "", (f.texte || "").trim()].filter(Boolean).join(" "); };
@@ -83,7 +85,7 @@ export function ecrites(f, ton) {
 
 // Le lieu de la fiche est-il celui où tu es ? lieux : la liste du jeu, du système à la ville (« Area 18 », « Lorville »…)
 export function memeLieu(lieu, lieux) {
-  const serre = (s) => plat(s).replace(/ /g, ""), ville = serre(String(lieu || "").split(/,\s*sur\s/)[0]);
+  const serre = (s) => plat(s).replace(/ /g, ""), ville = serre(String(lieu || "").split(/,\s*(?:sur|on)\s/)[0]);
   return ville.length > 2 && (lieux || []).some((x) => serre(x) === ville);
 }
 
@@ -104,12 +106,12 @@ const QUESTIONS = [
   ["PEUR : ce qui lui fait peur, sous la forme « la peur de… ».\nREVE : ce qu'elle voudrait avoir ou faire un jour.\nPRINCIPE : ce qu'elle refuse ou s'interdit de faire, avec un verbe à l'infinitif.\nMANIE : une habitude ou une petite faiblesse, avec un verbe à l'infinitif.", "PEUR | la peur des araignées\nREVE | ouvrir une librairie sur une station\nPRINCIPE | ne jamais voler le dimanche\nMANIE | parler tout seul", "PEUR | la peur des ascenseurs"],
   ["OBJET : une chose qu'elle garde encore avec elle.\nACTION : un travail qu'elle a fait elle-même, avec un verbe à l'infinitif.", "OBJET | la vieille boussole de ta sœur\nACTION | réparer des filets", "RIEN"],
 ];
-export const releves = (passage) => QUESTIONS.map(([types, un, deux]) => [
+export const releves = (passage) => (EN ? A.releves(passage) : QUESTIONS.map(([types, un, deux]) => [
   { role: "system", content: `Tu relèves des détails dans le récit d'une personne, sans rien inventer et sans rien commenter. Une ligne par détail : TYPE | détail. Seulement ces types :\n${types}\nReprends les mots du récit. « mon » devient « ton », « ma » devient « ta », « mes » devient « tes ». Relève tout ce que le récit dit clairement, et rien d'autre. Si rien ne convient, écris RIEN.` },
   { role: "user", content: `Récit d'une personne :\n${RECIT1}` }, { role: "assistant", content: un },
   { role: "user", content: `Récit d'une autre personne :\n${RECIT2}` }, { role: "assistant", content: deux },
   { role: "user", content: `Récit d'une autre personne :\n${String(passage).trim()}` },
-]);
+]));
 const GARDE_SUR_SOI = /(?<!\p{L})(?:gard\p{L}*|porte|conserv\p{L}*|toujours|encore|jamais quitté|sur moi|avec moi|ma poche|autour du cou)(?!\p{L})/iu;
 const INFINITIF = /^(?:(?:ne|n')\s?(?:pas|jamais|plus|rien)?\s?)?(?:(?:mal|bien|trop|toujours) )?(?:s'|se |l'|d'|en |y )?\p{L}+(?:er|ir|re|oir)(?!\p{L})/iu;
 // Ni ce qui arrive malgré soi, ni ce qui fait mal : « perdre deux doigts, tu sais faire », non
@@ -119,9 +121,10 @@ const VIDES = new Set("je tu il elle on nous vous le la les un une des mais donc
 const deD = (d) => (/^les?\s/i.test(d) ? d.replace(/^les\s/i, "des ").replace(/^le\s/i, "du ") : /^[aâàeéèêiîoôuyœ]/i.test(d) ? "d'" + d : "de " + d), aD = (d) => (/^les?\s/i.test(d) ? d.replace(/^les\s/i, "aux ").replace(/^le\s/i, "au ") : "à " + d);
 // Qui fait quoi : le dernier « je, il, elle… » avant ce mot, dans la phrase. « Elle vendait des nouilles », ce n'est pas toi
 const cestMoi = (p, debut) => { const m = plat(p).split(" "), i = m.findIndex((x) => x.startsWith(debut)); for (let k = i; k >= 0; k--) { if (/^(?:je|j|jai|jsuis|on|nous|moi)$/.test(m[k])) return true; if (/^(?:il|elle|ils|elles|qui)$/.test(m[k])) return false; } return false; };
-const VILLES = new Set(LIEUX.flatMap(([n, s]) => [...n.split(/,\s*sur\s/), s]).map(plat));
+const VILLES = new Set(LIEUX.flatMap(([n, s]) => [...n.split(/,\s*(?:sur|on)\s/), s]).map(plat));
 // l : ce qui est déjà relevé dans les passages d'avant
 export function detailsLus(brut, passage, f = {}, l = []) {
+  if (EN) return A.detailsLus(brut, passage, f, l, { memeLieu, estVille: (m) => VILLES.has(m) });
   const su = new Set(racines(passage)), nu = ` ${plat(passage)} `, ph = phrases(passage), avec = (re, d) => ph.some((p) => re.test(p) && racines(d).some((r) => racines(p).includes(r)));
   const deuil = grave(passage), pris = (d) => l.some((y) => plat(y.d) === plat(d) || (y.type === "vaisseau" && plat(d).endsWith(plat(y.d).replace(/^(?:le|la|l) /, ""))));
   const propre = (n) => new RegExp(`(?<=[\\p{L},;'’] ?)${n.replace(/[^\p{L} '-]/gu, "")}(?!\\p{L})`, "u").test(passage); // écrit avec sa majuscule, pas seulement en début de phrase
@@ -162,17 +165,17 @@ export function detailsLus(brut, passage, f = {}, l = []) {
 }
 // Un proche sans son nom : pas besoin de l'IA pour le lire
 const PARENTS = /(?<!\p{L})(mon|ma|mes) (père|mère|frère|sœur|soeur|parents|grand-père|grand-mère|grands-parents|oncle|tante|cousin|cousine|fils|fille|femme|mari)(?!\p{L})/giu;
-export const proches = (texte) => (grave(texte) ? [] : [...new Map([...String(texte || "").matchAll(PARENTS)].map(([, a, b]) => [plat(b), { type: "proche", d: `${a.toLowerCase().replace("m", "t")} ${b.toLowerCase()}` }])).values()].slice(0, 1));
+export const proches = (texte) => (EN ? A.proches(texte) : grave(texte) ? [] : [...new Map([...String(texte || "").matchAll(PARENTS)].map(([, a, b]) => [plat(b), { type: "proche", d: `${a.toLowerCase().replace("m", "t")} ${b.toLowerCase()}` }])).values()].slice(0, 1));
 
 // « ta sœur » → « votre sœur », « se ronger les ongles » → « te ronger » ou « vous ronger »
 const aToi = (d, vous) => (vous ? d.replace(/(?<!\p{L})(?:ton|ta)(?= )/giu, "votre").replace(/(?<!\p{L})tes(?= )/giu, "vos").replace(/(?<!\p{L})tu es(?!\p{L})/giu, "vous êtes").replace(/(?<!\p{L})tu as(?!\p{L})/giu, "vous avez").replace(/(?<!\p{L})toi(?!\p{L})/giu, "vous").replace(/(?<!\p{L})(?:se |s')/iu, "vous ") : d.replace(/(?<!\p{L})se /iu, "te ").replace(/(?<!\p{L})s'(?=\p{L})/iu, "t'"));
 // Deux prénoms, deux vaisseaux : ils se partagent les tournures, pour ne pas entendre deux fois la même avec un autre nom
 export const parDetail = (details, ton) => details.flatMap(({ type, d: d0 }, i) => {
   const freres = details.filter((y) => y.type === type), rang = freres.indexOf(details[i]);
-  const nom = type === "personne" || type === "endroit", d = nom ? d0 : aToi(d0, ton === "militaire").replace(/(?<!\p{L})vieux (?=[aeiouyhéèê])/giu, "vieil ");
-  return pour(PAR_DETAIL[type], ton).filter((s, k) => k % freres.length === rang).map((s) => ({ th: "recit", t: nom ? s.replace(/(?<!\p{L})de \{n\}/gu, () => (/^[AÂEÉÈIÎOUYH]/.test(d) ? "d'" : "de ") + d).replace(/\{[nN]\}/g, () => d) : maj(s.replaceAll("{de}", deD(d)).replaceAll("{a}", aD(d)).replaceAll("{d}", d).replaceAll("{D}", maj(d))) }));
+  const nom = type === "personne" || type === "endroit", d = nom || EN ? d0 : aToi(d0, ton === "militaire").replace(/(?<!\p{L})vieux (?=[aeiouyhéèê])/giu, "vieil ");
+  return pour(PAR_DETAIL[type], ton).filter((s, k) => k % freres.length === rang).map((s) => ({ th: "recit", t: EN ? maj(s.replace(/\{(?:de|a|d|n)\}/g, () => d).replace(/\{[DN]\}/g, () => maj(d))) : nom ? s.replace(/(?<!\p{L})de \{n\}/gu, () => (/^[AÂEÉÈIÎOUYH]/.test(d) ? "d'" : "de ") + d).replace(/\{[nN]\}/g, () => d) : maj(s.replaceAll("{de}", deD(d)).replaceAll("{a}", aD(d)).replaceAll("{d}", d).replaceAll("{D}", maj(d))) }));
 }).filter((x) => x.t.length <= 200);
 
 // Un récit douloureux : ses phrases à lui (DOULOUREUX), et rien de léger autour
 const PERDU = "femme|mari|fils|fille|père|mère|frère|sœur|famille|parents|enfants?|amie?s?|équipage|équipier|équipière|compagne|compagnon|maison|proches";
-export const grave = (t) => new RegExp(`(?<!\\p{L})(?:mort|morte|morts|tué|tuée|tués|décéd\\p{L}*|décès|deuil|enterr\\p{L}*|tout perdu|perdu (?:(?:ma|mon|mes|notre|nos|sa|son|ses) )?(?:${PERDU})|massacr\\p{L}*|orphelin\\p{L}*|veuf|veuve|vanduuls?|cancer|suicid\\p{L}*|noyée?s?|viol|violée?s?)(?!\\p{L})`, "iu").test(String(t || ""));
+export const grave = (t) => (EN ? A.grave(t) : new RegExp(`(?<!\\p{L})(?:mort|morte|morts|tué|tuée|tués|décéd\\p{L}*|décès|deuil|enterr\\p{L}*|tout perdu|perdu (?:(?:ma|mon|mes|notre|nos|sa|son|ses) )?(?:${PERDU})|massacr\\p{L}*|orphelin\\p{L}*|veuf|veuve|vanduuls?|cancer|suicid\\p{L}*|noyée?s?|viol|violée?s?)(?!\\p{L})`, "iu").test(String(t || "")));

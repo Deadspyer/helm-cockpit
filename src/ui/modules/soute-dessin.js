@@ -2,7 +2,7 @@
 // Le dessin d'une soute, de trois quarts : ses grilles à leur place dans le vaisseau, les caisses dedans, et par où on les atteint.
 // Un texte SVG, sans rien toucher à l'écran : modules/cargo.js l'affiche.
 import { esc } from "../core/util.js";
-import { versVaisseau } from "../core/soute-plan.js";
+import { versVaisseau, nomDit } from "../core/soute-plan.js";
 
 const ENCRE = "#10151a", A = 34, B = 16, C = 30; // une case à l'écran : en travers, en profondeur, en hauteur
 const cache = (m, n) => !(m.X <= n.x || m.Y <= n.y || m.Z <= n.z); // m passe devant n
@@ -60,7 +60,7 @@ export function dessine({ G, S }, boites, { angle = 0, loupe = -1, taille = [600
   // Le nom de chaque soute, là où il ne cache rien
   const formes = tour.map((s) => contour(s.b)), poses = [], remplies = new Set(items.map((o) => o.s)), noms = une ? "" : tour.map((s, k) => {
     if (tour.length > 9 && !remplies.has(s.i)) return "";
-    const S1 = S[s.i], mot = `${S1.nom.toUpperCase()}${S1.ferme ? " · RIEN" : tour.length > 6 ? "" : ` · ${S1.scu}`}`, w = mot.length * police * 0.6, h = police * 1.15, f = formes[k];
+    const S1 = S[s.i], mot = `${nomDit(S1.nom).toUpperCase()}${S1.ferme ? " · RIEN" : tour.length > 6 ? "" : ` · ${S1.scu}`}`, w = mot.length * police * 0.6, h = police * 1.15, f = formes[k];
     const choix = [[f[3][0], f[3][1] + h * 0.8], [f[0][0], f[0][1] - h * 0.8], [f[4][0] - w * 0.35, f[4][1] + h * 0.9], [f[2][0] + w * 0.35, f[2][1] + h * 0.9], [f[5][0] - w * 0.3, f[5][1] - h * 0.8], [f[1][0] + w * 0.3, f[1][1] - h * 0.8]].map(([x, y]) => [Math.max(x0 + w / 2 + 4, Math.min(x1 - w / 2 - 4, x)), Math.max(y0 + h / 2, Math.min(y1 - h / 2, y))]);
     const cout = ([x, y]) => { let n = 0; for (const a of [-0.5, -0.25, 0, 0.25, 0.5]) for (const b of [-0.4, 0.4]) for (const p of formes) if (dedans([x + a * w, y + b * h], p)) n++; for (const p of poses) if (Math.abs(p.x - x) < (p.w + w) / 2 + 4 * px && Math.abs(p.y - y) < h) n += 30; return n; };
     const [x, y] = choix.map((p, i) => [p, cout(p) + i * 0.1]).sort((a, b) => a[1] - b[1])[0][0]; poses.push({ x, y, w });

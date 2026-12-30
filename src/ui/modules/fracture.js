@@ -139,7 +139,7 @@ function announce() {
   const v = verdict(ship(), rock, fitsOf(), seatsOn(), gad);
   const t = v.big === "CASSABLE" ? `Cassable : vise ${Math.round(v.aim)} pour cent.` : v.big === "LIMITE" ? `Limite : ${Math.ceil(v.aim)} pour cent, sans marge.`
     : v.big === "UN LASER SUFFIT" ? "Un seul laser suffit." : v.big === "TROP FORT" ? rock.mass < 1000 ? "Petit rocher : essaie d'abord en extraction." : "Trop fort même au minimum : par petites touches."
-    : v.c === "bad" && (v.tips || []).some((t) => t.kind === "actives") ? `Trop dur. ${v.tips.find((t) => t.kind === "actives").text.replace(/ : .*/, "")}, ça passe.`
+    : v.c === "bad" && (v.tips || []).some((t) => t.kind === "actives") ? `Trop dur. ${v.tips.find((t) => t.kind === "actives").text.replace(/ ?: .*/, "")}, ça passe.`
     : v.gadgetTip ? `Trop dur. Avec un ${v.gadgetTip}, ça passe.` : v.c === "bad" ? "Trop dur pour ce loadout." : "";
   if (t) opts.speak(t);
 }
@@ -151,7 +151,7 @@ function drawRead() {
     : read.vide >= 6 ? "Pas de panneau" : read.state === "value" || (read.lu && read.lu.mass) ? (!rock.mass ? "Lecture…" : rock.res == null ? "Résistance illisible" : "Lu à l'écran")
     : read.lu && read.lu.res ? "Masse illisible" : "Lecture…";
   setText(q(".bk-read"), t);
-  q(".bk-read").className = "bk-read " + (!a.auto || !a.on ? "" : read.state === "nozone" || read.state === "error" || / illisible$/.test(t) ? "warn" : t === "Lu à l'écran" ? "ok" : "acc");
+  q(".bk-read").className = "bk-read " + (!a.auto || !a.on ? "" : read.state === "nozone" || read.state === "error" || / (?:illisible|unreadable)$/.test(t) ? "warn" : t === "Lu à l'écran" ? "ok" : "acc");
 }
 
 export function draw() {
@@ -182,7 +182,7 @@ export function draw() {
   // Une seule ligne, sans répéter les nombres déjà affichés à côté
   const calm = ins != null && ins > 400 && !/BoreMax|Stalwart|Waveshift/.test(gad);
   const sub = !rock.mass ? "Scanne un rocher, ou touche MASSE"
-    : mod ? mod.text.replace(/ : (\d+ %)$/, " : cassable à $1")
+    : mod ? mod.text.replace(/ ?: (\d+ ?%)$/, " : cassable à $1")
     : moins ? `Mieux avec ${moins.on.length === 1 ? "une seule tête" : moins.on.length + " têtes"} : ${Math.round(moins.v.aim)} %`
     : tip ? `Avec un ${tip.gadget} : cassable à ${Math.round(tip.pct)} %`
     : calm && v.c !== "bad" ? "Très instable : un BoreMax le calme"
@@ -211,7 +211,7 @@ export function draw() {
   setText(q(".bk-equip").lastElementChild, new Set(fits.map((f) => f.head)).size > 1 ? "têtes variées" : fits[0].head);
   const seul = s.seats.length < 2;
   q(".bk-tet").hidden = seul; q(".bk-bt").classList.toggle("seul", seul);
-  if (!seul) setText(q(".bk-tet").lastElementChild, `${on.length} qui tire${on.length > 1 ? "nt" : ""}`);
+  if (!seul) setText(q(".bk-tet").lastElementChild, `${on.length} ${on.length > 1 ? "qui tirent" : "qui tire"}`);
   q(".bk-quoi").classList.toggle("tip", v.c === "bad");
   if (q(".bk-gads").hidden) return;
   // Gadgets : le verdict de chacun est écrit sur son bouton, celui qui rendrait le rocher cassable est mis en avant

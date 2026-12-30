@@ -10,7 +10,7 @@ import { TAILLES, caisses, compte, ecris } from "../core/soute-calcul.js";
 import { propose } from "./acheter.js";
 
 const H = window.helm, somme = (m) => TAILLES.reduce((a, [s]) => a + s * (m[s] || 0), 0);
-export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+export const enCaisses = (n) => (n > 1 ? `${n} caisses` : `${n} caisse`);
 
 // Ce que donnent les prix, sans attendre UEX plus de trois secondes quand rien n'est encore sur ce PC
 const bref = (p) => Promise.race([p.catch(() => []), new Promise((ok) => setTimeout(ok, 3000, []))]).then((x) => x || []);
@@ -43,7 +43,7 @@ export function fenetreCaisses(x, libre) {
     el.innerHTML = `<div class="cq"><div class="cq-h"></div><div class="cq-t">${TAILLES.map(([s]) => `<div class="cq-c${ok.includes(s) ? "" : " non"}" data-s="${s}"><span><b class="num">${s}</b> SCU</span><button class="btn icon-only" data-q="plus:${s}" aria-label="Une de plus">${icon("plus")}</button><button class="cq-n num" data-q="compte:${s}"></button><button class="btn icon-only" data-q="moins:${s}" aria-label="Une de moins">${icon("minus")}</button><button class="btn cq-tout" data-q="tout:${s}">${ok.includes(s) ? `TOUT EN ${s}` : "TROP GRAND"}</button></div>`).reverse().join("")}</div></div>`;
     const peint = () => {
       const t = somme(m), n = TAILLES.reduce((a, [s]) => a + (m[s] || 0), 0), e = x.scu - t;
-      setHtml(el.querySelector(".cq-h"), `<p><b class="num">${t}</b> SCU en <b class="num">${pluriel(n, "caisse")}</b></p>${e ? `<em>${e > 0 ? `Il manque ${e} SCU` : `${-e} SCU de trop`}</em>` : ""}${e > 0 ? `<button class="btn" data-q="complete:0">${icon("plus")}<span>COMPLÉTER</span></button>` : ""}`);
+      setHtml(el.querySelector(".cq-h"), `<p><b class="num">${t}</b> SCU en <b class="num">${enCaisses(n)}</b></p>${e ? `<em>${e > 0 ? `Il manque ${e} SCU` : `${-e} SCU de trop`}</em>` : ""}${e > 0 ? `<button class="btn" data-q="complete:0">${icon("plus")}<span>COMPLÉTER</span></button>` : ""}`);
       for (const c of el.querySelectorAll(".cq-c")) { const s = Number(c.dataset.s), k = m[s] || 0; c.classList.toggle("a", k > 0); c.querySelector(".cq-n").textContent = k; c.querySelector('[data-q^="moins"]').disabled = !k; c.querySelector(".cq-tout").classList.toggle("on", !main && max === s); for (const b of c.querySelectorAll('[data-q^="plus"], .cq-tout, .cq-n')) b.disabled = !ok.includes(s) && !(k && b.matches(".cq-n")); }
     };
     onTap(el, "[data-q]", async (b) => {
@@ -74,8 +74,8 @@ export function transport({ id = "", titre = "Un transport à moi", de = "", l: 
     const q = (s) => el.querySelector(s), b = (a, i, v, vide, gris) => `<button class="btn cg-b${v ? "" : " vide"}" data-q="${a}:${i}"${gris ? " disabled" : ""}><span>${esc(v || vide)}</span></button>`;
     const peint = () => {
       const de = q('[data-q="de"]'); de.className = "btn cg-b" + (x.de ? "" : " vide"); setHtml(de, `${icon("pin")}<span>${esc(x.de || "Où ?")}</span>`);
-      setHtml(q(".tp-l"), x.l.map((y, i) => `<div class="tp-g">${b("q", i, y.q, "Laquelle ?")}${b("scu", i, y.scu ? String(y.scu) : "", "Combien ?")}${b("vers", i, C.lieuCourt(y.vers), "Où ?")}${b("caisses", i, y.scu ? pluriel(C.caissesDe(y).length, "caisse") : "–", "–", !y.scu)}${x.l.length > 1 ? `<button class="btn icon-only ghost" data-q="retire:${i}" aria-label="Retirer">${icon("close")}</button>` : "<span></span>"}</div>`).join(""));
-      const l = remplies().filter((y) => y.scu), t = l.reduce((a, y) => a + y.scu, 0), v = C.vaisseau(); setHtml(q(".tp-n"), t ? `<b class="num">${t}</b> SCU en ${pluriel(l.reduce((a, y) => a + C.caissesDe(y).length, 0), "caisse")}${v && v.total && t > v.total ? `<br><em>Plus que ta soute (${v.total}) : plusieurs voyages</em>` : ""}` : "");
+      setHtml(q(".tp-l"), x.l.map((y, i) => `<div class="tp-g">${b("q", i, y.q, "Laquelle ?")}${b("scu", i, y.scu ? String(y.scu) : "", "Combien ?")}${b("vers", i, C.lieuCourt(y.vers), "Où ?")}${b("caisses", i, y.scu ? enCaisses(C.caissesDe(y).length) : "–", "–", !y.scu)}${x.l.length > 1 ? `<button class="btn icon-only ghost" data-q="retire:${i}" aria-label="Retirer">${icon("close")}</button>` : "<span></span>"}</div>`).join(""));
+      const l = remplies().filter((y) => y.scu), t = l.reduce((a, y) => a + y.scu, 0), v = C.vaisseau(); setHtml(q(".tp-n"), t ? `<b class="num">${t}</b> SCU en ${enCaisses(l.reduce((a, y) => a + C.caissesDe(y).length, 0))}${v && v.total && t > v.total ? `<br><em>Plus que ta soute (${v.total}) : plusieurs voyages</em>` : ""}` : "");
     };
     // Une question répondue mène à la suivante, tant qu'il manque quelque chose à la ligne
     const demande = {

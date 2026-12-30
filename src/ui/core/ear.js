@@ -4,6 +4,7 @@
 // Une phrase n'est gardée que si elle s'adresse à l'assistante (son nom) ou si elle attend ta
 // réponse ; tout le reste est oublié aussitôt. Rien n'est enregistré ni envoyé.
 // Ce qui est entendu ne sert qu'à la conversation : jamais à envoyer une touche ou une action au jeu.
+import { EN } from "./util.js";
 import { S } from "./store.js";
 import { decoupeur, volume } from "./decoupe.js";
 import { detecteur } from "./bruit.js";
@@ -160,7 +161,7 @@ function frame(x) {
 
 // Confusions de Whisper en tout début d'ordre (même son, autre mot). Rien n'est changé ailleurs dans la phrase.
 const DEBUT = "^((?:h[eé]\\s+)?[\\p{L}]+\\s*,\\s*)?";
-const CONFUS = [
+const CONFUS = EN ? [] : [
   [new RegExp(DEBUT + "(?:mais|mai|met|m[eè]|mes)\\s+(?=(?:moi |toi |nous )?(?:la |le |les |du |de la |une? |ma |mon |ta )?(?:musique|playlist|play|radio|son|spotify|volume|mode|cap|pause|chanson|morceau)(?!\\p{L}))", "iu"), "mets "],
   [new RegExp(DEBUT + "(?:sor|sort|saure?|sorts)\\s+(?=(?:le|les|tes?) )", "iu"), "sors "],
   [new RegExp(DEBUT + "sur\\s+(?=(?:le|les) trains?(?!\\p{L}))", "iu"), "sors "], // « sors le train », avec l'écoute rapide du jeu

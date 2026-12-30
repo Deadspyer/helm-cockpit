@@ -105,12 +105,12 @@ export const nord = (r) => `${fr(Math.abs(r.lat), 2)} ${r.lat < 0 ? "S" : "N"}`;
 export const est = (r) => `${fr(Math.abs(r.lon), 2)} ${r.lon < 0 ? "O" : "E"}`;
 export const altitude = (r) => (r.dist != null ? `à ${milliers(r.dist)} km` : r.alt ? `${milliers(r.alt)} m` : "");
 export const ligne = (r) => [r.n, r.p, nord(r), est(r), altitude(r)].filter(Boolean).join(" · ");
-const LIGNE = /^\s*(.+?)\s*[·|;]\s*([^·|;]+?)\s*[·|;]\s*(\d+(?:[.,]\d+)?)\s*°?\s*([NS])\s*[·|;]\s*(\d+(?:[.,]\d+)?)\s*°?\s*([EOW])(?:\s*[·|;]\s*(à\s*)?(-?[\d\s]+(?:[.,]\d+)?)\s*(k?m)\b)?/i;
+const LIGNE = /^\s*(.+?)\s*[·|;]\s*([^·|;]+?)\s*[·|;]\s*(\d+(?:[.,]\d+)?)\s*°?\s*([NS])\s*[·|;]\s*(\d+(?:[.,]\d+)?)\s*°?\s*([EOW])(?:\s*[·|;]\s*(à\s*)?(-?[\d\s]+(?:[.,]\d+)?)\s*(k?m)\b(\s*away)?)?/i;
 // Une ligne collée → un repère, ou null. astres : les noms connus
 export function lisLigne(texte, astres) {
   const m = LIGNE.exec(String(texte || "").split(/\r?\n/).find((l) => LIGNE.test(l)) || ""); if (!m) return null;
   const n = (s) => Number(String(s).replace(/\s/g, "").replace(",", ".")), p = astres.find((a) => a.toLowerCase() === m[2].toLowerCase()); if (!p) return null;
   const r = { n: m[1].slice(0, 60), p, lat: n(m[3]) * (/s/i.test(m[4]) ? -1 : 1), lon: n(m[5]) * (/e/i.test(m[6]) ? 1 : -1), alt: 0, dist: null };
-  if (m[8]) { const v = n(m[8]), km = /^km$/i.test(m[9]); if (m[7] && km) r.dist = v; else r.alt = km ? v * 1000 : v; }
+  if (m[8]) { const v = n(m[8]), km = /^km$/i.test(m[9]); if ((m[7] || m[10]) && km) r.dist = v; else r.alt = km ? v * 1000 : v; }
   return Math.abs(r.lat) <= 90 && Math.abs(r.lon) <= 180 ? r : null;
 }

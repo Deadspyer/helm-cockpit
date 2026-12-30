@@ -3,6 +3,7 @@
 // Lagrange et les jump points. Tout est posé à son vrai angle ; les distances sont un schéma. Scène de 900 × 631 (LA × HA).
 import { RAD, demi } from "./carte-calcul.js";
 import { boule } from "./carte-globe.js";
+import { SORTES, sorte, balise, boiteNom, point, lagrange, ancre, mat, PIED } from "./carte-icones.js";
 
 export const LA = 900, HA = 631, X0 = 450, Y0 = 326, PLAT = 0.46;
 const TOUR = Math.PI * 2, BORD = 415, VISE = "#58f0d8";
@@ -27,12 +28,14 @@ export function roches(c, n, r0, r1, k, X, Y, a0, devant, gros, haut = 3) {
 // La place d'un mot, pour que deux noms ne se marchent pas dessus
 const boite = (c, x, X, Y, t) => { c.font = `700 ${t}px Rajdhani, sans-serif`; const l = c.measureText(x).width + 8; return [X - l / 2, Y - t, l, t + 5]; };
 const seTouchent = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-// Les stations au-dessus d'un astre : un carré, et leur nom là où c'est libre (pris : les noms déjà écrits). h : le haut de l'astre. Rend la hauteur prise, pour TOI
+// Les stations au-dessus d'un astre : une balise sur son mât, là où c'est libre (pris : les noms déjà écrits). h : le haut de l'astre. Rend la hauteur prise, pour TOI
 function stations(c, L, x, h, touche, t, pris) {
-  let haut = 0;
-  for (const [i, s] of L.entries()) {
-    const X = x + (i - (L.length - 1) / 2) * 24, l = boite(c, s.n, 0, 0, t)[2] / 2 + 10, [p, b] = [[X, h - 29], [X + l, h - 9], [X - l, h - 9], [X, h - 49], [X, h - 69]].map((p) => [p, boite(c, s.n, p[0], p[1], t)]).find(([p, b]) => b[0] > 4 && b[0] + b[2] < LA - 4 && !pris.some((q) => seTouchent(b, q))) || [[X, h - 29], boite(c, s.n, X, h - 29, t)];
-    c.fillStyle = "#04161f"; c.strokeStyle = "#a9e4ff"; c.lineWidth = 2; c.beginPath(); c.rect(X - 6, h - 20, 12, 12); c.fill(); c.stroke(); mot(c, s.n, p[0], p[1], "#e6faff", t); pris.push(b); touche.push([X, h - 14, "lieu", s.n, 24, Math.sign(p[0] - X)]); haut = Math.max(haut, p[0] === X ? h - p[1] + 13 : 22);
+  let haut = 0; const police = `600 ${t}px Rajdhani, sans-serif`;
+  for (const s of L) {
+    const l = boiteNom(c, s.n, 0, 0, 1, { police })[2], places = [24, 52, 80].flatMap((e) => [[x - l / 2 + 11, 1], [x, 1], [x, -1]].map(([X, cote]) => ({ X, Y: h - e, cote, b: boiteNom(c, s.n, X, h - e, cote, { police }) })));
+    const { X, Y, cote, b } = places.find((p) => p.b[0] > 4 && p.b[0] + p.b[2] < LA - 4 && !pris.some((q) => seTouchent(p.b, q))) || places[0];
+    mat(c, x, h - 1, x, Y + PIED, SORTES[sorte(s)].c, false);
+    balise(c, sorte(s), X, Y, { nom: s.n, cote, police }); pris.push(b); touche.push([X, Y, "lieu", s.n, 24, cote], [b[0] + b[2] / 2, Y, "lieu", s.n, 24, cote], [X + cote * (b[2] - 24), Y, "lieu", s.n, 24, cote]); haut = Math.max(haut, h - Y + 10);
   }
   return haut;
 }
@@ -59,22 +62,30 @@ export function prepare(s, astres, ceintures, paliers, vue = 0) {
   return { ...s, ech, vue, planetes: s.planetes.map((p) => ({ ...p, o: ech(p.d), t: 17 + 4 * Math.log2(1 + ((astres[p.n] || {}).rayon || 400) / 600) })), ceintures: ceintures.filter((x) => x.s === s.id) };
 }
 
-// Un jump point : l'entonnoir d'un trou de ver, vu de trois quarts, qui s'enfonce loin de l'étoile
+// Un jump point : une déchirure dans le noir, la lumière du système d'en face passe au travers. Le nom du côté de l'étoile, ou dessous.
+const AILLEURS = { pyro: ["#ff8a3c", "#ffe0b8"], nyx: ["#8f9dff", "#e8ebff"], stanton: ["#ffc65c", "#fff4d6"] };
+const FENTE = [[0, -34], [3.5, -22], [1.5, -15], [7.5, -4], [4.5, 4], [6, 13], [2, 21], [0, 34], [-3, 22], [-1.5, 14], [-7, 5], [-4, -3], [-6, -12], [-1.5, -21]];
+const ECLATS = [[-17, -14, 5], [15, -19, 4], [19, 7, 6], [-20, 9, 4], [13, 22, 4], [-12, 24, 3]];
 function porte(c, nom, p, t) {
-  const [x, y] = p, bas = p[2] > 0, u = Math.atan2(y - Y0, x - X0), ux = Math.cos(u), uy = Math.sin(u), ray = (s) => 3 + 25 * Math.pow(1 - s, 1.9), prof = (s) => 46 * Math.pow(s, 0.85), pt = (s, a) => { const r = ray(s), e = prof(s) + Math.cos(a) * r * 0.5, w = Math.sin(a) * r; return [x + ux * e - uy * w, y + uy * e + ux * w]; }, cercle = (s) => { c.beginPath(); c.ellipse(x + ux * prof(s), y + uy * prof(s), ray(s) * 0.5, ray(s), u, 0, TOUR); };
-  halo(c, x, y, 6, 46, "#39c4ff77");
-  c.beginPath(); for (let k = 0; k <= 20; k++) c.lineTo(...pt(k / 20, TOUR / 4)); for (let k = 20; k >= 0; k--) c.lineTo(...pt(k / 20, -TOUR / 4)); c.closePath(); const g = c.createLinearGradient(x, y, x + ux * 46, y + uy * 46); g.addColorStop(0, "#062233"); g.addColorStop(0.55, "#1779a8"); g.addColorStop(1, "#d3f4ff"); c.fillStyle = g; c.fill(); cercle(0); c.fillStyle = "#030e17"; c.fill();
-  c.lineWidth = 1.1; for (let b = 0; b < 10; b++) { c.strokeStyle = b % 2 ? "#4cc8ff99" : "#d9f5ffaa"; c.beginPath(); for (let k = 0; k <= 16; k++) c.lineTo(...pt(k / 16, (b * TOUR) / 10 + t * 0.5 + (k / 16) * 2.6)); c.stroke(); }
-  for (let k = 0; k < 6; k++) { const s = (k / 6 + t * 0.07) % 1; c.globalAlpha = Math.min(1, s * 5) * (0.35 + 0.5 * s); c.strokeStyle = "#8fdcff"; c.lineWidth = 1.2; cercle(s); c.stroke(); } c.globalAlpha = 1;
-  halo(c, x + ux * 46, y + uy * 46, 0, 15, "#e6f9ffee");
-  c.shadowColor = "#4cc8ff"; c.shadowBlur = 12; c.strokeStyle = "#d9f5ff"; c.lineWidth = 2.4; cercle(0); c.stroke(); c.shadowBlur = 0;
-  const X = Math.max(56, Math.min(LA - 56, x + ux * 14)), Y = bas ? y + Math.max(26, uy * 46 + 10) : y + Math.min(-32, uy * 46 - 14); mot(c, nom.toUpperCase(), X, bas ? Y + 18 : Y - 22, "#fff", 21); mot(c, "JUMP POINT", X, bas ? Y + 36 : Y - 4, "#8fdcff", 16);
+  const bas = p[2] > 0, x = Math.max(44, Math.min(LA - 44, p[0])), y = p[1], [col, clair] = AILLEURS[nom.toLowerCase()] || ["#4cc8ff", "#d9f5ff"], v = 1 + 0.12 * Math.sin(t * 2.1);
+  const fente = (k, q) => { c.beginPath(); for (const [a, b] of FENTE) c.lineTo(x + a * k * v, y + b); c.closePath(); c.fillStyle = q; c.fill(); };
+  c.save(); c.translate(x, y); c.scale(0.62, 1); c.translate(-x, -y); halo(c, x, y, 4, 56, col + "aa"); c.restore();
+  fente(1.9, col + "55"); c.shadowColor = col; c.shadowBlur = 16; fente(1.25, col); c.shadowBlur = 0; fente(0.72, "#fff");
+  c.fillStyle = clair; c.globalAlpha = 0.8;
+  for (const [a, b, l] of ECLATS) { const X = x + a, Y = y + b + 1.5 * Math.sin(t * 1.3 + a); c.beginPath(); c.moveTo(X, Y - l); c.lineTo(X + l * 0.45, Y); c.lineTo(X, Y + l); c.lineTo(X - l * 0.45, Y); c.closePath(); c.fill(); }
+  c.globalAlpha = 1;
+  const X = Math.max(56, Math.min(LA - 56, x)), Y = bas ? y + 57 : y - 62; mot(c, nom.toUpperCase(), X, Y, "#fff", 21); mot(c, "JUMP POINT", X, Y + 18, "#b9dff0", 16);
 }
-// L'étiquette du point choisi dans l'espace
-function etiquette(c, x, y, titre, sous, haut, cote = 0) {
-  halo(c, x, y, 4, 26, "#58f0d877"); rond(c, x, y, 7, "#06141d", VISE, 2.4);
-  c.font = "600 17px Rajdhani, sans-serif"; const ls = sous ? c.measureText(sous).width : 0; c.font = "700 21px Rajdhani, sans-serif"; const w = Math.max(ls, c.measureText(titre).width) + 26, h = sous ? 52 : 32, bx = Math.max(12, Math.min(LA - 12 - w, cote ? (cote < 0 ? x + 14 - w : x - 14) : x - w / 2)), by = haut ? y - 26 - h : y + 26;
-  c.strokeStyle = VISE; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y + (haut ? -16 : 16)); c.lineTo(x, haut ? by + h : by); c.stroke(); c.fillStyle = "#06161df2"; c.beginPath(); c.roundRect(bx, by, w, h, 5); c.fill(); c.strokeStyle = "#58f0d899"; c.stroke();
+// L'étiquette du point choisi dans l'espace. pris : les noms déjà écrits, qu'elle évite si elle peut
+function place(c, x, y, titre, sous, haut, cote, pris) {
+  c.font = "600 17px Rajdhani, sans-serif"; const ls = sous ? c.measureText(sous).width : 0; c.font = "700 21px Rajdhani, sans-serif"; const w = Math.max(ls, c.measureText(titre).width) + 26, h = sous ? 52 : 32;
+  const L = [[haut, cote], [!haut, cote], [haut, -cote || 1], [!haut, -cote || 1], [haut, -1], [!haut, -1]].map(([u, k]) => [Math.max(12, Math.min(LA - 12 - w, k ? (k < 0 ? x + 14 - w : x - 14) : x - w / 2)), u ? y - 26 - h : y + 26, w, h, u]);
+  return L.find((b) => !pris.some((q) => seTouchent(b, q))) || L[0];
+}
+function etiquette(c, x, y, titre, sous, enHaut, cote = 0, pris = []) {
+  halo(c, x, y, 4, 30, "#58f0d877");
+  const [bx, by, w, h, haut] = place(c, x, y, titre, sous, enHaut, cote, pris);
+  c.strokeStyle = VISE; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y + (haut ? -14 : 14)); c.lineTo(x, haut ? by + h : by); c.stroke(); c.fillStyle = "#06161df2"; c.beginPath(); c.roundRect(bx, by, w, h, 5); c.fill(); c.strokeStyle = "#58f0d899"; c.stroke();
   c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(titre, bx + 13, by + 23); if (sous) { c.font = "600 17px Rajdhani, sans-serif"; c.fillStyle = "#a9e4ff"; c.fillText(sous, bx + 13, by + 43); }
 }
 
@@ -85,7 +96,7 @@ export function systeme(c, e) {
   const { s, t, rot, vu } = e, touche = [], P = s.planetes.map((p) => lieu(p.o, p.a + rot)), rayon = (i) => s.planetes[i].t * (1 + P[i][2] * 0.16);
   fond(c); c.strokeStyle = "#39c4ff"; c.lineWidth = 1; c.globalAlpha = 0.13; for (let a = 0; a < 360; a += 30) { const p = lieu(BORD, a + rot); c.beginPath(); c.moveTo(X0, Y0); c.lineTo(p[0], p[1]); c.stroke(); }
   anneau(c, BORD, PLAT, 0.5); for (const p of s.planetes) anneau(c, p.o, PLAT, 0.5);
-  if (e.roches) for (const r of s.ceintures) { const on = vu && vu.n === r.n, [a, b] = r.r.map(s.ech); if (on) for (const o of [a, b]) anneau(c, o, PLAT, 0.9, 2, VISE); roches(c, 1100, a, b, PLAT, X0, Y0, rot * RAD + t * 0.01, undefined, 2.3); mot(c, r.n.toUpperCase(), X0 - 12, Y0 - b * PLAT - 9, on ? "#9ff5e6" : "#e9d9b8", on ? 21 : 18); }
+  if (e.roches) for (const r of s.ceintures) { const on = vu && vu.n === r.n, [a, b] = r.r.map(s.ech); if (on) for (const o of [a, b]) anneau(c, o, PLAT, 0.9, 2, VISE); roches(c, 1100, a, b, PLAT, X0, Y0, rot * RAD + t * 0.01, undefined, 2.3); const y = Y0 - b * PLAT - 9, nom = r.n.toUpperCase(), pose = s.espace.filter((q) => !/ast/.test(q.g)).map((q) => lieu(Math.min(405, s.ech(q.d)), q.a + rot)), x = [-12, -80, 60, -140, 120].map((d) => X0 + d).find((X) => { const q = boite(c, nom, X, y, 21); return !pose.some((p) => seTouchent(q, [p[0] - 13, p[1] - 13, 26, 26])); }) || X0 - 12; mot(c, nom, x, y, on ? "#9ff5e6" : "#e9d9b8", on ? 21 : 18); }
   const g = c.createRadialGradient(X0, Y0, 4, X0, Y0, 66); g.addColorStop(0, "#fff6d8"); g.addColorStop(0.28, "#ffd27a"); g.addColorStop(0.34, "#ffb84a55"); g.addColorStop(1, "#ffb84a00"); c.fillStyle = g; c.beginPath(); c.arc(X0, Y0, 66, 0, TOUR); c.fill();
   for (const x of s.sauts) { const p = lieu(BORD, x.a + rot); porte(c, x.n, p, t); touche.push([p[0], p[1], "saut", x.vers, 46]); }
   let toiEn = null; const pris = [];
@@ -98,16 +109,16 @@ export function systeme(c, e) {
   for (const x of s.lagrange) { const i = s.planetes.findIndex((p) => p.n === x.p), p = P[i], pres = x.no < 3, a = (s.planetes[i].a + rot) * RAD, sens = x.no === 1 ? -1 : 1, dx = Math.cos(a) * sens, dy = Math.sin(a) * 0.14 * sens, r = (rayon(i) + 17) / Math.hypot(dx, dy); places.set(x.n, [...(pres ? [p[0] + dx * r, p[1] + dy * r] : lieu(s.planetes[i].o, x.a + rot)), pres, dx < 0 ? -1 : 1, i]); }
   for (const x of s.lagrange) {
     const [X, Y, pres] = places.get(x.n); touche.push([X, Y, "lieu", x.n, 22]); if (e.moi && e.moi.x === x.n) toiEn = [X, Y - 14]; if (vu && vu.lag && vu.n === x.n) continue;
-    c.globalAlpha = fam && fam !== x.p ? 0.28 : 1; halo(c, X, Y, 3, 15, "#4cc8ff66"); rond(c, X, Y, 6, "#06141d", "#a9e4ff", 1.8); if (x.st) rond(c, X, Y, 2.4, "#fff"); if (!fam || fam === x.p) mot(c, "L" + x.no, X, Y + (pres ? -13 : 24), "#b9dff0", 16); c.globalAlpha = 1; pris.push([X - 11, Y - (pres ? 27 : 9), 22, 36]);
+    c.globalAlpha = fam && fam !== x.p ? 0.28 : 1; lagrange(c, X, Y, !!x.st); if (!fam || fam === x.p) mot(c, "L" + x.no, X, Y + (pres ? -13 : 23), x.st ? "#b9dff0" : "#86aabd", 15); c.globalAlpha = 1; pris.push([X - 11, Y - (pres ? 27 : 9), 22, 36]);
   }
   for (const [i, p] of s.planetes.entries()) { const [x, y] = P[i], k = stations(c, e.stations(p.n), x, y - rayon(i), touche, 17, pris); if (e.moi && e.moi.p === p.n && !e.moi.x) toiEn[1] -= k; }
-  // Stations et villes hors des planètes. Les bases d'astéroïdes, trop nombreuses, ne se montrent que choisies
-  for (const x of s.espace) { const on = vu && vu.n === x.n && vu.g === x.g; if (/ast/.test(x.g) && !on) continue; let [X, Y] = lieu(Math.min(405, s.ech(x.d)), x.a + rot); const c0 = P.findIndex((p, j) => Math.hypot(p[0] - X, p[1] - Y) < rayon(j) + 8); if (c0 >= 0) { [X, Y] = P[c0]; Y -= rayon(c0) + 12; if (toiEn && toiEn[0] === X) toiEn[1] -= 16; } if (e.moi && e.moi.x === x.n) toiEn = [X, Y - 14]; if (on) { etiquette(c, X, Y, x.n, x.g, Y < Y0); continue; } touche.push([X, Y, "lieu", x.n, 22]); const v = x.g === "Ville"; c.save(); c.translate(X, Y); if (v) c.rotate(Math.PI / 4); c.fillStyle = v ? "#ffd27a" : "#04161f"; c.strokeStyle = v ? "#04121a" : "#a9e4ff"; c.lineWidth = 2; c.beginPath(); c.rect(-6, -6, 12, 12); c.fill(); c.stroke(); c.restore(); if (v) mot(c, x.n.toUpperCase(), X, Y + 26, "#ffd27a", 18); }
+  // Stations et villes hors des planètes. Les bases d'astéroïdes, trop nombreuses, ne se montrent que choisies. Sur une planète qui a déjà sa station : un point, au bord
+  for (const x of s.espace) { const on = vu && vu.n === x.n && vu.g === x.g; if (/ast/i.test(x.g) && !on) continue; let [X, Y] = lieu(Math.min(405, s.ech(x.d)), x.a + rot); const c0 = P.findIndex((p, j) => Math.hypot(p[0] - X, p[1] - Y) < rayon(j) + 8); const serre = c0 >= 0 && e.stations(s.planetes[c0].n).length > 0; if (c0 >= 0) { [X, Y] = P[c0]; const r = rayon(c0) + 12; if (serre) { X += (r - 2) * 0.74; Y -= (r - 2) * 0.67; } else { Y -= r; if (toiEn && toiEn[0] === X) toiEn[1] -= 16; } } if (e.moi && e.moi.x === x.n) toiEn = [X, Y - 14]; if (on) { etiquette(c, X, Y, x.n, x.g, Y < Y0, 0, pris); balise(c, sorte(x), X, Y, { etat: "vu" }); continue; } touche.push([X, Y, "lieu", x.n, 22]); if (serre) { point(c, sorte(x), X, Y); continue; } const v = x.g === "Ville"; balise(c, sorte(x), X, Y, v ? { nom: x.n, cote: X > LA - 130 ? -1 : 1, police: "700 17px Rajdhani, sans-serif" } : {}); }
   if (vu && vu.lag && places.has(vu.n)) {
     const [X, Y, pres, cote, i] = places.get(vu.n);
     if (!pres) { const p = s.planetes[i], a1 = (p.a + rot) * RAD, d = demi(vu.a - p.a), b = (p.t + 9) / p.o; c.save(); c.strokeStyle = VISE; c.lineWidth = 3; c.lineCap = "round"; c.setLineDash([1, 9]); c.lineDashOffset = -t * 14; c.beginPath(); c.ellipse(X0, Y0, p.o, p.o * PLAT, 0, a1 + Math.sign(d) * b, a1 + d * RAD - Math.sign(d) * 0.05, d < 0); c.stroke(); c.restore(); }
-    etiquette(c, X, Y, vu.n, vu.st, pres || Y < Y0, pres ? cote : 0); if (vu.st) rond(c, X, Y, 2.8, "#fff");
-    c.strokeStyle = VISE; c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(X, Y, 14, k * (TOUR / 4) + 0.35 + t * 0.25, k * (TOUR / 4) + 1.22 + t * 0.25); c.stroke(); }
+    etiquette(c, X, Y, vu.n, vu.st, pres || Y < Y0, pres ? cote : 0, pris); lagrange(c, X, Y, !!vu.st, true);
+    c.strokeStyle = VISE; c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(X, Y, 18, k * (TOUR / 4) + 0.35 + t * 0.25, k * (TOUR / 4) + 1.22 + t * 0.25); c.stroke(); }
   }
   if (toiEn) toi(c, toiEn[0], toiEn[1], t);
   if (e.saut) {
@@ -119,14 +130,14 @@ export function systeme(c, e) {
 
 // Une planète et ses lunes. e : { p (planète), astres, t, rot, roches, nuit, ms, pret, reperes(nom), stations(nom), loin (repères dans l'espace), moi }
 export function lunes(c, e) {
-  const { p, t, rot } = e, n = p.lunes.length, g = n > 5 ? 28 : 38, touche = []; fond(c);
+  const { p, t, rot, vu } = e, n = p.lunes.length, g = n > 5 ? 28 : 38, touche = []; fond(c);
   const o = p.lunes.map((m, i) => { const d = 222 + (i * 170) / Math.max(1, n - 1), q = lieu(d, m.a + rot, 0.42); anneau(c, d, 0.42, 0.6); return { n: m.n, x: q[0], y: q[1], z: q[2], r: g * (1 + q[2] * 0.16) }; }); o.push({ n: p.n, x: X0, y: Y0, z: 0, r: 92 });
   for (const m of o.sort((a, b) => a.z - b.z)) {
     const a = e.astres[m.n] || {}, an = a.anneau && e.roches, k = e.reperes(m.n), ro = (d) => roches(c, 420, (m.r * a.anneau[0]) / a.rayon, (m.r * a.anneau[1]) / a.rayon, 0.3, m.x, m.y, rot * RAD + t * 0.02, d, 1.9, 2);
     if (an) ro(false); astre(c, m.n, m.x, m.y, m.r, e); if (an) ro(true); mot(c, m.n.toUpperCase(), m.x, m.y + m.r + 26, "#fff", 22); if (k) mot(c, k, m.x, m.y + m.r + 46, "#5eead4", 17);
     touche.push([m.x, m.y, "astre", m.n, m.r + 30]);
     // Un repère dans l'espace, près de cet astre
-    for (const [i, y] of e.loin(m.n).entries()) { const X = m.x + 105 + i * 26, Y = m.y - 72 - i * 30; c.setLineDash([6, 6]); c.strokeStyle = "#5fd2ff"; c.lineWidth = 2; c.beginPath(); c.moveTo(m.x + m.r * 0.85, m.y - m.r * 0.6); c.lineTo(X - 10, Y + 7); c.stroke(); c.setLineDash([]); rond(c, X, Y, 8 + Math.sin(t * 3), y.c, "#fff", 2); mot(c, y.n, X, Y - 18, "#fff", 18); touche.push([X, Y, "repere", y.id, 28]); }
+    for (const [i, y] of e.loin(m.n).entries()) { const X = m.x + 105 + i * 26, Y = m.y - 72 - i * 30; c.setLineDash([6, 6]); c.strokeStyle = "#5fd2ff"; c.lineWidth = 2; c.beginPath(); c.moveTo(m.x + m.r * 0.85, m.y - m.r * 0.6); c.lineTo(X, Y + 10); c.stroke(); c.setLineDash([]); ancre(c, X, Y + 11, y.c, vu && vu.id === y.id); mot(c, y.n, X, Y - 20, "#fff", 18); touche.push([X, Y, "repere", y.id, 28]); }
   }
   // Par-dessus les astres : une lune ne cache pas le nom d'une station
   const pris = o.map((m) => boite(c, m.n.toUpperCase(), m.x, m.y + m.r + 26, 22));

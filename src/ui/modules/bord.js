@@ -4,7 +4,7 @@
 //   VOL, ÉNERGIE, BOUCLIERS, ARMES, SYSTÈMES, QUANTUM, APPROCHE, SCAN, MINAGE, (SALVAGE), À PIED
 // L'affichage suit la télémétrie ; seules tes touches envoient une commande (une touche = une commande).
 import "./hologram.js";
-import { esc, setText, setClass, setHtml, flash, fmt, mem, bus, setHidden } from "../core/util.js";
+import { esc, setText, setClass, setHtml, flash, fmt, mem, bus, setHidden, EN } from "../core/util.js";
 import { icon } from "../core/icons.js";
 import { tap, onTap, hold, longPress } from "../core/touch.js";
 import { sheet, toast, segmented, ring, bar, setBar } from "../core/ui.js";
@@ -832,7 +832,7 @@ function frame(f) {
 
 // PLEIN ET RÉPARATIONS : ce qu'il reste à faire, une fois posé
 function plein(v) {
-  const i = (v && v.flight && v.flight.instruments) || {}, reste = isLanded(v) ? [["coque", v.health], ["H2", i.hydrogen_fuel], ["QT", i.quantum_fuel]].filter(([, r]) => r != null && r < 0.995).map(([n, r]) => `${n} ${Math.floor(r * 100)} %`) : null;
+  const i = (v && v.flight && v.flight.instruments) || {}, reste = isLanded(v) ? [[EN ? "hull" : "coque", v.health], ["H2", i.hydrogen_fuel], ["QT", i.quantum_fuel]].filter(([, r]) => r != null && r < 0.995).map(([n, r]) => `${n} ${Math.floor(r * 100)} %`) : null;
   setHtml(q(".k-refuel .k-lbl"), `PLEIN ET RÉPARATIONS<small class="k-et">${!reste ? "UNE FOIS POSÉ" : reste.length ? esc(reste.join(" · ")) : "RIEN À FAIRE"}</small>`);
 }
 

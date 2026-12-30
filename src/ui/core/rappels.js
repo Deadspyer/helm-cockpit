@@ -16,7 +16,7 @@ bus.on("jeu", (la) => { if (la) servie = false; else regarde(); aLaFin = servie;
 
 export function aFaire() {
   const l = liste();
-  if (aLaFin && !l.some((x) => /\b(?:tete|delanclip|clip|trackir)\b/.test(plat(x)))) l.push(TETE);
+  if (aLaFin && !l.some((x) => /\b(?:tete|head|delanclip|clip|trackir)\b/.test(plat(x)))) l.push(TETE);
   return l;
 }
 export const enPhrase = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l[l.length - 1]);

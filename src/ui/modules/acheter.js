@@ -58,7 +58,7 @@ export async function repond(texte) {
   if (!r.mots.length) return { dit: `Il y en a plusieurs${r.sorte ? `, côté ${r.sorte}` : ""}. Je t'affiche la liste.`, r };
   // Même nom, deux choses différentes : elle ne devine pas
   const ex = l.filter((x) => x.score >= l[0].score - 0.02), sortes = [...new Set(ex.map((x) => sorte(x.cat)))];
-  if (ex.length > 1 && sortes.length > 1 && ex.length < 5) return { dit: `Il y en a ${ex.length === 2 ? "deux" : ex.length} : ${ex.map((x) => `${x.nom}, ${DITE[x.cat] || sorte(x.cat) || "autre"}, à partir de ${nb(x.offres[0].prix)}`).join(" ; ")}. Lequel ?`, r };
+  if (ex.length > 1 && sortes.length > 1 && ex.length < 5) return { dit: `Il y en a ${ex.length === 2 ? "deux" : ex.length} : ${ex.map((x) => `${x.nom}, ${DITE[x.cat] || sorte(x.cat) || "autre chose"}, à partir de ${nb(x.offres[0].prix)}`).join(" ; ")}. Lequel ?`, r };
   return { dit: (vend ? phraseVente : phrase)(l[0], la), r };
 }
 

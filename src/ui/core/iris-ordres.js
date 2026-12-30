@@ -13,6 +13,7 @@ import { plat, ecart } from "./util.js";
 import { ORDRES, ORDRE } from "../data/ordres.js";
 import { ACTIONS as BOUTONS } from "../data/decks.js";
 import { redresse, noms } from "./iris-oreille.js";
+import { EN, enFrancais } from "./iris-anglais.js"; // Helm en anglais : la phrase est lue dans sa version française
 import { comprend as muet } from "./iris-muet.js";
 import { comprend as monPasse } from "./iris-passe.js";
 import { comprend as surElle } from "./iris-nom.js";
@@ -99,7 +100,7 @@ export function garde(t, sansArret = false) {
 const STOP = /^(?:stop(?:pe)?|tais toi|taisez vous|silence|chut|ca suffit|arretes?(?: de parler)?|la ferme)$/;
 // Avec son nom, ou pendant qu'elle parle ou réfléchit : plus de façons de le dire (« Iris, laisse tomber », « stop stop »)
 const STOP_LARGE = /^(?:(?:ok|bon|non|allez|c'est bon|merci) )*(?:(?:s?top+(?:e[sz]?)?(?: (?:l'ia|tout|ca))?|(?:coupe|eteins) (?:toi|l'ia)|tais toi|taisez vous|silence|chut|ca suffit|la ferme|c'est bon|laisse tomber|oublie(?: ca)?|annule(?: ca)?|arretes?(?: (?:ca|toi|tout|l'ia|de (?:parler|reflechir|chercher|generer|calculer)))?)(?: |$))+(?:merci|iris)?$/;
-export const estStop = (text, large = false) => { const t = aplatit(text).replace(/[,;:.!?]+/g, " ").replace(/\s+/g, " ").trim(); return STOP.test(t) || (large && STOP_LARGE.test(t)); };
+export const estStop = (text, large = false) => { const t = aplatit(EN ? enFrancais(text).fr : text).replace(/[,;:.!?]+/g, " ").replace(/\s+/g, " ").trim(); return STOP.test(t) || (large && STOP_LARGE.test(t)); };
 
 const PORTES = "\\b(?:portes?|rampe|sas|hayon|soute)\\b", LA = " (?:moi |nous )?(?:toutes )?(?:la |le |les |ta |ton |cette )?";
 const TRAIN = "(?<!\\b(?:en|du|dans le|dans un|dans ce|au) )\\b(?:trains?|atterrisseurs?|pattes|papattes|papates|patounes|pattounes|gambettes|guiboles|roues|roulettes|bequilles)\\b";
@@ -407,7 +408,7 @@ const DU_STOCK = /\b(?:stocks?|inventaire|c?scu|entrepots?)\b/;
 // Une phrase entendue s'adresse-t-elle à elle ? « Iris… », « dis Iris… » → la suite (ou "" si son nom seul)
 // Whisper écrit parfois son nom à une lettre près (« Irisse », « Hiris », « Iriss ») : on tolère une lettre de
 // différence, sauf pour un vrai mot (« pris », « gris », l'Idris…), et quelques mots d'appel avant (« dis », « hé »…).
-const APPEL = new Set(["tiens", "bah", "ben", "dis", "he", "hey", "eh", "ok", "okay", "alors", "bon", "euh", "oh", "allo", "salut", "bonjour", "coucou", "yo", "et", "ah"]);
+const APPEL = new Set(["hi", "hello", "please", "so", "well", "now", "tiens", "bah", "ben", "dis", "he", "hey", "eh", "ok", "okay", "alors", "bon", "euh", "oh", "allo", "salut", "bonjour", "coucou", "yo", "et", "ah"]);
 const VRAIS_MOTS = new Set(["pris", "gris", "cris", "bris", "tris", "kris", "ris", "iras", "irais", "ibis", "idris", "paris", "prix"]);
 // « Dis bonjour, Iris » : ces mots d'appel-là sont la demande, ils restent
 const DIS_BONJOUR = /\bdis (?:bonjour|salut|coucou)$/;
@@ -587,7 +588,7 @@ export function creerOrdres(I) {
       : r === "bord" ? "Tu n'es pas aux commandes." : I.refuse());
   }
   // Les clips de Helm. sec : ce qu'il faut garder, 0 : tout ce que les réglages gardent
-  const enMots = (s) => { const m = Math.floor(s / 60), r = s % 60, u = (n, x) => `${n === 1 ? "une" : n} ${x}${n > 1 ? "s" : ""}`; return [m && u(m, "minute"), (r || !m) && u(r, "seconde")].filter(Boolean).join(" et "); };
+  const enMots = (s) => { const m = Math.floor(s / 60), r = s % 60, u = (n, x) => `${n === 1 ? (EN ? "one" : "une") : n} ${x}${n > 1 ? "s" : ""}`; return [m && u(m, "minute"), (r || !m) && u(r, EN ? "second" : "seconde")].filter(Boolean).join(" et "); };
   async function film(quoi, sec = 0) {
     const dire = I.parole(), C = I.CLIPS, r = await (quoi === "clip" ? C.garde(sec) : quoi === "clip.on" ? C.demarre() : C.arrete());
     if (!r.ok) return dire(r.msg + ".");
@@ -652,7 +653,7 @@ export function creerOrdres(I) {
     if (r.choix) attends((t) => {
       if (AUCUN.test(t)) { I.dire("D'accord."); return true; }
       if (TOUS.test(t)) { minuteur({ ...m, nom: "", tous: true }); return true; }
-      const mots = plat(t).split(" "), i = RANG.findIndex((x) => x.test(t)), x = r.choix.find((n) => plat(n).split(" ").some((k) => k.length > 2 && k !== "minuteur" && mots.some((a) => a === k || (k.length > 4 && ecart(a, k) <= 1)))) || r.choix[i];
+      const mots = plat(t).split(" "), i = RANG.findIndex((x) => x.test(t)), x = r.choix.find((n) => plat(n).split(" ").some((k) => k.length > 2 && !/^(?:minuteur|minute|timer)$/.test(k) && mots.some((a) => a === k || (k.length > 4 && ecart(a, k) <= 1)))) || r.choix[i];
       if (!x) return false;
       minuteur({ ...m, nom: x });
       return true;
@@ -728,7 +729,7 @@ export function creerOrdres(I) {
     const dire = I.parole();
     return I.ACHAT.repond(texte).then(({ dit, r, vide }) => {
       if (r && r.objets && r.objets.length) I.ACHAT.ouvre(r, r.objets[0] && r.mots.length ? r.objets[0].nom : r.sorte);
-      if (/Lequel \?$/.test(dit) || vide) attends((t, brut) => {
+      if (/(?:Lequel |Which one)\?$/.test(dit) || vide) attends((t, brut) => {
         if (AUCUN.test(t)) { I.dire("D'accord."); return true; }
         const i = RANG.findIndex((x) => x.test(t)), o = !vide && r && r.objets && r.objets[i];
         achat(o ? texte + " " + o.nom : ((vide ? "" : texte) + " " + brut).trim());
@@ -738,7 +739,7 @@ export function creerOrdres(I) {
     }).catch((e) => { console.warn("[prix]", e.message); dire("Je n'ai pas réussi à lire les prix."); });
   }
   const minerais = (t) => [...new Map(plat(t).split(" ").map((m) => I.minerai(m)).filter((o) => o && I.signal(o)).map((o) => [o.id, o])).values()];
-  const article = (n) => (/^[aeiouyhé]/i.test(n) ? "l'" : /ite$|^glace/i.test(n) ? "la " : "le ") + n.toLowerCase();
+  const article = (n) => (EN ? "" : /^[aeiouyhé]/i.test(n) ? "l'" : /ite$|^glace/i.test(n) ? "la " : "le ") + n.toLowerCase();
   function guette(l, t) {
     I.emet("ore-target", { names: l.map((o) => I.signal(o)), add: /\b(?:aussi|en plus|ajoute)/.test(t) });
     I.dire(l.length === 1 ? `Compris, je guette ${article(l[0].fr)}.` : `Compris, je guette ${l.length} minerais.`);
@@ -853,7 +854,7 @@ export function creerOrdres(I) {
   ];
 
   const pese = (t) => { const { u, bloque } = garde(t); return { t, u, a: garde(t, true).u, bloque }; };
-  function lit(brut, plus = {}) { const b = noms(String(brut || "")); return { brut: b, ...pese(aplatit(b)), ...plus }; }
+  function lit(brut, plus = {}) { const e = EN ? enFrancais(brut) : null, b = noms(e ? e.fr : String(brut || "")), d = { brut: b, ...pese(aplatit(b)), ...plus }; if (e && e.nie) d.bloque = true; return d; }
   function reponse({ t, brut, essai }) {
     if (essai || !attendue()) return false;
     const a = attente;

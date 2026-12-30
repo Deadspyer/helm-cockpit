@@ -63,7 +63,7 @@ class Carte extends EventEmitter {
     this.dir = path.join(userData, "carte"); this.job = null; this.pas = null; this.erreur = "";
   }
   lis(f) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } }
-  lieux() { return (this.l = this.l || this.lis(path.join(this.dir, "lieux.json")) || this.lis(path.join(__dirname, "..", "donnees", "lieux.json")) || { systemes: [], lieux: [] }); }
+  lieux() { return (this.l = this.l || require("../langue").donnees(this.lis(path.join(this.dir, "lieux.json")) || this.lis(path.join(__dirname, "..", "donnees", "lieux.json"))) || { systemes: [], lieux: [] }); }
   images() { return (this.im = this.im || (this.demo ? null : this.lis(path.join(this.dir, "planetes.json"))) || { astres: {} }); }
   get at() { return this.lieux().at || 0; }
   get version() { return this.lieux().version || ""; }
