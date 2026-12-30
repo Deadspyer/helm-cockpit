@@ -15,5 +15,6 @@ body.veille :is(.iris, .toast) { z-index: 8100; }
 .vs-fume { border-radius: 50%; translate: -50% -50%; opacity: 0; }
 .vs-voile { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .vs-bord { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 85% at 50% 48%, transparent 55%, #000b 100%), linear-gradient(transparent 62%, #000a); pointer-events: none; }
+.vs-mbc { position: absolute; right: 30px; top: calc(24px + var(--vs-haut, 0px)); padding: 4px 14px; border-radius: 8px; background: rgba(6, 9, 14, 0.62); color: #fff; font: 600 21px/1.35 Rajdhani, "Segoe UI", sans-serif; letter-spacing: 0.03em; pointer-events: none; }
 .vs-dit { position: absolute; left: 84px; bottom: 58px; max-width: 1200px; padding-left: 22px; border-left: 4px solid var(--vs-c, #ffb54a); font-family: Rajdhani, "Segoe UI", sans-serif; text-shadow: 0 0 6px #000, 0 2px 10px #000; opacity: 0; }
 .vs-dit b { display: block; font-size: 25px; font-weight: 700; letter-spacing: 0.16em; color: var(--vs-c, #ffb54a); line-height: 1.2; } .vs-dit span { display: block; font-size: 43px; font-weight: 600; color: #f4f8fb; line-height: 1.2; margin-top: 2px; }

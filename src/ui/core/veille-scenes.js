@@ -46,6 +46,7 @@ export const VEILLE = (() => {
   let reste = [], famille = ""; const regarde = (deja) => { if (!reste.length) { reste = VUES.slice(); for (let i = reste.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [reste[i], reste[j]] = [reste[j], reste[i]]; } } /* une famille qui pèse plus de la moitié du reste passe d'abord, sinon elle finirait par se suivre */ const lourd = reste.find((v) => v[5] !== famille && reste.filter((x) => x[5] === v[5]).length * 2 > reste.length), va = (v) => v[5] !== famille && !deja.includes(v); let k = reste.findIndex((v) => va(v) && (!lourd || v[5] === lourd[5])); if (k < 0) k = reste.findIndex(va); if (k < 0) k = Math.max(0, reste.findIndex((v) => !deja.includes(v))); const v = reste.splice(k, 1)[0]; famille = v[5]; return v; };
 
   // ---------------------------------------------------------------- les scènes
+  // jeu : des images du jeu s'y voient, donc « Made By The Community » dans le coin, comme CIG le demande.
   const SCENES = {
     crash: { nom: "Victor a atterri", dit: "Victor Vrille est fier de lui. Numéro Quatre a l'extincteur.", async joue(s) {
       // le hangar vide, un grand choc, puis la même vue avec le vaisseau dedans : deux images entières, rien de découpé
@@ -79,7 +80,7 @@ export const VEILLE = (() => {
       m.animate([{ transform: "none" }, { transform: "translate(-34px, 6px) rotate(-4deg)", offset: 0.1 }, { transform: "none" }], 2600); const no = s.voile("linear-gradient(#0a0f16aa, #0a0f1655)"); joue(no, [{ opacity: 0 }, { opacity: 1 }], 1800); s.fumee(f, 1215, 440, 5, "#6a727e", 0.4, 260, 7000); await s.attends(3000);
       await s.dit("LE MINEUR", "Bon. Il était fragile.", 3000); await s.attends(1000);
     } },
-    agent: { nom: "Tu n'as rien vu", dit: "Le Bureau de la Tranquillité vérifie que tout est tranquille.", async joue(s) {
+    agent: { nom: "Tu n'as rien vu", dit: "Le Bureau de la Tranquillité vérifie que tout est tranquille.", jeu: 1, async joue(s) {
       const f = s.plan(0.35, 10); s.pose(f, "ville"); s.lueur(f, 950, 265, 600, "#4fe0e855", [0.3, 0.8], 5200); for (const [x, y, d, c, ms] of [[805, 494, 60, "#ffb866", 2700], [676, 606, 44, "#ff9a4c", 1900], [350, 288, 40, "#fff1d0", 1500], [1052, 262, 150, "#ffb04a55", 3900], [1180, 360, 22, "#ff5a3c", 900], [1574, 418, 20, "#ff5a3c", 1100]]) s.lueur(f, x, y, d, c, [0.35, 0.95], ms);
       const p = s.plan(0.6, 12); p.append(N("", "left:1726px;top:98px;width:9px;height:660px;background:linear-gradient(90deg, #03070a, #1b3039, #03070a)"), N("", "left:1588px;top:92px;width:147px;height:8px;background:#050b0f")); const la = N("", "left:0;top:0;width:0;height:0"); p.append(la); la.append(N("", "position:absolute;left:1582px;top:100px;width:92px;height:5px;border-radius:2px;background:#ffe9c4"), N("", "position:absolute;left:1450px;top:104px;width:360px;height:640px;background:linear-gradient(#ffcf8a3a, #ffb04a12 60%, transparent);clip-path:polygon(38% 0, 62% 0, 100% 100%, 0 100%);filter:blur(6px)")); s.lueur(la, 1628, 104, 360, "#ffb04aaa", [0.55, 0.8], 2200).style.position = "absolute"; const a = s.pose(p, "agent", [1542, 205, 172, 515]); s.respire(a, 1.5, 3400);
       const g = Array.from({ length: 150 }, () => ({ x: R() * 2100, y: R() * H, l: 16 + R() * 30, v: 900 + R() * 700, a: 0.08 + R() * 0.22 })); s.fx = (c, t, dt) => { c.strokeStyle = "#bfeaf2"; c.lineWidth = 1.6; for (const q of g) { q.y += q.v * dt; q.x -= q.v * 0.13 * dt; if (q.y > H) { q.y = -40; q.x = R() * 2100; } c.globalAlpha = q.a; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x + q.l * 0.13, q.y - q.l); c.stroke(); } c.globalAlpha = 1; };
@@ -87,7 +88,7 @@ export const VEILLE = (() => {
       await s.attends(3200); await s.dit("BUREAU DE LA TRANQUILLITÉ", "Il ne se passe rien ici.", 3000, BLEU); await s.attends(700); await coupe(1300, () => { a.style.visibility = "hidden"; }); await s.attends(1200); await s.dit("BUREAU DE LA TRANQUILLITÉ", "Et il n'y a jamais eu personne.", 3000, BLEU); await s.attends(900);
       await coupe(1500, () => { a.style.visibility = ""; a.style.transformOrigin = "50% 0"; a.style.transform = "translate(-300px, -30px) scale(2.2)"; }); await s.attends(500); await s.dit("BUREAU DE LA TRANQUILLITÉ", "Bonne soirée.", 2400, BLEU); await coupe(900, () => { a.style.visibility = "hidden"; }); await s.attends(900);
     } },
-    iris: { nom: "Iris garde le vaisseau", dit: "Personne à bord. Elle a compté les étoiles.", async joue(s) {
+    iris: { nom: "Iris garde le vaisseau", dit: "Personne à bord. Elle a compté les étoiles.", jeu: 1, async joue(s) {
       // le poste de pilotage, vide ; par la verrière, une capture de Deadspyer qui bouge moins que lui
       const loin = s.plan(0.1, 5); const vs = s.pose(loin, "station-vue", [-80, 70, 2080, 440]); vs.style.maxWidth = "none"; joue(vs, [{ transform: "translate(24px, 6px)" }, { transform: "translate(-50px, -4px)" }], { duration: 34000, easing: "linear" }); const f = s.plan(0.35, 8); s.pose(f, "cockpit"); s.lueur(f, 602, 606, 210, "#6fe6ff66", [0.4, 0.8], 3100); s.lueur(f, 1258, 602, 210, "#6fe6ff66", [0.4, 0.8], 2700); s.lueur(f, 1640, 470, 620, "#bfeef533", [0.5, 0.9], 6100);
       const p = s.plan(0.8, 14), h = N("", "left:90px;top:84px;width:560px;height:485px;opacity:0"); p.append(h); const T = {}; for (const n of ["ok", "think", "laugh", "sideeye"]) { T[n] = s.pose(h, "iris-" + n, [0, 0, 560, 485]); T[n].style.position = "absolute"; T[n].style.opacity = 0; }
@@ -96,7 +97,7 @@ export const VEILLE = (() => {
       s.fx = poussiere(30, "#a9cdf2", -4); await s.attends(1600); mine("ok"); joue(h, [{ opacity: 0 }, { opacity: 0.8 }, { opacity: 0.1 }, { opacity: 1 }], 650); joue(co, [{ opacity: 0 }, { opacity: 1 }], 650); await s.attends(1400);
       await s.dit("IRIS", "Tout est calme. Je garde le vaisseau.", 3400, BLEU); mine("think"); await s.attends(900); await s.dit("IRIS", "J'ai compté les étoiles. Deux fois.", 3300, BLEU); mine("sideeye"); await s.attends(900); await s.dit("IRIS", "Il en manque une.", 2700, BLEU); await s.attends(500); mine("laugh"); await s.dit("IRIS", "Non, je plaisante.", 2300, BLEU); joue(h, [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 0.8 }, { opacity: 0 }], 600); joue(co, [{ opacity: 1 }, { opacity: 0 }], 600); await s.attends(1100);
     } },
-    studio: { nom: "Fréquence Orbite, la nuit", dit: "L'émission de 3 h du matin. Ils sont deux à écouter.", async joue(s) {
+    studio: { nom: "Fréquence Orbite, la nuit", dit: "L'émission de 3 h du matin. Ils sont deux à écouter.", jeu: 1, async joue(s) {
       // par la vitre, un voyage quantique : la lueur est derrière elle, les traits filent vers la gauche
       const ciel = s.plan(0.15, 4), XQ = 830, YQ = 240, BLX = 180, BLY = -6; ciel.append(N("", "left:0;top:0;width:1100px;height:560px;background:#0b0e1c")); s.pose(ciel, "quant", [XQ - 1434, YQ - 402, W, H]); ciel.append(N("", `left:0;top:0;width:1100px;height:560px;background:radial-gradient(ellipse 760px 420px at ${XQ}px ${YQ}px, transparent 12%, #0a0d1caa 52%, #06080fee 100%)`)); s.lueur(ciel, XQ, YQ, 620, "#8f82ff66", [0.55, 1], 1900); s.lueur(ciel, XQ, YQ, 300, "#e9e4ffcc", [0.7, 1], 260);
       const vq = document.createElement("canvas"); vq.width = 850; vq.height = 560; vq.style.cssText = `inset:auto;left:${BLX}px;top:${BLY}px;width:850px;height:560px`; ciel.append(vq); const vc = vq.getContext("2d"), tq = Array.from({ length: 170 }, () => ({ a: R() * 6.283, r: 30 + R() * 700, v: 0.5 + R() * 1.1, w: 1 + R() ** 2 * 2.6, c: R() < 0.3 ? "#d3c2ff" : "#bfe0ff" }));
@@ -109,7 +110,7 @@ export const VEILLE = (() => {
       const dit = async (q, ms) => { parle = 1; const d = s.dit("FRÉQUENCE ORBITE", q, ms); await s.attends(ms - 500); parle = 0; await d; await s.attends(700); };
       await s.attends(2600); await dit("Il est 3 heures du matin à bord.", 3000); await dit("Vous êtes deux à nous écouter.", 3000); await dit("Bonsoir à tous les deux.", 2800); await dit("Fréquence Orbite, la radio qui tourne en rond.", 3600); await s.attends(900);
     } },
-    zone: { nom: "Trop vite, trop près", dit: "La tour demande de ralentir. Quelqu'un n'a pas entendu.", async joue(s) {
+    zone: { nom: "Trop vite, trop près", dit: "La tour demande de ralentir. Quelqu'un n'a pas entendu.", jeu: 1, async joue(s) {
       const f = s.plan(0.3, 16); s.pose(f, "zone"); s.lueur(f, 1268, 241, 900, "#ffd07a66", [0.4, 0.85], 5200); for (const [x, y, c, ms] of [[497, 370, "#59d8ff", 1500], [1271, 368, "#59d8ff", 1500], [690, 346, "#59d8ff", 1100], [1106, 347, "#59d8ff", 1100], [788, 358, "#ffe2a6", 1700], [978, 358, "#ffe2a6", 1700], [775, 467, "#ff5a3c", 800], [1020, 467, "#ff5a3c", 800], [885, 510, "#ff5a3c", 1200], [221, 98, "#ff5a3c", 900], [1576, 184, "#ff5a3c", 1400]]) s.lueur(f, x, y, 28, c, [0, 1], ms);
       // au loin, des silhouettes à contre-jour, trop petites pour qu'on les reconnaisse
       const NEF = ["M0 8 L16 5 L34 3 L50 6 L70 9 L50 12 L20 13 L8 11 Z M20 5 L24 0 L31 4 Z", "M0 6 L5 3 L42 4 L46 0 L55 0 L59 5 L70 8 L58 13 L9 13 L4 10 Z", "M0 7 L30 5 L70 8 L30 11 Z"], nef = (k, l, c = "#8f5a49") => { const d = N("", `position:absolute;left:0;top:0;width:${l}px`, `<svg viewBox="0 0 70 14" style="display:block;width:100%;filter:blur(.5px)"><path d="${NEF[k]}" fill="${c}"/></svg>`); f.append(d); return d; };
@@ -122,7 +123,7 @@ export const VEILLE = (() => {
       const va = joue(v, [{ transform: "translate(-60px, 372px) rotate(-3deg) scale(0.5)" }, { transform: "translate(1000px, 322px) rotate(-3deg) scale(1)", offset: 0.5 }, { transform: "translate(2900px, 226px) rotate(-3deg) scale(1.5)" }], { duration: 1150, easing: "linear" }); plusTard(520, () => { if (v.isConnected) s.secoue(16, 1300); }); await s.attends(1900); va.cancel(); v.remove();
       await s.dit("LA TOUR", "Celui-là.", 2300, BLEU); await s.attends(800); await s.dit("LE PILOTE", "Ah. J'étais en limite basse.", 2900); await s.attends(1000);
     } },
-    diapo: { nom: "La soirée diapo", dit: "Iris a trié les photos. Elle en a gardé quatre cents.", async joue(s) {
+    diapo: { nom: "La soirée diapo", dit: "Iris a trié les photos. Elle en a gardé quatre cents.", jeu: 1, async joue(s) {
       // un vieux projecteur : la diapo tombe, la mise au point se fait, puis la suivante la chasse
       const f = s.plan(0), pile = pioche(6), lampe = N("", "position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%, #ffe9b812 35%, #0d090466 100%)"); f.append(lampe);
       lampe.animate({ opacity: [0.75, 1] }, { duration: 170, iterations: Infinity, direction: "alternate" }); s.fx = poussiere(46, "#fff1cf", -5);
@@ -134,7 +135,7 @@ export const VEILLE = (() => {
       for (let i = 1; i < pile.length; i++) { await chasse(d); d.remove(); d = suit; suit = i + 1 < pile.length ? range(i + 1) : null; montre(d); await s.attends(1150); if (suit) { await s.dit("IRIS", pile[i][1], 3100, BLEU); await s.attends(350); } }
       await s.dit("IRIS", "Il en reste trois cent quatre-vingt-quinze.", 3000, BLEU); await s.attends(500);
     } },
-    pirates: { nom: "Des pirates bien élevés", dit: "Ceci est une attaque. Si ça ne vous dérange pas.", async joue(s) {
+    pirates: { nom: "Des pirates bien élevés", dit: "Ceci est une attaque. Si ça ne vous dérange pas.", jeu: 1, async joue(s) {
       const f = s.plan(0.15, 8); s.pose(f, "nebul"); s.lueur(f, 635, 268, 200, "#fff6e0aa", [0.5, 0.9], 3100); s.lueur(f, 400, 560, 900, "#7fd8d033", [0.3, 0.9], 5600); s.lueur(f, 926, 22, 50, "#ff5a3c", [0.1, 1], 1100); s.fumee(f, 300, 640, 4, "#3f6f6c", 0.22, 120, 15000); s.fx = poussiere(60, "#bfe0d8", -8);
       const vx = (z, dx, nom, [x, y, l, h], ms) => { const p = s.plan(z, dx), d = N("", `left:${x}px;top:${y}px;width:${l}px;height:${h}px`); p.append(d); s.pose(d, nom, [0, 0, l, h]).style.position = "absolute"; s.respire(d, 6, ms); return d; }, feu = (d, x, y, ms) => { const l = s.lueur(d, x, y, 44, "#ff3b2a", [0.1, 1], ms); l.style.position = "absolute"; return l; };
       const a = vx(0.4, 10, "vx-pirate-a", [543, 297, 267, 149], 3300), b = vx(0.6, -12, "vx-pirate-b", [831, 341, 282, 198], 2900), c = vx(0.95, 18, "vx-pirate-c", [1290, 380, 498, 334], 3700), feux = [feu(a, 22, 128, 700), feu(c, 8, 80, 700), feu(c, 480, 205, 900)];
@@ -144,7 +145,7 @@ export const VEILLE = (() => {
       await s.dit("LE PIRATE", "Quel genre de pommes ?", 2300, ROUGE); await s.dit("LE TRANSPORTEUR", "Des rouges.", 1800); await s.attends(700); await s.dit("LE PIRATE", "On vous en prend deux.", 2300, ROUGE); cli.cancel(); cible.style.setProperty("--k", "#7fe08a"); await s.dit("LE TRANSPORTEUR", "Prenez-en trois. C'est pour la route.", 3000); joue(cible, [{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.4" }], 600);
       await s.dit("LE PIRATE", "Merci. Bonne soirée.", 2300, ROUGE); feux.forEach((l) => { l.getAnimations().forEach((x) => x.cancel()); l.style.opacity = 0; }); joue(a, [{ transform: "none" }, { transform: "translate(-980px, 40px) scale(1.15)" }], { duration: 3800, easing: "ease-in" }); joue(c, [{ transform: "none" }, { transform: "translate(-460px, 560px) scale(1.6)" }], { duration: 3600, easing: "ease-in" }); await s.attends(3000); await s.dit("LE TRANSPORTEUR", "Ils sont bien, ici.", 2300); await s.attends(900);
     } },
-    dehors: { nom: "Regarde dehors", dit: "Des vues du jeu, en grand. Sans un mot, ou presque.", async joue(s) {
+    dehors: { nom: "Regarde dehors", dit: "Des vues du jeu, en grand. Sans un mot, ou presque.", jeu: 1, async joue(s) {
       // des captures plus grandes que la dalle, que la caméra parcourt d'un bout à l'autre
       const f = s.plan(0), vues = []; while (vues.length < 4) vues.push(regarde(vues)); const plans = vues.map(([nom, l, h, de, a, , vise]) => { const i = s.pose(f, "pano-" + nom, [0, 0, l, h]); i.style.opacity = 0; i.style.maxWidth = "none"; i.style.transformOrigin = vise || "0 0"; i.decode?.().catch(() => {}); return [i, de, a]; });
       const passe = async (k, avant) => { const [i, de, a] = plans[k]; f.append(i); joue(i, [{ transform: de }, { transform: a }], { duration: 18000, easing: "cubic-bezier(.35,.05,.65,.95)" }); joue(i, [{ opacity: 0 }, { opacity: 1 }], 1600); await s.attends(1700); if (avant) avant.remove(); return i; };
@@ -155,7 +156,7 @@ export const VEILLE = (() => {
   // ---------------------------------------------------------------- la marche
   function arrete() { tour++; cancelAnimationFrame(boucle); image = null; gele = false; for (const m of minuteurs) clearTimeout(m.id); minuteurs.clear(); if (scene) { const v = scene; scene = null; v.getAnimations({ subtree: true }).forEach((a) => a.cancel()); v.remove(); } }
   // Toute la largeur ; sur un écran moins allongé que la dalle, la scène est centrée en hauteur
-  function taille() { if (hote && scene) { const k = hote.clientWidth / W; scene.style.transform = `translateY(${(hote.clientHeight - H * k) / 2}px) scale(${k})`; } }
+  function taille() { if (hote && scene) { const k = hote.clientWidth / W, y = (hote.clientHeight - H * k) / 2; scene.style.transform = `translateY(${y}px) scale(${k})`; scene.style.setProperty("--vs-haut", Math.max(0, -y / k) + "px"); } } // --vs-haut : ce qu'un écran plus plat coupe en haut
   // Un autre jeu en plein écran : tout s'arrête sur place, puis repart
   function gel(v) {
     if (v === gele || !scene) return;
@@ -166,7 +167,7 @@ export const VEILLE = (() => {
     if (!v && image) boucle = requestAnimationFrame(image);
   }
   async function lance(id) {
-    arrete(); const moi = tour, sc = SCENES[id]; scene = N("vs"); scene.append(N("vs-bord"), N("vs-dit")); hote.append(scene); taille();
+    arrete(); const moi = tour, sc = SCENES[id]; scene = N("vs"); scene.append(N("vs-bord"), N("vs-dit")); if (sc.jeu) scene.append(N("vs-mbc", "", "Made By The Community")); hote.append(scene); taille();
     const cv = document.createElement("canvas"); cv.width = W / 2; cv.height = H / 2; scene.insertBefore(cv, scene.querySelector(".vs-bord")); const c = cv.getContext("2d"); c.scale(0.5, 0.5);
     const s = outils(moi), t0 = performance.now(); let av = t0; const noir = s.voile("#000"); joue(noir, [{ opacity: 1 }, { opacity: 0 }], 1300);
     image = (t) => { if (moi !== tour) return; boucle = requestAnimationFrame(image); if (t - av < 30) return; const dt = Math.min(0.1, (t - av) / 1000); av = t; if (s.fx) { c.clearRect(0, 0, W, H); s.fx(c, (t - t0) / 1000, dt); } }; boucle = requestAnimationFrame(image);

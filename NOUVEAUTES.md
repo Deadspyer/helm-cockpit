@@ -4,6 +4,11 @@ Numéro de version : le 3e chiffre change pour des nouveautés, le 4e pour des c
 
 Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 est la 0.6.21.0.
 
+## 0.6.31.2 (30/12/2026)
+
+- **Écran de veille** : « Made By The Community » dans le coin des scènes qui montrent des images du jeu, comme CIG le demande.
+- L'installeur n'emporte plus l'empreinte de la phrase secrète des développeurs : la liste y est vide.
+
 ## 0.6.31.1 (30/12/2026)
 
 - **FleetYards a donné son accord** pour les vaisseaux affichés dans Helm. Les mentions légales le citent comme il le demande, avec le lien.

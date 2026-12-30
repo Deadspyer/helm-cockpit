@@ -53,9 +53,10 @@ New-Item -ItemType Directory -Force (Join-Path $app "build") | Out-Null
 Copy-Item (Join-Path $root "build\icon.png") (Join-Path $app "build")
 Copy-Item (Join-Path $root "build\icon.ico") (Join-Path $app "build")
 Copy-Item (Join-Path $root "LICENCE.txt") $app
-# Licence : empreintes des phrases secretes et consigne pour les IA. Jamais acces.local.json, propre a ce PC.
+# Licence : la consigne pour les IA, avec une liste d'autorisations vide. L'empreinte de la phrase secrete reste dans les sources, comme acces.local.json.
 New-Item -ItemType Directory -Force (Join-Path $app "licence") | Out-Null
-foreach ($f in @("phrase.js", "autorisations.json")) { Copy-Item (Join-Path $root "licence\$f") (Join-Path $app "licence") }
+Copy-Item (Join-Path $root "licence\phrase.js") (Join-Path $app "licence")
+[IO.File]::WriteAllText((Join-Path $app "licence\autorisations.json"), "{`n  `"autorisations`": []`n}`n", (New-Object Text.UTF8Encoding $false))
 foreach ($f in @("CLAUDE.md", "README.md", "NOUVEAUTES.md")) { Copy-Item (Join-Path $root $f) $app }
 # La ligne sur le dossier de travail de l'auteur ne vaut pas pour une copie installee
 $utf8 = New-Object Text.UTF8Encoding $false

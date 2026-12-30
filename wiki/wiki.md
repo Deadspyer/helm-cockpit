@@ -1005,6 +1005,7 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | 0.6.30.0 | 30/12/2026 | Radio et phrases d'Iris en anglais : chaque langue a ses packs |
 | 0.6.31.0 | 30/12/2026 | L'aide et ce wiki en anglais |
 | 0.6.31.1 | 30/12/2026 | Limites de FleetYards respectées, ligne de crédit |
+| 0.6.31.2 | 30/12/2026 | « Made By The Community » sur l'écran de veille |
 
 La version 5 tenait dans quelques gros fichiers. La 6 sépare chaque sujet, pour pouvoir en changer un sans toucher aux autres.
 

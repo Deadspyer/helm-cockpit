@@ -12,9 +12,9 @@ Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Rob
 
 ## Où ça en est
 
-**Helm est en test : tous les essais en jeu sont encore en cours.** Des éléments peuvent manquer, changer ou mal fonctionner. L'installeur sera dans **Releases** à la première version publique.
+**Helm est en test : tous les essais en jeu sont encore en cours.** Des éléments peuvent manquer, changer ou mal fonctionner. L'installeur est dans [**Releases**](https://github.com/Deadspyer/helm-cockpit/releases).
 
-*Helm is still being tested in game. Features may change or not work as expected.*
+*Helm is still being tested in game. Features may change or not work as expected. The installer is in [Releases](https://github.com/Deadspyer/helm-cockpit/releases).*
 
 ## Ce que fait Helm
 

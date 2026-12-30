@@ -1005,6 +1005,7 @@ For each choice, what was picked and why.
 | 0.6.30.0 | 12/30/2026 | Radio and Iris's phrases in English: each language has its packs |
 | 0.6.31.0 | 12/30/2026 | The help and this wiki in English |
 | 0.6.31.1 | 12/30/2026 | FleetYards limits respected, credit line |
+| 0.6.31.2 | 12/30/2026 | “Made By The Community” on the screensaver |
 
 Version 5 fit in a few big files. Version 6 separates each subject, so that one can be changed without touching the others.
 
