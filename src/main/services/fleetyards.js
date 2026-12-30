@@ -13,6 +13,16 @@ const INDEX_V = 4; // change quand l'index gagne des champs : l'ancien est alors
 // Vues en couleur, droites et cadrées au plus juste : elles donnent ses couleurs au modèle 3D, qui n'en a pas
 const VUES = [["dessus", "topViewColored"], ["cote", "portViewColored"], ["face", "frontViewColored"]];
 
+// FleetYards compte par heure et par adresse : 5 000 demandes à l'API, et à part 20 000 images et fichiers (docs.fleetyards.net/api/v1/rate-limits)
+const budget = (url) => (/^https:\/\/api\.fleetyards\.net\/v1\//.test(url) ? "api" : "fichiers");
+// Sa réponse → l'heure à partir de laquelle on peut redemander, 0 si rien ne presse. Retry-After : des secondes, ou une date
+function reprise(r, t = Date.now()) {
+  const trop = r.status === 429, a = trop ? r.headers.get("retry-after") : null, fin = Date.parse(r.headers.get("x-ratelimit-reset") || "");
+  if (!trop && r.headers.get("x-ratelimit-remaining") !== "0") return 0;
+  const h = a && Number.isFinite(Number(a)) ? t + Number(a) * 1000 : Date.parse(a || "");
+  return Number.isFinite(h) ? h : Number.isFinite(fin) ? fin : trop ? t + 3600e3 : 0;
+}
+
 // "RSI_Aurora_MR" / "RSI Aurora Mk I MR" → ["rsi", "aurora", "mr"]
 const tokens = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
 
@@ -79,17 +89,27 @@ class FleetYards {
     this.list = null;
     this.loading = null;
     this.downloads = new Map();
+    this.reprise = { api: 0, fichiers: 0 };
   }
 
+  // Budget fini : plus aucune demande avant l'heure donnée par FleetYards
+  patiente(b) { const ms = this.reprise[b] - Date.now(); if (ms > 0) throw new Error(`FleetYards demande d'attendre encore ${Math.ceil(ms / 60000)} min`); }
+  async va(url, entetes = {}) {
+    const b = budget(url); this.patiente(b);
+    const r = await fetch(url, { headers: { "User-Agent": UA, ...entetes }, redirect: "follow" });
+    this.reprise[b] = Math.max(this.reprise[b], reprise(r));
+    if (r.status === 429) this.patiente(b);
+    return r;
+  }
   async get(url) {
-    const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+    const r = await this.va(url, { Accept: "application/json" });
     if (!r.ok) throw new Error(`FleetYards ${r.status}`);
     return r;
   }
 
   // Date de la liste gardée, et liste reprise tout de suite (services/donnees.js). Sans réseau, l'ancienne reste
   date() { try { return fs.statSync(path.join(this.dir, "index.json")).mtimeMs; } catch { return 0; } }
-  async refais() { const avant = this.date(); this.list = null; this.force = true; try { await this.index(); } finally { this.force = false; } if (this.date() === avant) throw new Error("FleetYards ne répond pas"); }
+  async refais() { const avant = this.date(); this.list = null; this.force = true; try { await this.index(); } finally { this.force = false; } if (this.date() === avant) { this.patiente("api"); throw new Error("FleetYards ne répond pas"); } }
   // Index réduit : slug, identifiant du jeu, nom, liens des modèles
   async index() {
     if (this.list) return this.list;
@@ -138,7 +158,7 @@ class FleetYards {
     const src = this.quality === "full" ? entry.full || entry.lite : entry.lite || entry.full;
     if (!src) throw new Error("pas de modèle 3D pour ce vaisseau");
     const job = (async () => {
-      const r = await fetch(src.url, { headers: { "User-Agent": UA }, redirect: "follow" });
+      const r = await this.va(src.url);
       if (!r.ok) throw new Error(`téléchargement ${r.status}`);
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.toString("ascii", 0, 4) !== "glTF") throw new Error("fichier reçu invalide");

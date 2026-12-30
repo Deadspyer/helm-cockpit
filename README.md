@@ -57,6 +57,8 @@ Pour lancer la démo, sans le jeu, avec Node.js : `npm install`, puis `npm run d
 
 [UEX](https://uexcorp.space), [FleetYards](https://fleetyards.net), le [wiki Star Citizen](https://starcitizen.tools) et l'API de la communauté, pour les données. OpenTrack, pour le suivi de la tête. La liste complète est dans la licence.
 
+Ship data, images and 3D models from [FleetYards.net](https://fleetyards.net/).
+
 Helm est développé avec Claude, l'IA d'Anthropic.
 
 L'histoire d'Iris et sa radio sont des fictions de fan. *This is a work of fan fiction. All characters, places, events, ships, and ship designs, and other content originating from Star Citizen, Squadron 42, or other content produced or created by its publishers or developers, are the property of Cloud Imperium Rights LLC and Cloud Imperium Rights Limited.*

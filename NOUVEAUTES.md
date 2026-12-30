@@ -4,6 +4,11 @@ Numéro de version : le 3e chiffre change pour des nouveautés, le 4e pour des c
 
 Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 est la 0.6.21.0.
 
+## 0.6.31.1 (30/12/2026)
+
+- **FleetYards a donné son accord** pour les vaisseaux affichés dans Helm. Les mentions légales le citent comme il le demande, avec le lien.
+- Corrigé : si FleetYards dit « trop de demandes », Helm attend le temps qu'il indique avant de redemander. Tes vaisseaux déjà gardés s'affichent toujours.
+
 ## 0.6.31.0 (30/12/2026)
 
 - **L'aide et le wiki existent en anglais.** Helm installé en anglais ouvre les siens, avec les écrans photographiés en anglais. Pareil sur la tablette et le téléphone. En français, rien ne change.

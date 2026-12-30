@@ -977,7 +977,7 @@ const ACTS = {
 };
 
 // Résumé de LICENCE.txt (à la racine du code). Les adresses sont dans main/index.js (SITES)
-const SOURCES = [["uex", "uexcorp.space", "Prix et boutiques"], ["api", "api.star-citizen.wiki", "Plans, objets et lieux"], ["wiki", "starcitizen.tools", "Textes, licence CC BY-SA 4.0"], ["fleetyards", "fleetyards.net", "Modèles 3D et fiches des vaisseaux"]];
+const SOURCES = [["uex", "uexcorp.space", "Prix et boutiques"], ["api", "api.star-citizen.wiki", "Plans, objets et lieux"], ["wiki", "starcitizen.tools", "Textes, licence CC BY-SA 4.0"], ["fleetyards", "fleetyards.net", "Fiches, images et modèles 3D des vaisseaux"]];
 function legal() {
   sheet({ title: "Mentions légales", ico: "locks", size: "md", cls: "legal", body: (el) => {
     el.innerHTML = `<p><b>Helm ${esc(store.info.version || "")} · © 2026 Deadspyer. Tous droits réservés.</b></p>
@@ -988,6 +988,7 @@ function legal() {
       <p><b>Ton matériel.</b> Une IA à côté du jeu fait travailler et chauffer la carte graphique, le processeur et la mémoire. Suis les configurations conseillées, et surveille les températures. Helm est fourni tel quel : dans les limites permises par la loi, son auteur n'est pas responsable d'une panne, d'un dégât matériel ou d'une perte de données, en particulier si ces configurations ne sont pas respectées.</p>
       <p>Merci à ceux qui partagent leurs données. Touche un nom pour ouvrir son site.</p>
       <div class="legal-sites">${SOURCES.map(([k, n, q]) => `<button data-site="${k}"><b>${n}</b><small>${q}</small></button>`).join("")}<button data-site="rsi"><b>Star Citizen</b><small>Le site officiel du jeu</small></button></div>
+      <p><button class="legal-contact legal-fy" data-site="fleetyards" lang="en"><img src="images/fleetyards-icon-128.png" width="32" height="32" alt="">Ship data, images and 3D models from FleetYards.net</button></p>
       <p>Signatures de scan : cryon.rocks. Fracturation : d'après Regolith Co.</p>
       <p>Une question, un souci : le serveur Discord de Helm.${store.info.contact ? ` <button class="legal-contact" data-site="contact">Ouvrir Discord</button>` : ""}</p>
       <p class="dim">Texte complet et licences des bibliothèques : LICENCE.txt, dans le dossier de Helm.</p>

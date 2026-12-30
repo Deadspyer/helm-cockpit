@@ -299,6 +299,7 @@ Loading a model and lighting it are in `modules/modele3d.js`, shared with the HA
 ## A ship's loadout
 
 - **The slots and the parts** come from FleetYards, through `services/equipement.js`, read again once a week at most. A part reserved for one ship is only offered on that ship.
+- **FleetYards limits**: 5,000 API requests per hour, and 20,000 images and files counted apart. After a 429 error, `va`, in `services/fleetyards.js`, sends nothing more before the time given by `Retry-After`, or by `X-RateLimit-Reset`. What is kept on the PC still shows.
 - **What the player notes** (fitted or planned) is in `core/equip.js`. The game doesn't give this information, and Helm sends nothing to the game.
 - **Mining** is shared with COCKPIT › MINING: same memory (`minage.fits`), same calculation (`core/fracture-calc.js`).
 - **The calculation**: in one laser, the modules add up then multiply the head. From one laser to the next, powers add up and bonuses multiply, then comes the gadget.
@@ -1003,6 +1004,7 @@ For each choice, what was picked and why.
 | 0.6.29.0 | 12/29/2026 | Helm in English, chosen in the installer or in SETTINGS |
 | 0.6.30.0 | 12/30/2026 | Radio and Iris's phrases in English: each language has its packs |
 | 0.6.31.0 | 12/30/2026 | The help and this wiki in English |
+| 0.6.31.1 | 12/30/2026 | FleetYards limits respected, credit line |
 
 Version 5 fit in a few big files. Version 6 separates each subject, so that one can be changed without touching the others.
 

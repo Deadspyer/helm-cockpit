@@ -977,7 +977,7 @@ const ACTS = {
 };
 
 // Résumé de LICENCE.txt (à la racine du code). Les adresses sont dans main/index.js (SITES)
-const SOURCES = [["uex", "uexcorp.space", "Prices and shops"], ["api", "api.star-citizen.wiki", "Blueprints, items and places"], ["wiki", "starcitizen.tools", "Texts, CC BY-SA 4.0 license"], ["fleetyards", "fleetyards.net", "3D models and ship cards"]];
+const SOURCES = [["uex", "uexcorp.space", "Prices and shops"], ["api", "api.star-citizen.wiki", "Blueprints, items and places"], ["wiki", "starcitizen.tools", "Texts, CC BY-SA 4.0 license"], ["fleetyards", "fleetyards.net", "Ship data, images and 3D models"]];
 function legal() {
   sheet({ title: "Legal notice", ico: "locks", size: "md", cls: "legal", body: (el) => {
     el.innerHTML = `<p><b>Helm ${esc(store.info.version || "")} · © 2026 Deadspyer. All rights reserved.</b></p>
@@ -988,6 +988,7 @@ function legal() {
       <p><b>Your hardware.</b> An AI running alongside the game puts load and heat on the graphics card, the processor and the memory. Follow the recommended configurations, and keep an eye on temperatures. Helm is provided as is: within the limits permitted by law, its author is not liable for a failure, hardware damage or data loss, in particular if these configurations are not followed.</p>
       <p>Thanks to those who share their data. Tap a name to open its site.</p>
       <div class="legal-sites">${SOURCES.map(([k, n, q]) => `<button data-site="${k}"><b>${n}</b><small>${q}</small></button>`).join("")}<button data-site="rsi"><b>Star Citizen</b><small>The game's official site</small></button></div>
+      <p><button class="legal-contact legal-fy" data-site="fleetyards" lang="en"><img src="images/fleetyards-icon-128.png" width="32" height="32" alt="">Ship data, images and 3D models from FleetYards.net</button></p>
       <p>Scan signatures: cryon.rocks. Fracturing: based on Regolith Co.</p>
       <p>A question, a problem: Helm's Discord server.${store.info.contact ? ` <button class="legal-contact" data-site="contact">Open Discord</button>` : ""}</p>
       <p class="dim">Full text and library licenses: LICENCE.txt, in Helm's folder.</p>

@@ -299,6 +299,7 @@ Le chargement d'un modèle et son éclairage sont dans `modules/modele3d.js`, pa
 ## Le loadout d'un vaisseau
 
 - **Les emplacements et les pièces** viennent de FleetYards, par `services/equipement.js`, relus une fois par semaine au plus. Une pièce réservée à un vaisseau n'est proposée que sur lui.
+- **Les limites de FleetYards** : 5 000 demandes à l'API par heure, et à part 20 000 images et fichiers. Après une erreur 429, `va`, dans `services/fleetyards.js`, n'envoie plus rien avant l'heure donnée par `Retry-After`, ou par `X-RateLimit-Reset`. Ce qui est gardé sur le PC s'affiche toujours.
 - **Ce que le joueur note** (monté ou prévu) est dans `core/equip.js`. Le jeu ne donne pas cette information, et Helm n'envoie rien au jeu.
 - **Le minage** est partagé avec BORD › MINAGE : même mémoire (`minage.fits`), même calcul (`core/fracture-calc.js`).
 - **Le calcul** : dans un laser, les modules s'additionnent puis multiplient la tête. D'un laser à l'autre, les puissances s'additionnent et les bonus se multiplient, puis vient le gadget.
@@ -1003,6 +1004,7 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | 0.6.29.0 | 29/12/2026 | Helm en anglais, choisi dans l'installeur ou dans RÉGLAGES |
 | 0.6.30.0 | 30/12/2026 | Radio et phrases d'Iris en anglais : chaque langue a ses packs |
 | 0.6.31.0 | 30/12/2026 | L'aide et ce wiki en anglais |
+| 0.6.31.1 | 30/12/2026 | Limites de FleetYards respectées, ligne de crédit |
 
 La version 5 tenait dans quelques gros fichiers. La 6 sépare chaque sujet, pour pouvoir en changer un sans toucher aux autres.
 

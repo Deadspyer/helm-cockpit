@@ -61,7 +61,8 @@ aucune restriction.
   Helm n'en reprend que les valeurs, aucun code.
 - Images des planètes de l'écran CARTE : à Cloud Imperium et Roberts Space Industries. Aucune n'est fournie avec
   Helm. Il les lit dans le jeu installé sur le PC du joueur, et elles y restent.
-- Modèles 3D, images, fiches, soutes et pièces de fleetyards.net : à leurs auteurs.
+- Modèles 3D, images, fiches, soutes et pièces de fleetyards.net : à leurs auteurs. FleetYards n'édite pas Helm.
+  Ship data, images and 3D models from FleetYards.net (https://fleetyards.net). Son icône est à FleetYards, reprise telle quelle pour citer la source.
 - Star Citizen Hangar XPLORer : extension de navigateur indépendante, ni fournie ni copiée dans Helm. Helm lit
   seulement le fichier que tu exportes avec elle.
 - Electron, three.js, resedit : licence MIT.
