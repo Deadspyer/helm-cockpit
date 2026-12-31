@@ -89,7 +89,7 @@ export function ranger(d, reperes = []) {
     for (const x of s.espace || []) l.push({ n: x.n, k: "lieu", sous: `dans le système ${s.n}` });
     l.push({ n: s.n, k: "systeme", id: s.id, sous: "le système" });
   }
-  L.carte = [...reperes.map((r) => ({ n: r.n, k: "repere", p: r.p, lat: r.lat, lon: r.lon, sous: r.p ? `ton repère sur ${r.p}` : "ton repère" })), ...l, ...(d.lieux || []).map((x) => ({ n: x.n, k: "lieu", p: x.p, lat: x.lat, lon: x.lon, o: x.o, sous: x.p ? (x.o ? `au-dessus de ${x.p}` : `sur ${x.p}`) : "" }))];
+  L.carte = [...reperes.map((r) => ({ n: r.n, k: "repere", id: r.id, p: r.p, lat: r.lat, lon: r.lon, xyz: r.xyz || null, sous: r.xyz ? "ton repère dans l'espace" : r.p ? `ton repère sur ${r.p}` : "ton repère" })), ...l, ...(d.lieux || []).map((x) => ({ n: x.n, k: "lieu", p: x.p, lat: x.lat, lon: x.lon, o: x.o, sous: x.p ? (x.o ? `au-dessus de ${x.p}` : `sur ${x.p}`) : "" }))];
 }
 export async function lisCarte() { const h = H(); if (h.carte && h.carte.tout) ranger(await h.carte.tout(), await h.carte.reperes().catch(() => [])); }
 // miens : [{ slug, n }], tes vaisseaux avec le nom que tu leur as donné. Ils passent devant les autres

@@ -16,7 +16,7 @@ const TABLE = {
   pullUp: ["danger", "alert", "PULL UP!", "The ground is coming up too fast", 4],
   hullLow: ["danger", "alert", "HULL BELOW 35%", "Get to safety and repair", 8],
   boostEmpty: ["warn", "bolt", "BOOST EMPTY", "Let it recharge", 4],
-  healthLow: ["danger", "life", "LOW HEALTH", "Soigne-toi", 7],
+  healthLow: ["danger", "life", "LOW HEALTH", "Heal up", 7],
   healthCrit: ["danger", "life", "CRITICAL HEALTH", "Heal up right now", 9],
   oxygen: ["danger", "life", "LOW OXYGEN", (x) => (x ? `Empty in ${x} at this rate: check your helmet` : "Stop exerting yourself and check your helmet"), 8],
   overdose: ["danger", "alert", "OVERDOSE", "No more pens for now", 8],
@@ -58,12 +58,12 @@ function montrer(b) {
   clearTimeout(timer);
   cours = b;
   el.className = b.lv;
-  el.innerHTML = `${icon(b.ico)}<div><b>${esc(b.titre)}</b>${b.detail ? `<span>${esc(b.detail)}</span>` : ""}</div>${b.bouton ? `<button class="bn-b">${esc(b.bouton.label)}</button>` : ""}`;
+  el.innerHTML = `${icon(b.ico)}<div><b>${esc(b.titre)}</b>${b.detail || b.appui ? `<span>${esc([b.detail, b.appui && b.appui.dit].filter(Boolean).join(". "))}</span>` : ""}</div>${b.bouton ? `<button class="bn-b">${esc(b.bouton.label)}</button>` : ""}`;
   void el.offsetWidth; // repart de l'état caché, sinon pas de glissement
   el.classList.add("on");
   document.body.classList.add("bandeau-on"); // les notifications passent dessous
   if (b.bouton) tap(el.querySelector(".bn-b"), () => { fermer(); b.bouton.run(); });
-  tap(el.querySelector("div"), fermer);
+  for (const x of [el.querySelector("div"), el.querySelector(".ico")]) if (x) tap(x, () => { fermer(); if (b.appui) b.appui.run(); }); // un appui le ferme, et fait ce qu'il annonce s'il annonce quelque chose
   timer = setTimeout(fermer, (b.sec || 6) * 1000);
   HUD.alerte(b);
 }

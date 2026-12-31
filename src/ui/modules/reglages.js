@@ -2,13 +2,15 @@
 // Écran RÉGLAGES : tout se règle au doigt, par rubrique. Les secrets (passphrase du jeu, secret
 // Discord) sont chiffrés par Windows et ne reviennent jamais à l'écran : on voit seulement s'ils
 // sont renseignés.
-import { esc, setHtml, setText, bus, switchDemo, mem } from "../core/util.js";
+import { esc, setHtml, setText, bus, switchDemo, mem, EN } from "../core/util.js";
 import { icon } from "../core/icons.js";
 import { tap, onTap } from "../core/touch.js";
 import { toast, sheet, keyboard, numpad, choose, segmented, toggle, confirmHold } from "../core/ui.js";
 import { store, S, setSetting } from "../core/store.js";
 import { titreJeu } from "../core/etat-jeu.js";
 import { aide } from "../core/aide.js";
+import { quitter } from "../core/quitter.js";
+import * as RAP from "../core/rapport.js";
 import { speak, sayNeural, hearVoice, speakSystem } from "../core/voice.js";
 import { TEMPERS } from "../data/persona.js";
 import { microphones, diag as earDiag, state as earState, next as earNext } from "../core/ear.js";
@@ -17,10 +19,13 @@ import * as MES from "../core/mes-phrases.js";
 import { apprendre, forceVoix } from "./ma-voix.js";
 import { ouvreHistoire } from "./histoire.js";
 import * as HIST from "../core/histoire.js";
+import { perdue } from "../core/absente.js";
+import { fenetre as emplacement } from "../core/retrouver.js";
 import * as EXT from "../core/externe.js";
 import { fiche, lignes as lignesEquipiers } from "./equipiers.js";
 import { row, btn, pill, sp, L as LIENS, ACTES } from "./liaisons.js";
 import { guide60 } from "./images60.js";
+import { tutoriel } from "./tutoriel.js";
 import { demarrage } from "../core/demarrage.js";
 import * as VE from "../core/veille.js";
 import { THEMES } from "../data/themes.js";
@@ -29,11 +34,13 @@ import * as HT from "../core/headtrack.js";
 import { corps as corpsTablette, ACTES_TAB, retire as retireTablette } from "./tablettes.js";
 import { corps as corpsSurJeu, branche as brancheSurJeu, ACTES_HUD } from "./surjeu.js";
 import { corps as corpsClips, voirClip, ACTES_CLIPS, SEGS_CLIPS } from "./clips.js";
+import { corpsIA, initIA, ACTES_IA, SEGS_IA } from "./ia-ailleurs.js";
 import { choisirBouton } from "../core/bouton-manette.js";
 import { nomsChoisis, choisitAides } from "../core/radada.js";
-import { exemple as exempleNotes, essaiApproche } from "../core/hud.js";
+import { exemple as exempleNotes, essaiApproche, essaiCap } from "../core/hud.js";
+import { essaiOeil } from "../core/hud-oeil.js";
 import { liste as rappels, PROPOSES } from "../core/rappels.js";
-const exempleHud = (p) => (p.startsWith("hud.approche") ? essaiApproche() : exempleNotes());
+const exempleHud = (p) => (p.startsWith("hud.approche") ? essaiApproche() : p.startsWith("hud.cap") ? essaiCap() : p.startsWith("hud.oeil") ? setTimeout(() => essaiOeil(), 150) : exempleNotes()); // l'œil : une fois sa fenêtre à la bonne taille
 
 const H = window.helm;
 // Sept entrées, un sujet chacune ; celles qui ont plusieurs rubriques les montrent en onglets, en haut du panneau. Chaque réglage
@@ -167,9 +174,12 @@ async function donneesRows() {
     ${row("Mettre à jour les données du jeu", dn.encours ? "En cours : " + esc(dn.etape || "") + "…" : "Prix, blueprints, vaisseaux, ressources, minerais… Helm les vérifie à chaque démarrage, puis chaque jour. Rien à réinstaller.", btn("donneesMaj", dn.encours ? "En cours…" : "Mettre à jour", "refresh"), "st")}
     ${ch ? row("Dernière mise à jour du jeu", `De la ${esc(ch.de)} à la ${esc(ch.vers)} : tes touches, tes vaisseaux, les blueprints.`, btn("patchVoir", "Ce qui a changé", "history"), "st") : ""}
     ${retard ? row("Le wiki n'a pas encore suivi", `Le jeu est en ${esc(dn.jeu)}, le wiki Star Citizen en ${esc(dn.wiki)}. Blueprints et minerais suivront tout seuls dès qu'il sera à jour.`, "", "st") : ""}
+    ${dn.panne ? row("Le wiki Star Citizen ne répond pas", "FleetYards prend le relais pour les blueprints, les factions et l'énergie des vaisseaux. Le reste garde ses dernières données.", "", "st") : ""}
     ${dn.l.map((x) => row(esc(x.nom), `${esc(x.source)} · ${quandDit(x.at)}${x.version ? " · version " + esc(x.version) : ""}${x.erreur ? " · <b>pas de réponse la dernière fois</b>" : ""}`, "")).join("")}`;
 }
 const sw = (path, def) => `<i class="sw" data-sw="${path}"${def ? " data-def=\"1\"" : ""}></i>`;
+// Les boucliers du vaisseau en 3D (modules/boucliers3d.js)
+const BOUCLIERS = [["murs", "Murs"], ["coque", "Coque"], ["barrettes", "Barrettes"], ["bulle", "Bulle"], ["lignes", "Lignes"], ["points", EN ? "Dots" : "Points"], ["facettes", "Facettes"], ["plasma", "Plasma"], ["arcs", "Arcs"]];
 const seg = (path) => `<div class="set-seg" data-seg="${path}"></div>`;
 // Curseur : div = 100 quand le réglage est une fraction (0 à 1)
 const rng = (path, min, max, v, div = 1) => `<span class="set-rng"><input type="range" data-rng="${path}" data-div="${div}" min="${min}" max="${max}" value="${v}"><b class="num">${v}</b></span>`;
@@ -180,9 +190,10 @@ const cmdsJeu = () => (store.actions.available ? `${store.actions.set.size} comm
 
 
 // Réglages qui montrent ou cachent d'autres lignes : la rubrique est redessinée
-const REDRAW = new Set(["clips.on", "clips.quoi", "clips.retour", "clips.qualite", "clips.ips", "clips.taille", "clips.format", "enchaine.on", "veille.quoi", "hud.on", "hud.taille", "hud.approche", "hud.approcheTaille", "hud.cap", "hud.capTaille", "tablette.on", "display.boot", "display.bootSound", "display.explain", "voice.mode", "nav.auto", "fleetyards.enabled", "holo.follow", "externe.entend", "voice.approachBeep", "pcAlerts.on", "assistant.enabled", "assistant.maVoix", "assistant.proche", "assistant.bruit", "modules.ear", "modules.ai", "radio.enabled", "spotify.baisse", "takeoff.check", "display.themeShip"]);
+const REDRAW = new Set(["clips.on", "clips.quoi", "clips.retour", "clips.qualite", "clips.ips", "clips.taille", "clips.format", "enchaine.on", "veille.quoi", "hud.on", "hud.taille", "hud.approche", "hud.approcheTaille", "hud.cap", "hud.capTaille", "hud.oeil", "hud.oeilTaille", "hud.oeilPlaces", "hud.oeilTexte", "tablette.on", "display.boot", "display.bootSound", "display.explain", "voice.mode", "nav.auto", "fleetyards.enabled", "holo.follow", "externe.entend", "voice.approachBeep", "pcAlerts.on", "assistant.enabled", "assistant.maVoix", "assistant.proche", "assistant.bruit", "assistant.iaOu", "ligne.plafond", "ligne.modele", "modules.ear", "modules.ai", "radio.enabled", "spotify.baisse", "takeoff.check", "display.themeShip"]);
 const SEGS = {
   ...SEGS_CLIPS,
+  ...SEGS_IA,
   "externe.iris": [["eux", "À eux"], ["conv", "À eux ou à moi"], ["tout", "Toujours"]],
   "nav.auto": [["off", "Jamais"], ["idle", "Si inactif"], ["always", "Toujours"]],
   "veille.quoi": [["scenes", "Les scènes"], ["fichier", "Ton fichier"], ["rien", "Rien"]],
@@ -196,10 +207,13 @@ const SEGS = {
   "assistant.bruitNiveau": [["souple", "Souple"], ["normal", "Normal"], ["strict", "Strict"]],
   "assistant.chatter": [["rare", "Rare"], ["normal", "Normale"], ["bavarde", "Bavarde"]],
   "fleetyards.quality": [["lite", "Léger"], ["full", "Détaillé"]],
-  "holo.shields": [["murs", "Murs"], ["coque", "Coque"], ["barrettes", "Barrettes"]],
   "hud.taille": [["0.85", "Petite"], ["1", "Normale"], ["1.25", "Grande"]],
   "hud.approcheTaille": [["0.8", "Petite"], ["1", "Normale"], ["1.3", "Grande"], ["1.7", "Très grande"]],
   "hud.capTaille": [["0.8", "Petite"], ["1", "Normale"], ["1.3", "Grande"], ["1.7", "Très grande"]],
+  "hud.oeilTaille": [["0.6", "Petite"], ["1", "Normale"], ["1.6", "Grande"], ["2.4", "Très grande"]],
+  "hud.oeilPlaces": [["1", "1"], ["2", "2"], ["3", "3"]],
+  "hud.oeilQuand": [["toujours", "Toujours là"], ["parle", "Quand elle parle"]],
+  "assistant.bulle": [["oeil", "Son œil"], ["portrait", "Son portrait"]],
   "radio.rythme": [["2-3", "2 ou 3 chansons"], ["4", "4 chansons"], ["6", "6 chansons"], ["10", "10 chansons"]],
   "holo.tilt": [["leger", "Léger"], ["moyen", "Moyen"], ["fort", "Fort"]],
 };
@@ -224,6 +238,7 @@ function radioRows() {
         ${!la && oui ? row("Les épisodes", arrive, "", "st") : ""}
         ${la && oui ? row("Un passage toutes les", "", seg("radio.rythme"))
           + row("Volume de la radio, chez toi et chez eux", "", rng("radio.volume", 5, 100, Math.round(S("radio.volume", 0.7) * 100), 100))
+          + row("Son panneau à l'écran", "Le titre de l'épisode et la touche PASSER. Sans lui, dis « passe la pub ».", sw("radio.panneau", true))
           + row("La lancer au démarrage du vaisseau", "Un épisode, dès que tout est en ligne.", sw("demarrage.radio"))
           + row("Iris réagit", "De temps en temps, elle commente un épisode, ou coupe le son.", sw("radio.iris", true))
           + (r.parties ? row("La radio suit ta partie", "Une arrivée, un saut, un combat, une mort, un atterrissage raté : elle en parle entre deux chansons, une ou deux fois par heure.", sw("radio.partie", true)) : "")
@@ -410,19 +425,18 @@ async function body() {
         ${demo ? "" : row("Se connecter au jeu", "Coupé : Helm ne lit plus rien du jeu (les écrans restent vides).", sw("game.enabled"))}
         ${row("Commandes acceptées par le jeu", cmdsJeu(), btn("refreshActions", "Relire", "refresh", "ghost"), "st set-cmds")}
         ${row("Limiter le jeu à 60 images par seconde", "La carte graphique garde de la place pour la voix et l'IA d'Iris. Ça se règle chez NVIDIA ou AMD : Helm te montre où.", btn("images60", "Me montrer", "search", "ghost"))}
-        ${rappelRows()}
-        <h3 class="set-sub">Enchaîner les étapes</h3>
-        ${row("Un ordre, plusieurs commandes", "Tu lances, Helm enchaîne. Un appui ou « " + esc(S("assistant.name") || "Iris") + ", stop » arrête tout. Les conditions du jeu interdisent les logiciels de macros, sans dire ce qui en est une : à toi de choisir.", sw("enchaine.on"), "st")}
+        <h3 class="set-sub">Macros</h3>
+        ${row("Activer les macros", "", sw("enchaine.on"))}
         ${S("enchaine.on", false) ? row("Démarrage, énergie et écrans", "À la fin de ton FLIGHT READY, avec « protocole de démarrage », et avec MON RÉGLAGE.", sw("enchaine.demarrage", 1))
           + row("Demande d'atterrissage", "Le train sort, sans la vitesse lente. Près du sol, Helm propose de ralentir.", sw("enchaine.atterrissage", 1)) : ""}
         ${row("RADADA coupe les aides", "Un appui coupe celles de la liste, un autre les rallume. Éteint, Helm les encadre seulement.", sw("enchaine.radada"))}
         ${row("Aides à couper pour RADADA", "", val("radadaAides", nomsChoisis()))}
-        ${S("social.showKey", "") ? row("Masquer le chat après FLIGHT READY", `Avec ta touche ${esc(String(S("social.showKey")).toUpperCase())}, une seule fois par connexion au jeu. Déjà masqué à la main, il réapparaît.`, sw("enchaine.chat"), "st")
-          : row("Masquer le chat après FLIGHT READY", "Donne d'abord sa touche : Réglages › Touches, « Chat masqué dans le jeu ».", "", "st")}
-        <h3 class="set-sub">Vaisseau en 3D (écran BORD)</h3>
+        ${S("social.showKey", "") ? row("Masquage du chat", "", sw("enchaine.chat"))
+          : row("Masquage du chat", "Donne d'abord sa touche : Réglages › Touches, « Chat masqué dans le jeu ».", "", "st")}
+        <h3 class="set-sub">Vaisseau en 3D (écran COCKPIT)</h3>
         ${row("Modèles holographiques", "Le modèle de ton vaisseau (fleetyards.net), téléchargé à la demande. Usage personnel.", sw("fleetyards.enabled", true))}
         ${S("fleetyards.enabled", true) === false ? "" : row("Qualité des modèles", "Léger : rapide, idéal pour l'écran tactile.", seg("fleetyards.quality"))}
-        ${row("Boucliers", "Murs : autour du vaisseau. Coque : une peau de cellules. Barrettes : une barrette vaut 10 %.", seg("holo.shields"))}
+        ${row("Boucliers", "Neuf façons de les dessiner autour du vaisseau.", val("holoShields", (BOUCLIERS.find((x) => x[0] === S("holo.shields", "coque")) || BOUCLIERS[1])[1]))}
         ${row("Suivre le joystick", "Dans l'atmosphère, le vaisseau penche comme ton manche.", sw("holo.follow", true))}
         ${S("holo.follow", true) === false ? "" : row("Inclinaison", "", seg("holo.tilt")) + row("Inverser haut et bas", "", sw("holo.invert"))}`;
     }
@@ -436,7 +450,6 @@ async function body() {
         ${row("Écran de Helm", "Automatique : l'écran tactile secondaire. Pris en compte au prochain lancement.", val("display", cur === "auto" ? "Automatique" : d ? `${d.label} (${d.w}×${d.h})` : "Écran " + cur))}
         ${row("Taille de l'interface", "Normale : réglée pour la dalle de 12 pouces. Compacte : 10 % plus petit.", seg("display.scale"))}
         ${row("Laisser le clavier et la souris au jeu", "Toucher Helm ne fait pas perdre la main au jeu (recommandé).", sw("display.noFocus"))}
-        ${row("Remettre la souris où elle était", "Après un appui sur Helm, jeu devant, la souris retourne sur l'écran du jeu. À essayer en vol : si ta vue bouge, coupe ce réglage.", sw("display.souris"))}
         ${row("Cacher la barre des tâches", "Sur l'écran de Helm seulement, même après un appui sur la touche Windows. Les autres écrans gardent la leur.", sw("display.hideTaskbar", 1))}
     ${row("Garder l'écran allumé", "Pas de mise en veille de l'affichage tant que Helm tourne.", sw("display.keepAwake"))}
         ${row("Mode fenêtré", "Helm dans une fenêtre, pour l'essayer sur l'écran principal.", sw("display.windowed"))}
@@ -499,15 +512,18 @@ async function body() {
       const aiCtl = ai.installing ? `<span class="pill warn">${esc(STEP[ai.step] || "…")} ${ai.pct} %</span>`
         : b.online && b.model ? pill(true, "ACTIVE", "")
         : btn("aiInstall", ai.error || ai.runtime ? "Reprendre" : `Installer (${ai.sizeGb} Go)`, "download");
-      const on = S("assistant.enabled", true) !== false, ear = S("modules.ear") !== false, brainOn = S("modules.ai") !== false;
+      const active = S("assistant.enabled", true) !== false, seule = active && perdue(), on = active && !seule, ear = S("modules.ear") !== false, brainOn = b.loin || S("modules.ai") !== false, ou = S("assistant.iaOu", "pc");
       return `<h2>Assistante</h2>
         ${row("Activer l'assistante", "Coupée : plus de remarques ni de questions. Ses alertes passent à l'écran, en haut (onglet Alertes).", sw("assistant.enabled"))}
-        ${!on ? "" : `
+        ${seule ? row("Son emplacement est vide", "Iris n'est pas là. Il faut aller la chercher, puis la raccorder.", btn("irisPlace", "VOIR LES COORDONNÉES", "pin")) : ""}
+        ${!on ? rappelRows() : `
         ${ear ? moiRows(moi) + loinRows() + bruitRows() : ""}
         ${row("Essai", "", `${btn("irisHello", "La faire parler", "play")}${btn("irisAsk", "Une question", "bubble", "ghost")}`)}
-        ${row("Son portrait dans la bulle", "Son visage suit son humeur et ce qui se passe : dix-neuf visages, du fou rire à la colère froide. Quand une station répond, son contrôleur prend sa place.", sw("assistant.portrait", true))}
+        ${row("Dans sa bulle", "Son œil, ou son portrait : dix-neuf visages, du fou rire à la colère froide. Quand une station répond, son contrôleur prend sa place.", seg("assistant.bulle"))}
+        ${row("Ses sous-titres", "Coupés, sa bulle ne s'ouvre plus quand elle parle. Restent ses questions, les stations, et une réponse qu'elle ne peut pas dire à voix haute. Ceux de l'écran du jeu se règlent à part : Star Citizen, PAR-DESSUS LE JEU.", sw("assistant.sousTitres", true))}
         <h3 class="set-sub">Son caractère</h3>
-        ${row("Tempérament", "Élégante : tendre et taquine, amoureuse de son capitaine. Piquante : ironique, susceptible, attachée à toi au fond. Militaire : sèche et réglementaire. Négligée ou vexée, elle boude.", seg("assistant.temper"))}
+        ${row("Tempérament", "Élégante : attentionnée et taquine. Piquante : ironique, susceptible, attachée à toi au fond. Militaire : sèche et réglementaire. Négligée ou vexée, elle boude.", seg("assistant.temper"))}
+        ${nm === "Iris" ? row("Un petit jeu", "Iris cache un petit jeu : une lettre à déchiffrer, et des choix à faire. Il change vraiment son comportement avec toi, petit à petit : ça se compte en dizaines d'heures de jeu. Méfiante au début, elle peut finir par te faire confiance. Ou pas.", btn("confZero", "REPARTIR DE ZÉRO", "trash", "ghost")) : ""}
         ${row("Bavardage", "Fréquence de ses remarques et de ses questions spontanées.", seg("assistant.chatter"))}
         ${row("Couper sa voix : bouton du joystick", S("assistant.mutePad") ? `${esc(S("assistant.mutePad").name)} · bouton ${S("assistant.mutePad").button + 1}. Un appui la coupe, un autre la remet.` : `Elle obéit toujours, et ses réponses s'affichent. À la voix : « ${esc(nm)}, coupe ta voix », « ${esc(nm)}, remets ta voix », « ${esc(nm)}, silence pendant dix minutes ».`, `${btn("mutePad", "Définir", "target")}${S("assistant.mutePad") ? btn("mutePadClear", "Retirer", "close", "ghost") : ""}`, "st")}
         <h3 class="set-sub">Toi</h3>
@@ -516,10 +532,11 @@ async function body() {
         ${row("Ton pseudo en jeu", "Elle l'emploie de temps en temps à la place de « " + esc(S("assistant.callMe", "capitaine")) + " ». Vide : celui que le jeu envoie.", val("irisPseudo", S("assistant.pseudo", ""), esc(myPseudo() || "—")))}
         ${myPseudo() ? row(`Prononciation de ${esc(myPseudo())}`, "Écris-le comme il se dit, à la française (« Dèd spaïeur »…) : la voix le dira ainsi, l'écran garde la vraie orthographe.", `${val("irisPseudoSay", S("assistant.pseudoSay", ""), "Telle qu'écrite")}${btn("hearPseudo", "Écouter", "play", "ghost")}`) : ""}
         ${histoireRows(nm, brainOn && b.online && !!b.model, !!ai.runtime || (b.online && !!b.model))}
+        ${rappelRows()}
         <h3 class="set-sub">Elle t'écoute</h3>
         ${row("Comprendre ta voix (Whisper)", ear ? sttTxt : "Coupé : tu lui parles et réponds au doigt seulement.", `${ear ? sttCtl : ""}${sw("modules.ear", true)}`, "st")}
         ${!ear ? "" : `
-        ${row("Écoute permanente", `Dis « ${esc(nm)} » pour lui parler sans toucher l'écran (« ${esc(nm)}, on arrive quand ? »). Sans son nom, aucun ordre ne part. Tout est retranscrit sur ce PC puis oublié ; rien n'est enregistré ni envoyé. Point vert sur son nom = elle écoute.`, sw("assistant.wake"))}
+        ${row("Écoute permanente", `Dis « ${esc(nm)} » pour lui parler sans toucher l'écran (« ${esc(nm)}, on arrive quand ? »). Sans son nom, aucun ordre ne part. ${ou === "pc" ? "Tout est retranscrit sur ce PC puis oublié ; rien n'est enregistré ni envoyé." : "Tout est retranscrit sur ce PC, et rien n'est enregistré."} Point vert à côté de son œil = elle écoute.`, sw("assistant.wake"))}
         ${row("Micro", "Celui que l'assistante écoute (ton casque, par exemple).", val("irisMic", S("assistant.micLabel", "") || "Micro par défaut de Windows"))}
         ${row("Est-ce qu'elle t'entend ?", "Parle : la barre bouge. Puis dis son nom. La dernière phrase s'affiche ici seulement, elle n'est jamais enregistrée.", `<div class="ear-diag"><i class="ear-bar"><i></i></i><small class="ear-txt">…</small></div>`)}
             ${row("Continuer la conversation", "Secondes après sa réponse pendant lesquelles tu peux lui parler sans redire son nom (0 = jamais). Un ordre, lui, demande toujours son nom.", rng("assistant.followSec", 0, 20, S("assistant.followSec", 8)))}
@@ -527,9 +544,9 @@ async function body() {
         ${S("modules.discord") === false ? "" : row("Couper ton micro Discord", "Pendant que tu lui parles, puis rétabli.", sw("assistant.muteDiscord", true))}
         ${row("Écoute rapide en jeu", stt.fast ? (stt.fastOn ? "Active : le jeu tourne, elle t'écoute sur le processeur (la carte graphique reste au jeu)." : "Prête : elle prend le relais dès que Star Citizen se lance.") : "En jeu, la carte graphique est saturée et elle mettait jusqu'à 20 s à t'entendre. Ce moteur léger tourne sur le processeur, en moins d'une seconde.", stt.fast ? pill(true, stt.fastOn ? "EN JEU" : "PRÊTE", "") : stt.installing ? `<span class="pill warn">${stt.pct} %</span>` : btn("sttFast", "Installer (195 Mo)", "download"), "st")}`}
         <h3 class="set-sub">Elle te répond librement</h3>
-        ${row("IA locale (Mistral)", brainOn ? aiTxt : "Coupée : elle obéit pareil. À une question sans réponse, elle le reconnaît.", `${brainOn ? aiCtl : ""}${sw("modules.ai", true)}`, "st")}
-        ${brainOn && b.online && b.models.length > 1 ? row("Modèle", "", val("irisModel", b.model)) : ""}
-        ${brainOn ? row("Comprendre un ordre mal dit", "Phrase pas reconnue : l'IA choisit au plus une commande dans la liste autorisée (jamais d'éjection ni d'autodestruction). En jeu, un ordre inconnu ne l'attend pas : elle te le dit tout de suite.", sw("assistant.aiCommands", true)) : ""}
+        ${await corpsIA({ b, val, sw, seg, ici: row("IA locale (Mistral)", brainOn ? aiTxt : "Coupée : elle obéit pareil. À une question sans réponse, elle le reconnaît.", `${brainOn ? aiCtl : ""}${sw("modules.ai", true)}`, "st")
+          + (brainOn && b.online && b.models.length > 1 ? row("Modèle", "", val("irisModel", b.model)) : "") })}
+        ${brainOn || ou === "ligne" ? row("Comprendre un ordre mal dit", `Phrase pas reconnue : l'IA choisit au plus une commande dans la liste autorisée (jamais d'éjection ni d'autodestruction).${ou === "pc" ? " En jeu, un ordre inconnu ne l'attend pas : elle te le dit tout de suite." : ""}`, sw("assistant.aiCommands", true)) : ""}
         <h3 class="set-sub">Tours de contrôle</h3>
         ${row("Demandes à la station", "« " + esc(nm) + ", demande d'atterrissage » ou « de décollage » : la demande part au jeu (une phrase = une commande), puis Iris et le contrôleur échangent à la radio. Aussi avec le bouton Station dans Helm.", sw("assistant.voiceCommands"))}
         ${atcRows()}`}`;
@@ -600,19 +617,24 @@ async function body() {
     case "profil": {
       const info = store.info, demo = !!info.demo;
       return `<h2>Helm</h2>
-        ${row("Version", `Helm ${esc(info.version)}${demo ? " · démo" : ""}${info.packaged ? "" : " · développement"}`, "", "st")}
+        ${row("Version", `Helm ${esc(info.version)}${demo ? " · démo" : ""}${info.packaged ? "" : " · développement"}`, btn("versionVoir", "Vérifier", "refresh", "ghost"), "st")}
+        ${row("Chercher une nouvelle version au démarrage", "Helm lit la liste de ses versions sur GitHub, et te propose la nouvelle. Il n'installe rien tout seul.", sw("maj.helm", true))}
         ${info.packaged ? "" : row("Mode démo", demo ? "Activé : faux jeu intégré, simulateur, aucune touche envoyée, réglages et stock à part." : "Essayer Helm et l'assistante sans le jeu : faux jeu intégré, aucune touche envoyée. Helm se relance.", demo ? `${pill(true, "DÉMO", "")}${btn("demoOff", "Quitter la démo", "stop")}` : btn("demoOn", "Activer", "play", "ghost"))}
         ${row("Aide", "Quel écran fait quoi, comment parler à Iris, et quoi faire si ça ne marche pas. Elle s'ouvre dans ton navigateur. Le logo HELM, en haut à gauche, fait pareil.", btn("aide", "Ouvrir l'aide", "bubble"))}
+        ${row("Bien démarrer", "Les premières pages de Helm : le jeu, les boutons, la CARTE, l'énergie.", btn("tuto", "Revoir", "flightready", "ghost"))}
         ${await donneesRows()}
         <h3 class="set-sub">Tes réglages</h3>
         ${row("Exporter", "Un fichier pour un ami : sans tes secrets, ni ce qui est propre à ce PC.", btn("export", "Exporter", "download", "ghost"))}
         ${row("Importer", "Remplace tes réglages (tes secrets, tes modules, ton micro et tes chemins sont gardés).", btn("import", "Importer", "upload", "ghost"))}
         ${row("Dossier des données", esc(info.userData), btn("openData", "Ouvrir", "app", "ghost"), "st")}
+        <h3 class="set-sub">Rapport de diagnostic</h3>
+        ${row("Un problème avec Helm ?", RAP.etat.enCours ? "La mesure tourne. Joue normalement, puis arrête-la. Elle s'arrête seule au bout d'une heure." : "Ça rame, ça chauffe, ou quelque chose ne va pas ? Lance la mesure et joue : Helm relève l'état du PC, ton matériel et tes réglages, et te dit quoi faire. Il te montre d'abord la liste de ce qu'il lit. Rien n'est envoyé.", RAP.etat.enCours ? btn("rapStop", "Arrêter", "stop") : btn("rapGo", "Démarrer", "gauge"))}
+        ${RAP.etat.dernier ? row("Dernier rapport", new Date(RAP.etat.dernier).toLocaleString(EN ? "en-GB" : "fr-FR", { dateStyle: "long", timeStyle: "short" }), btn("rapVoir", "Ouvrir", "app", "ghost") + btn("rapGarde", "Enregistrer", "download", "ghost"), "st") : ""}
         <h3 class="set-sub" data-open="1">Logs</h3>
         ${row("Logs de Helm", "En cas de souci : chaque erreur y est notée, avec l'heure. Le plus récent s'appelle helm.log. Ni tes mots de passe, ni ce que tu dis.", btn("openLogs", "Ouvrir les logs", "app"))}
         <h3 class="set-sub">Helm</h3>
         ${row("Recharger l'interface", "Si un écran s'affiche mal.", btn("reload", "Recharger", "refresh", "ghost"))}
-        ${row("Quitter Helm", "", btn("quit", "Quitter", "power", "danger"))}`;
+        ${row("Quitter Helm", "", btn("quit", "Quitter", "quit", "danger"))}`;
     }
   }
   return "";
@@ -697,7 +719,7 @@ async function draw() {
     el.addEventListener("input", () => { out.textContent = el.value; });
     el.addEventListener("change", async () => {
       await setSetting(el.dataset.rng, Number(el.value) / Number(el.dataset.div || 1));
-      if (el.dataset.rng.startsWith("hud.")) { exempleNotes(); essaiApproche(); }
+      if (el.dataset.rng.startsWith("hud.")) { exempleNotes(); essaiApproche(); essaiCap(); essaiOeil(); }
       if (el.dataset.rng === "voice.reverbAmt") sayNeural("Réglage de la voix.");
     });
   });
@@ -735,7 +757,7 @@ async function combo(title, path, cur) {
 }
 
 const ACTS = {
-  ...ACTES_TAB, ...ACTES_HUD, ...ACTES_CLIPS,
+  ...ACTES_TAB, ...ACTES_HUD, ...ACTES_CLIPS, ...ACTES_IA,
   clToucheGarde() { return combo("Garder un clip : quelle touche ?", "clips.toucheGarde", S("clips.toucheGarde")); },
   clToucheRec() { return combo("Filmer, arrêter : quelle touche ?", "clips.toucheRec", S("clips.toucheRec")); },
   boot: () => { demarrage({ seul: true }); },
@@ -758,6 +780,7 @@ const ACTS = {
   },
   async passphrase() { const v = await keyboard({ title: "Passphrase du jeu", placeholder: "Telle qu'affichée dans le jeu", ico: "keyboard", max: 200 }); if (v) { await H.settings.setSecret("passphrase", v); toast("Passphrase enregistrée (chiffrée)", "ok"); } },
   async address() { const v = await keyboard({ title: "Adresse de la télémétrie", value: S("game.address"), ico: "link" }); if (v && /^[\w.-]+:\d+$/.test(v)) await setSetting("game.address", v); else if (v) toast("Format attendu : hôte:port", "warn"); },
+  tuto() { tutoriel(); },
   images60() { guide60().catch((e) => console.error("[60 images]", e)); },
   async teleDiag() {
     if (diagRes && diagRes.busy) return;
@@ -856,6 +879,7 @@ const ACTS = {
   async histoire() { await ouvreHistoire(); },
   histoireVoix() { HIST.voixSeules().then((v) => v && toast(`${v.faites} phrases sur ${v.sur} ont leur voix`, v.faites >= v.sur ? "ok" : "warn")); },
   async histoireOublie() { if (await confirmHold({ title: "Effacer ton histoire ?", text: "Tes réponses et ce qu'elle en a tiré sont supprimés de ce PC.", ico: "trash" })) { await HIST.effacer(); toast("Histoire effacée", "ok"); } },
+  async confZero() { if (await confirmHold({ title: "Repartir de zéro avec Iris ?", text: "La lettre redevient illisible, tu pourras la rouvrir. Tes choix et sa confiance sont effacés. Elle garde ses souvenirs de vol. C'est ce qui lui fait le plus peur.", ico: "trash" })) { const i = window.HelmApp && window.HelmApp.iris; if (i) await i.deZero(); } },
   async moiOublier() { if (await confirmHold({ title: "Oublier ma voix ?", text: "L'empreinte est effacée de ce PC, et Iris obéit à nouveau à toutes les voix.", ico: "trash" })) { await H.moi.oublie(); toast("Voix oubliée", "ok"); } },
   async rapAdd() {
     const l = rappels(), v = await choose({ title: "Me rappeler de…", ico: "check", items: [...PROPOSES.filter((x) => !l.includes(x)).map((x) => ({ id: x, label: x.replace(/^./, (c) => c.toUpperCase()), icon: "check" })), { id: "*", label: "Autre chose…", sub: "Écris-le, en commençant par un verbe", icon: "keyboard" }] });
@@ -884,6 +908,7 @@ const ACTS = {
     const v = await choose({ title: "Modèle de l'IA locale", items: b.models.map((m) => ({ id: m.name, label: m.name, sub: m.sizeGb ? m.sizeGb + " Go" : "", icon: "chip" })), value: b.model });
     if (v) await setSetting("assistant.model", v);
   },
+  irisPlace() { emplacement(); },
   irisHello() { const i = window.HelmApp && window.HelmApp.iris; if (i) i.event("hello"); },
   irisAsk() { const i = window.HelmApp && window.HelmApp.iris; if (i) i.ask(); },
   // ---- suivi de la tête intégré
@@ -896,6 +921,7 @@ const ACTS = {
     await setSetting("headtrack.camera", v);
     await setSetting("headtrack.cameraLabel", v ? (list.find((c) => c.id === v) || {}).label || "" : "");
   },
+  async holoShields() { const v = await choose({ title: "Boucliers du vaisseau en 3D", ico: "shields", value: S("holo.shields", "coque"), items: BOUCLIERS.map(([id, label]) => ({ id, label })) }); if (v) await setSetting("holo.shields", v); },
   async htThreshold() { const r = await numpad({ title: "Seuil de luminosité (1 à 254)", value: S("headtrack.threshold", 128), min: 1, max: 254, presets: [17, 60, 128, 200] }); if (r) await setSetting("headtrack.threshold", Math.round(r.value)); },
   async htFov() { const r = await numpad({ title: "Champ de vision diagonal (degrés)", value: S("headtrack.fov", 56), min: 20, max: 150, presets: [56, 60, 75, 90] }); if (r) await setSetting("headtrack.fov", r.value); },
   async htClip() {
@@ -968,16 +994,21 @@ const ACTS = {
   },
   ...Object.fromEntries(Object.entries(ACTES).map(([k, f]) => [k, () => f(draw)])),
   patchVoir() { bus.emit("patch-voir"); },
+  versionVoir() { import("./version.js").then((m) => m.verifieVersion()); },
   donneesMaj() { H.donnees.maj(); toast("Helm reprend les données du jeu", "ok"); },
   openData() { H.app.openData(); },
   openLogs() { H.app.openLogs(); },
   aide() { aide("bienvenue"); },
   reload() { H.app.reload(); },
-  async quit() { if (await confirmHold({ title: "Quitter Helm ?", text: "Le pupitre tactile s'éteint.", label: "Maintenir pour quitter" })) H.app.quit(); },
+  quit: () => quitter(),
+  async rapGo() { if (!(await RAP.previens())) return; await RAP.demarre(); toast("Mesure lancée. Tu peux jouer", "ok"); },
+  rapStop: () => RAP.arrete(),
+  async rapVoir() { const r = await RAP.ouvre(); if (r && !r.ok) toast(r.msg || "Rapport introuvable", "warn"); },
+  async rapGarde() { const r = await RAP.enregistre(); if (r && r.ok) toast("Rapport enregistré", "ok"); else if (r && !r.canceled) toast(r.msg || "Enregistrement impossible", "warn"); },
 };
 
 // Résumé de LICENCE.txt (à la racine du code). Les adresses sont dans main/index.js (SITES)
-const SOURCES = [["uex", "uexcorp.space", "Prix et boutiques"], ["api", "api.star-citizen.wiki", "Plans, objets et lieux"], ["wiki", "starcitizen.tools", "Textes, licence CC BY-SA 4.0"], ["fleetyards", "fleetyards.net", "Fiches, images et modèles 3D des vaisseaux"]];
+const SOURCES = [["uex", "uexcorp.space", "Prix et boutiques"], ["api", "api.star-citizen.wiki", "Plans, objets et lieux"], ["wiki", "starcitizen.tools", "Textes, licence CC BY-SA 4.0"], ["fleetyards", "fleetyards.net", "Vaisseaux en 3D, recettes de CRAFTING, et secours du wiki"]];
 function legal() {
   sheet({ title: "Mentions légales", ico: "locks", size: "md", cls: "legal", body: (el) => {
     el.innerHTML = `<p><b>Helm ${esc(store.info.version || "")} · © 2026 Deadspyer. Tous droits réservés.</b></p>
@@ -990,6 +1021,8 @@ function legal() {
       <div class="legal-sites">${SOURCES.map(([k, n, q]) => `<button data-site="${k}"><b>${n}</b><small>${q}</small></button>`).join("")}<button data-site="rsi"><b>Star Citizen</b><small>Le site officiel du jeu</small></button></div>
       <p><button class="legal-contact legal-fy" data-site="fleetyards" lang="en"><img src="images/fleetyards-icon-128.png" width="32" height="32" alt="">Ship data, images and 3D models from FleetYards.net</button></p>
       <p>Signatures de scan : cryon.rocks. Fracturation : d'après Regolith Co.</p>
+      <p>Titres, pochettes et logo Spotify : à Spotify AB et à leurs ayants droit. Spotify n'édite pas Helm.</p>
+      <p>ChatGPT, Mistral, Claude et OpenRouter appartiennent à OpenAI, Mistral AI, Anthropic et OpenRouter. Aucun n'édite ni ne soutient Helm. Relier ton compte à Iris est un choix, payant et à tes risques.</p>
       <p>Une question, un souci : le serveur Discord de Helm.${store.info.contact ? ` <button class="legal-contact" data-site="contact">Ouvrir Discord</button>` : ""}</p>
       <p class="dim">Texte complet et licences des bibliothèques : LICENCE.txt, dans le dossier de Helm.</p>
       <button class="legal-wiki" aria-label="Wiki de Helm, pour les développeurs">${icon("planet")}</button>`;
@@ -1041,6 +1074,7 @@ function mount(el) {
     const k = [s.ready, s.installing, s.step, Math.floor(s.pct / 2), s.error].join("|");
     if (k !== lastAi) { lastAi = k; if (sec === "iris" && visible) draw(); }
   });
+  initIA(() => { if (sec === "iris" && visible) draw(); });
   let lastHi = "";
   bus.on("histoire", (e) => { const k = [e.ecrite, e.n, e.aRefaire, e.attend, e.voix && e.voix.faites, e.cours && e.cours.etape + Math.floor((e.cours.fait / Math.max(1, e.cours.sur)) * 20)].join("|"); if (k !== lastHi) { lastHi = k; if (sec === "iris" && visible) draw(); } });
   let lastStt = "";
@@ -1054,7 +1088,8 @@ function mount(el) {
   H.radio.onStatus((r) => { raInfo = r; if (sec === "spotify" && visible) draw(); });
   const spVoir = () => H.spotify.installed().then((v) => { if (v === spApp) return; spApp = v; if (sec === "spotify" && visible) draw(); }).catch(() => {});
   spVoir(); setInterval(() => { if (visible && sec === "spotify") spVoir(); }, 5000); // installé entre-temps : la ligne disparaît
-  bus.on("spotify.lien", () => { if (sec === "spotify" && visible) draw(); });
+  bus.on("rapport", () => { if (sec === "profil" && visible) draw(); });
+bus.on("spotify.lien", () => { if (sec === "spotify" && visible) draw(); });
   bus.on("discord", (v) => { const k = v ? v.status + v.detail : ""; if (k !== lastDc) { lastDc = k; if (sec === "discord" && visible) draw(); } });
   bus.on("tablette", () => { if (sec === "tablette" && visible) draw(); });
   for (const k of ["clips", "clips-liste"]) bus.on(k, () => { if (sec === "clips" && visible) draw(); });

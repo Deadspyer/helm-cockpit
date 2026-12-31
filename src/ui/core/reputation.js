@@ -42,6 +42,7 @@ export async function lis(force = false) {
 }
 // Tes rangs réglés avant la 6.8 : une seule échelle par faction, sans date. Repris tels quels, comptés à partir de maintenant
 function reprend() {
+  retrouve();
   const l = regles(), vieux = Object.keys(l).filter((k) => !k.includes("|"));
   if (!vieux.length) return;
   for (const id of vieux) {
@@ -50,6 +51,14 @@ function reprend() {
     if (e && !l[e.k]) { const r = e.r.find((x) => x.n === v.n) || e.r[rangDe(e.r, v.min || 0)]; l[e.k] = { n: r.n, min: r.min, pts: r.min, at: new Date().toISOString() }; }
   }
   mem.set("rep", l);
+}
+// Rangs réglés pendant une panne du wiki, sous les noms de FleetYards (« @Faction|échelle ») : repris sous les clés du wiki dès qu'il revient
+function retrouve() {
+  const l = regles(), c = choix(); if (d.ech.some((e) => e.k[0] === "@") || !(Object.keys(l).some((k) => k[0] === "@") || Object.values(c).some((v) => String(v)[0] === "@"))) return;
+  const vers = (k, n) => { const [nom, ech] = k.slice(1).split("|"), des = d.ech.filter((e) => e.n === nom); return (des.find((e) => e.k.endsWith("|" + ech)) || des.find((e) => n && e.r.some((r) => r.n === n)) || {}).k; };
+  for (const k of Object.keys(l).filter((x) => x[0] === "@")) { const j = vers(k, l[k].n); if (j) { if (!l[j]) l[j] = l[k]; delete l[k]; } }
+  for (const [id, v] of Object.entries(c)) if (String(v)[0] === "@") { const j = v.split(/ (?=@)/).map((k) => vers(k)); if (j.every(Boolean)) c[id] = j.sort().join(" "); else delete c[id]; }
+  mem.set("rep", l); mem.set("rep.m", c);
 }
 // Le jeu a écrit ton rang lui-même (main/donnees/journal.json, « reputation ») : c'est lui qui a raison
 function rangDuJeu(r) {

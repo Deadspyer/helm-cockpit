@@ -113,6 +113,14 @@
    "mineur": 0.8
   }
  },
+ "elias": {
+  "nom": "Elias",
+  "genre": "m",
+  "role": "Le message perdu, sur Fréquence Orbite",
+  "radio": true,
+  "rev": 2,
+  "texte": "Ah… Des vaisseaux, petite, j'en ai vu passer. Les routes changent… les noms aussi. Moi, je marche encore. Doucement. Et le soir, je raconte."
+ },
  "gaspard": {
   "nom": "Gaspard",
   "genre": "m",

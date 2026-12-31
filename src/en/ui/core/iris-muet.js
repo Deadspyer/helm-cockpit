@@ -48,4 +48,4 @@ export const REVENUE = {
   militaire: ["Voice restored.", "Communications reopened.", "Back on the frequency."],
 };
 export const PARTIE = { elegante: "I'll be quiet, but I'm still taking orders.", piquante: "Muted. But I still do as I'm told, you know.", militaire: "Voice off. Orders still received." };
-export const REVENIR = (nom) => ` To hear me again: “${nom}, speak”.`;
+export const REVENIR = (nom) => ` To hear me again: “${nom}, speak”, or a tap on my eye.`;

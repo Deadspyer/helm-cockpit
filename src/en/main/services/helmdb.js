@@ -14,7 +14,7 @@
 //   discord_faits: petites choses qu'Iris retient sur eux, effaçables une par une
 //   flight_logs  : journaux de vol, un par vol, gardés pour toujours (~1 Ko chacun)
 //   refinery_jobs: travaux de raffinerie suivis (lus à l'écran du terminal ou notés à la main)
-//   map_markers  : tes repères de l'écran CARTE (un point au sol, ou dans l'espace près d'un astre)
+//   map_markers  : tes repères de l'écran CARTE (un point au sol, ou dans l'espace : x, y, z)
 // Le stock reste dans la base de Cargo Stock (ses propres tables : ressources, lieux, stocks…).
 const fs = require("fs");
 const path = require("path");
@@ -172,7 +172,7 @@ class HelmDb {
     this.db.exec("PRAGMA foreign_keys = ON"); // suites de questions supprimées avec leur réponse
     this.db.exec(SCHEMA);
     // Colonnes ajoutées après coup (bases déjà créées)
-    for (const sql of ["ALTER TABLE refinery_jobs ADD COLUMN materials TEXT"]) { try { this.db.exec(sql); } catch {} }
+    for (const sql of ["ALTER TABLE refinery_jobs ADD COLUMN materials TEXT", ...["x", "y", "z"].map((c) => `ALTER TABLE map_markers ADD COLUMN ${c} REAL`)]) { try { this.db.exec(sql); } catch {} }
     const p = (sql) => this.db.prepare(sql);
     this.q = {
       setAll: p("SELECT section, value FROM settings"),
@@ -225,7 +225,7 @@ class HelmDb {
       rfPut: p("INSERT INTO refinery_jobs (id, name, place, work_order, yield_scu, method, end_at, alert, said, src, created_at, materials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, place = excluded.place, work_order = excluded.work_order, yield_scu = excluded.yield_scu, method = excluded.method, end_at = excluded.end_at, alert = excluded.alert, said = excluded.said, materials = excluded.materials"),
       rfDel: p("DELETE FROM refinery_jobs WHERE id = ?"),
       mmAll: p("SELECT * FROM map_markers ORDER BY created_at DESC"),
-      mmPut: p("INSERT INTO map_markers (id, name, body, lat, lon, alt, dist, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, body = excluded.body, lat = excluded.lat, lon = excluded.lon, alt = excluded.alt, dist = excluded.dist, color = excluded.color, updated_at = excluded.updated_at"),
+      mmPut: p("INSERT INTO map_markers (id, name, body, lat, lon, alt, dist, x, y, z, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, body = excluded.body, lat = excluded.lat, lon = excluded.lon, alt = excluded.alt, dist = excluded.dist, x = excluded.x, y = excluded.y, z = excluded.z, color = excluded.color, updated_at = excluded.updated_at"),
       mmDel: p("DELETE FROM map_markers WHERE id = ?"),
     };
     this.purgeIris();
@@ -393,12 +393,13 @@ class HelmDb {
   rfDel(id) { this.q.rfDel.run(String(id)); }
 
   // ------------------------------------------------------------------ repères de la carte
-  mmAll() { return this.q.mmAll.all().map((r) => ({ id: r.id, n: r.name, p: r.body, lat: r.lat, lon: r.lon, alt: r.alt, dist: r.dist, c: r.color, at: r.created_at })); }
-  // Un repère incomplet ou hors de la planète n'entre pas
+  mmAll() { return this.q.mmAll.all().map((r) => ({ id: r.id, n: r.name, p: r.body, lat: r.lat, lon: r.lon, alt: r.alt, dist: r.dist, xyz: r.x == null ? null : [r.x, r.y, r.z], c: r.color, at: r.created_at })); }
+  // Un repère incomplet ou hors de la planète n'entre pas. xyz : sa place exacte dans l'espace, en mètres depuis l'étoile
   mmPut(r) {
     const n = String((r && r.n) || "").trim().slice(0, 60), p = String((r && r.p) || "").slice(0, 40), [lat, lon, alt, dist] = [r.lat, r.lon, r.alt || 0, r.dist == null ? null : r.dist].map((v) => (v === null ? null : Number(v)));
+    const [x, y, z] = Array.isArray(r.xyz) && r.xyz.length === 3 && r.xyz.every((v) => Number.isFinite(v) && Math.abs(v) < 1e14) ? r.xyz : [null, null, null];
     if (!n || !p || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180) || !Number.isFinite(alt) || (dist !== null && !(dist > 0))) return false;
-    this.q.mmPut.run(String(r.id).slice(0, 40), n, p, lat, lon, alt, dist, /^#[0-9a-f]{6}$/i.test(r.c) ? r.c : "#5eead4", Number(r.at) || Date.now(), Date.now());
+    this.q.mmPut.run(String(r.id).slice(0, 40), n, p, lat, lon, alt, dist, x, y, z, /^#[0-9a-f]{6}$/i.test(r.c) ? r.c : "#5eead4", Number(r.at) || Date.now(), Date.now());
     return true;
   }
   mmDel(id) { this.q.mmDel.run(String(id)); }

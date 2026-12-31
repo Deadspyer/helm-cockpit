@@ -1,12 +1,14 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// LOGISTIQUE › PLANS : plans (blueprints), ce qu'il faut pour les fabriquer, les missions qui les donnent, et la planification de
-// craft (planif.js). Données : API publique du Star Citizen Wiki (gardées sur ce PC, rafraîchies une fois par semaine).
+// LOGISTIQUE › CRAFTING : les blueprints, leur recette avec la qualité de chaque ressource et ce qu'elle change à l'objet (core/recette.js), les
+// missions qui les donnent, et la planification (planif.js). Données : API publique du Star Citizen Wiki, FleetYards quand il est en panne et
+// pour les qualités (gardées sur ce PC, rafraîchies une fois par semaine).
 // Une mission est « accessible » d'après tes rangs, réglés dans RÉPUTATION (core/reputation.js).
 import { icon } from "../core/icons.js";
 import { tap, onTap } from "../core/touch.js";
 import { mem, esc, bus } from "../core/util.js";
-import { toast, segmented, confirmHold } from "../core/ui.js";
+import { toast, segmented, confirmHold, numpad } from "../core/ui.js";
 import * as C from "../core/craft.js";
+import * as R from "../core/recette.js";
 import * as REP from "../core/reputation.js";
 import * as PL from "./planif.js";
 
@@ -15,6 +17,7 @@ const tyFr = C.sorte;
 
 let ongles = () => {}; // choisit l'onglet affiché
 let root = null, tab = mem.get("fab.tab", "bp") === "plan" ? "plan" : "bp", data = null, loading = false;
+let rec = null, quals = [], stock = []; // la recette ouverte, la qualité essayée pour chaque partie, et ton stock
 let search = "", type = "all", only = ["own", "hunt"].includes(mem.get("fab.only", "all")) ? mem.get("fab.only") : "all", sel = null, detail = null;
 const own = new Set(mem.get("bp.own", []));
 const hunt = mem.get("bp.hunt", []); // favoris (étoile), dans l'ordre où ils ont été ajoutés
@@ -23,6 +26,7 @@ const q = (s) => root.querySelector(s);
 let avant = mem.get("bp.avant", null); // { at, ids } : plans décochés d'un coup, à remettre si c'était une erreur
 // Changés sur un autre écran (tablette ou PC) : ceux d'ici suivent, sinon le prochain appui effacerait les nouveaux
 bus.on("mem", (k) => {
+  if (k === "bp.qual" && root && tab === "bp" && rec && rec.ok) { const l = R.choisies(sel, rec); if (l && l.join() !== quals.join()) { quals = l; drawSide(); } return; }
   if (/^bp\.(plan|reuni)$/.test(k) && root) return tab === "plan" ? PL.dessine() : redessine();
   if (!/^bp\.(own|hunt|got|avant)$/.test(k)) return;
   own.clear(); for (const id of mem.get("bp.own", [])) own.add(id);
@@ -120,13 +124,19 @@ function drawSide() {
   if (only === "hunt" && !sel) return drawHuntTotal(box);
   const b = data && data.list.find((x) => x.id === sel);
   if (!b) { box.innerHTML = `<p class="empty">Touche un blueprint pour voir sa recette.</p>`; return; }
-  const have = got[b.id] || [];
-  const d = detail && detail.id === b.id ? detail : null;
+  const have = got[b.id] || [], haut = box.scrollTop, meme = box.dataset.id === b.id;
+  const d = detail && detail.id === b.id ? detail : null, r = rec && rec.id === b.id ? rec : null, effets = !!r && r.ok && r.p.some((p) => p.e.length), l = effets ? R.calcule(r, quals) : [], choisi = quals.some(Boolean);
+  const suffit = effets && r.p.some((p) => p.e.length && R.duStock(p, stock));
+  box.dataset.id = b.id;
   box.innerHTML = `
-    <div class="bp-h"><h3>${esc(b.n)}</h3><small>${esc(tyFr(b.ty))}${b.g ? " · grade " + esc(b.g) : ""} · ${esc(dur(b.t))}</small></div>
-    <button class="hg-lie bp-plan" data-plan="${b.id}">${icon("workshop")}<span>${C.combien(b.id) ? `Planifié : ${C.combien(b.id)}` : "Planifier"}<small>${C.combien(b.id) ? "Un de plus dans ta liste" : "L'ajouter à ta liste de fabrication"}</small></span>${icon("plus")}</button>
-    <div class="bp-sec">RECETTE</div>
-    ${b.i.map((x) => `<button class="bp-ing ${have.includes(x.n) ? "on" : ""}" data-ing="${esc(x.n)}">${icon(have.includes(x.n) ? "check" : "mining")}<span>${esc(x.n)}</span><b>${qty(x)}</b></button>`).join("")}
+    <div class="cf-h"><div class="bp-h"><h3>${esc(b.n)}</h3><small>${esc(tyFr(b.ty))}${b.g ? " · grade " + esc(b.g) : ""} · ${esc(dur(b.t))}</small></div>
+      <button class="btn cf-plan" data-plan="${b.id}">${icon("workshop")}<span>${C.combien(b.id) ? `Planifié : ${C.combien(b.id)}` : "Planifier"}</span>${icon("plus")}</button></div>
+    <div class="cf-g"><div class="cf-ps">
+    ${effets ? `<div class="cf-tout"><button class="chip" data-cf="stock"${suffit ? "" : " disabled"}>${icon("crate")}<span>Mon stock</span></button><button class="chip" data-cf="haut">${icon("star")}<span>Tout à 1000</span></button><button class="chip" data-cf="base"${choisi ? "" : " disabled"}>${icon("back")}<span>De base</span></button></div>` : ""}
+    ${r && r.ok ? r.p.map((p, i) => partie(p, i, have)).join("")
+      : b.i.map((x) => `<button class="bp-ing ${have.includes(x.n) ? "on" : ""}" data-ing="${esc(x.n)}">${icon(have.includes(x.n) ? "check" : "mining")}<span>${esc(x.n)}</span><b>${qty(x)}</b></button>`).join("") + (r ? `<p class="note">Qualités indisponibles : ${esc(r.msg)}</p>` : "")}
+    </div><div class="cf-d">
+    ${effets ? `<div class="bp-sec">CE QUE ÇA DONNE</div><div class="cf-rs">${l.map((x) => `<div class="cf-r"><span>${esc(x.nom)}</span>${x.apres && x.ecart ? `<small class="num">${x.avant}</small>` : ""}<b class="num">${x.apres || (x.ecart ? "" : "—")}</b><i class="num ${x.c}">${x.ecart}</i></div>`).join("")}</div>` : r && r.ok ? `<p class="note">La qualité des ressources ne change rien à cet objet.</p>` : ""}
     <div class="bp-sec">MISSIONS QUI LE DONNENT</div>
     ${b.def ? `<p class="note">Disponible dès le départ.</p>` : !d ? `<p class="note">${b.m ? "Chargement des missions…" : "Aucune mission connue ne le donne."}</p>`
       : d.error ? `<p class="note">Indisponible : ${esc(d.error)}</p>`
@@ -135,7 +145,30 @@ function drawSide() {
           <b>${esc(m.title)}</b>
           <small>${esc(m.faction || m.giver)}${m.rank ? ` · rang ${esc(m.rank)}` : ""}${m.chance != null && m.chance < 1 ? ` · ${Math.round(m.chance * 100)} %` : ""}${m.systems.length ? " · " + esc(m.systems.join(", ")) : ""}</small>
           ${ok === true ? `<i>accessible</i>` : ok === false ? `<i>${esc(dit)}</i>` : ""}
-        </div>`; }).join("") : `<p class="note">Aucune mission connue ne le donne.</p>`}`;
+        </div>`; }).join("") : `<p class="note">Aucune mission connue ne le donne.</p>`}
+    ${r && r.ok ? `<p class="ach-src">Recette et qualités : FleetYards.net.</p>` : ""}</div></div>`;
+  if (meme) box.scrollTop = haut;
+}
+// Une partie de la recette : sa ressource, ce qu'il en faut, et les qualités à essayer. Celles de ton stock portent leur quantité
+const scuDit = (n) => String(+n.toFixed(2)).replace(".", ",");
+function partie(p, i, have) {
+  const a = R.reserve(stock, p.m), q = quals[i], il = R.manque(p, stock, q), on = have.includes(p.m), sur = R.agit(p);
+  return `<div class="cf-p"><button class="cf-m ${on ? "on" : ""}" data-ing="${esc(p.m)}" aria-label="${on ? "Je ne l'ai plus" : "Je l'ai"}">${icon(on ? "check" : "mining")}<span><b>${esc(p.m)}</b><small>${esc(p.n)}${sur.length ? " : " + esc(sur.join(", ")) : ""}${p.min ? ` · <i>${p.min} au moins</i>` : ""}</small></span>
+      <span class="cf-q">${il == null || !a.length ? "" : il > 0 ? `<small class="warn">manque ${scuDit(Math.max(0.01, il))}</small>` : `<small class="ok">en stock</small>`}<b class="num">${qty(p)}</b></span></button>
+    ${p.e.length ? `<div class="cf-c">${R.choix(p, stock, q).map((x) => { const s = a.find((y) => y.q === x); return `<button class="num${x === q ? " on" : ""}${s ? " st" : ""}" data-cf="q:${i}:${x}"${x < p.min ? " disabled" : ""}>${x}${s ? `<small>${scuDit(s.scu)} SCU</small>` : ""}</button>`; }).join("")}<button data-cf="autre:${i}" aria-label="Une autre qualité">${icon("keyboard")}</button></div>` : ""}</div>`;
+}
+async function essaie(a, i, v) {
+  if (!rec || !rec.ok) return;
+  const id = sel, p = rec.p[i];
+  if (a === "q") quals[i] = quals[i] === v ? null : v;
+  else if (a === "haut") quals = rec.p.map((x) => (x.e.length ? 1000 : null));
+  else if (a === "base") quals = rec.p.map(() => null);
+  else if (a === "stock") quals = rec.p.map((x) => (x.e.length ? R.duStock(x, stock) : null));
+  else if (a === "autre") {
+    const r = await numpad({ title: `Qualité : ${p.m}`, value: quals[i] || "", decimals: 0, min: Math.max(1, p.min), max: 1000 });
+    if (!r || sel !== id) return; quals[i] = r.value;
+  }
+  R.choisit(id, quals); drawSide();
 }
 function drawHuntTotal(box) {
   const tot = {};
@@ -154,20 +187,31 @@ function drawHuntTotal(box) {
     ${l.length ? l.map((x) => `<div class="bp-ing">${icon("mining")}<span>${esc(x.n)}</span><b>${[x.scu != null ? +x.scu.toFixed(2) + " SCU" : "", x.q != null ? "× " + x.q : ""].filter(Boolean).join(" · ")}</b></div>`).join("") : `<p class="note">Rien à réunir.</p>`}`;
 }
 async function open(id) {
-  sel = id; detail = null;
+  sel = id; detail = rec = null; quals = [];
   drawPlans();
-  const b = data.list.find((x) => x.id === id);
-  if (!b || b.def || !b.m) return;
-  const [d] = await Promise.all([H.bp.detail(id), REP.lis().catch(() => null)]);
+  const b = data.list.find((x) => x.id === id); if (!b) return;
+  recette(b);
+  if (b.def || !b.m) return;
+  // Les missions d'abord ; tes rangs ensuite, ils peuvent se faire attendre la toute première fois
+  const missions = async () => { const d = await H.bp.detail(id).catch((e) => ({ error: e.message, missions: [] })); if (sel === id) { detail = { missions: [], ...d, id }; drawSide(); } };
+  await missions(); await REP.lis().catch(() => null);
   if (sel !== id) return;
-  detail = { ...d, id };
+  if (detail.missions.some((m) => m.rank && m.rankRep == null)) return missions();
+  drawSide();
+}
+// Sans choix de ta part, chaque partie prend la meilleure qualité de ton stock qui suffit ; rien en stock : l'objet de base
+async function recette(b) {
+  const [r, s] = await Promise.all([R.lit(b.id), H.stock.all().catch(() => null)]);
+  if (sel !== b.id) return;
+  stock = (s && s.ressources) || []; rec = { ...r, id: b.id };
+  if (r.ok) { quals = R.choisies(b.id, r) || r.p.map((p) => (p.e.length ? R.duStock(p, stock) : null)); if (b.i.some((x) => x.scu == null && x.q == null)) b.i = r.i; }
   drawSide();
 }
 
 function draw() {
   for (const v of root.querySelectorAll("[data-pane]")) v.hidden = v.dataset.pane !== tab;
   const ver = data && data.version ? data.version.split("-")[0] : "";
-  q(".fab-ver").innerHTML = ver ? `<small>BLUEPRINTS DU WIKI</small><b class="num">${esc(ver)}</b>` : "";
+  q(".fab-ver").innerHTML = ver ? `<small>BLUEPRINTS DU WIKI</small><b class="num">${esc(ver)}</b>` : data && data.fy ? `<small>LE WIKI NE RÉPOND PAS</small><b>FleetYards</b>` : "";
   if (tab === "bp") drawPlans();
   else PL.montre();
 }
@@ -181,7 +225,7 @@ function mount(el) {
     <button class="btn ghost icon-only fab-reload" aria-label="Mettre à jour les blueprints">${icon("refresh")}</button></div>
   <div class="sp-body bp-body" data-pane="bp">
     <div class="bp-types"></div>
-    <div class="bp-main"><div class="bp-list scroll"></div><div class="bp-side card scroll"></div></div>
+    <div class="bp-main cf-main"><div class="bp-list scroll"></div><div class="bp-side card scroll"></div></div>
   </div>
   <div class="sp-body bp-body" data-pane="plan" hidden><div class="bp-main pl-main"></div></div>`;
   ongles = segmented(q(".fab-tabs"), [{ id: "bp", label: "BLUEPRINTS", icon: "layers" }, { id: "plan", label: "PLANIFIER", icon: "workshop" }], tab, (v) => { tab = v; mem.set("fab.tab", v); draw(); });
@@ -198,6 +242,7 @@ function mount(el) {
   onTap(q('.bp-body[data-pane="bp"] .bp-list'), "[data-hunt]", (b) => { const id = b.dataset.hunt, i = hunt.indexOf(id); if (i >= 0) hunt.splice(i, 1); else hunt.push(id); saveAll(); drawPlans(); });
   onTap(q('.bp-body[data-pane="bp"] .bp-list'), "[data-own]", (b) => { const id = b.dataset.own; if (own.has(id)) own.delete(id); else own.add(id); saveAll(); drawPlans(); });
   onTap(q('.bp-body[data-pane="bp"] .bp-list'), "[data-bp]", (b, e) => { if (e && e.target && e.target.closest && e.target.closest("[data-hunt],[data-own]")) return; open(b.dataset.bp); });
+  onTap(q('.bp-body[data-pane="bp"] .bp-side'), "[data-cf]", (b) => { const [a, i, v] = b.dataset.cf.split(":"); essaie(a, Number(i), Number(v)); });
   onTap(q('.bp-body[data-pane="bp"] .bp-side'), "[data-plan]", (b) => { C.regle(b.dataset.plan, C.combien(b.dataset.plan) + 1); drawSide(); toast(`Dans ta liste : ${C.combien(b.dataset.plan)}. Les ressources sont dans PLANIFIER.`, "ok"); });
   onTap(q('.bp-body[data-pane="bp"] .bp-side'), "[data-ing]", (b) => { if (!sel) return; const l = (got[sel] = got[sel] || []), n = b.dataset.ing, i = l.indexOf(n); if (i >= 0) l.splice(i, 1); else l.push(n); saveAll(); drawSide(); });
   bus.on("gamenote", ({ raw, plan }) => { if (plan) { recus.push(raw); if (coche() && tab === "bp") drawPlans(); } });
@@ -218,7 +263,7 @@ export default {
   id: "fab",
   mount,
   // Rien ne part vers le wiki tant que tu n'ouvres pas l'écran
-  // « plans » : l'onglet PLANS ou PLANIFIER, le dernier regardé
+  // « plans » : l'onglet BLUEPRINTS ou PLANIFIER, le dernier regardé
   show({ view } = {}) { if (view === "bp" || view === "plan") { tab = view; mem.set("fab.tab", tab); ongles(tab); } if (!data) load(); draw(); },
   hide() {},
   frame() {},

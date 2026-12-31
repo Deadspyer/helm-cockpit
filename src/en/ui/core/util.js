@@ -8,6 +8,8 @@ export const HELM = WEB ? "/helm/" : "helm://"; // modèles, images de vaisseaux
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const clamp01 = (v) => clamp(v || 0, 0, 1);
 
+// La page d'un morceau chez Spotify, pour un téléphone ou une tablette. Un fichier du PC n'en a pas : l'accueil
+export const pageSpotify = (uri) => { const m = /^spotify:(track|episode|album|artist|playlist|show):([A-Za-z0-9]{8,64})$/.exec(uri || ""); return "https://open.spotify.com/" + (m ? m[1] + "/" + m[2] : ""); };
 export function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }

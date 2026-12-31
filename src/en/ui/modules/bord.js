@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Écran BORD. À gauche, le vaisseau et ses instruments, toujours là. En haut, une seule barre de pages.
+// Écran COCKPIT. À gauche, le vaisseau et ses instruments, toujours là. En haut, une seule barre de pages.
 // Au milieu, la page choisie (au doigt, ou d'après ce que tu fais) ; à droite, ses touches ; en bas, les principales.
 //   VOL, ÉNERGIE, BOUCLIERS, ARMES, SYSTÈMES, QUANTUM, APPROCHE, SCAN, MINAGE, (SALVAGE), À PIED
 // L'affichage suit la télémétrie ; seules tes touches envoient une commande (une touche = une commande).

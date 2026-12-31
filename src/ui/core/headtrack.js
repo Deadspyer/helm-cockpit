@@ -130,7 +130,6 @@ export function stop(keepRetry = false) {
   if (state.status !== "off") { state.pose = null; setStatus("off"); store.pose = { state: "off" }; bus.emit("pose", { state: "off" }); }
 }
 
-export const isRunning = () => running;
 
 function loop(my) {
   if (my !== gen) return;

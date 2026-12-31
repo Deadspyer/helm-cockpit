@@ -32,7 +32,7 @@ const seTouchent = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < 
 function stations(c, L, x, h, touche, t, pris) {
   let haut = 0; const police = `600 ${t}px Rajdhani, sans-serif`;
   for (const s of L) {
-    const l = boiteNom(c, s.n, 0, 0, 1, { police })[2], places = [24, 52, 80].flatMap((e) => [[x - l / 2 + 11, 1], [x, 1], [x, -1]].map(([X, cote]) => ({ X, Y: h - e, cote, b: boiteNom(c, s.n, X, h - e, cote, { police }) })));
+    const l = boiteNom(c, s.n, 0, 0, 1, { police })[2], places = [24, 38, 52, 80].flatMap((e) => [[x - l / 2 + 11, 1], [x, 1], [x, -1]].map(([X, cote]) => ({ X, Y: h - e, cote, b: boiteNom(c, s.n, X, h - e, cote, { police }) })));
     const { X, Y, cote, b } = places.find((p) => p.b[0] > 4 && p.b[0] + p.b[2] < LA - 4 && !pris.some((q) => seTouchent(p.b, q))) || places[0];
     mat(c, x, h - 1, x, Y + PIED, SORTES[sorte(s)].c, false);
     balise(c, sorte(s), X, Y, { nom: s.n, cote, police }); pris.push(b); touche.push([X, Y, "lieu", s.n, 24, cote], [b[0] + b[2] / 2, Y, "lieu", s.n, 24, cote], [X + cote * (b[2] - 24), Y, "lieu", s.n, 24, cote]); haut = Math.max(haut, h - Y + 10);
@@ -89,37 +89,50 @@ function etiquette(c, x, y, titre, sous, enHaut, cote = 0, pris = []) {
   c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(titre, bx + 13, by + 23); if (sous) { c.font = "600 17px Rajdhani, sans-serif"; c.fillStyle = "#a9e4ff"; c.fillText(sous, bx + 13, by + 43); }
 }
 
-// Le système. e : { s (prepare), t, rot, vu (point choisi), roches, nuit, ms, pret, reperes(planete), stations(planete), moi: { p, x },
+// Le système. e : { s (prepare), t, rot, vu (point choisi), roches, nuit, ms, pret, reperes(planete), stations(planete), moi: { p, x, ou },
+// loin (tes repères dans l'espace, { id, n, c, sous, d, a, on }), ou : { d, a } ta position lue dans l'espace,
 // saut : { de, a : { p } une planète, { x } un point de l'espace ou { j } un jump point, … } }
 // Rend ce qui se touche : [x, y, sorte, quoi]
 export function systeme(c, e) {
+  // e.passe : les filtres de services ; ce qui ne passe pas s'efface à moitié
   const { s, t, rot, vu } = e, touche = [], P = s.planetes.map((p) => lieu(p.o, p.a + rot)), rayon = (i) => s.planetes[i].t * (1 + P[i][2] * 0.16);
   fond(c); c.strokeStyle = "#39c4ff"; c.lineWidth = 1; c.globalAlpha = 0.13; for (let a = 0; a < 360; a += 30) { const p = lieu(BORD, a + rot); c.beginPath(); c.moveTo(X0, Y0); c.lineTo(p[0], p[1]); c.stroke(); }
   anneau(c, BORD, PLAT, 0.5); for (const p of s.planetes) anneau(c, p.o, PLAT, 0.5);
-  if (e.roches) for (const r of s.ceintures) { const on = vu && vu.n === r.n, [a, b] = r.r.map(s.ech); if (on) for (const o of [a, b]) anneau(c, o, PLAT, 0.9, 2, VISE); roches(c, 1100, a, b, PLAT, X0, Y0, rot * RAD + t * 0.01, undefined, 2.3); const y = Y0 - b * PLAT - 9, nom = r.n.toUpperCase(), pose = s.espace.filter((q) => !/ast/.test(q.g)).map((q) => lieu(Math.min(405, s.ech(q.d)), q.a + rot)), x = [-12, -80, 60, -140, 120].map((d) => X0 + d).find((X) => { const q = boite(c, nom, X, y, 21); return !pose.some((p) => seTouchent(q, [p[0] - 13, p[1] - 13, 26, 26])); }) || X0 - 12; mot(c, nom, x, y, on ? "#9ff5e6" : "#e9d9b8", on ? 21 : 18); }
+  const pris = [];
+  if (e.roches) for (const r of s.ceintures) { const on = vu && vu.n === r.n, [a, b] = r.r.map(s.ech); if (on) for (const o of [a, b]) anneau(c, o, PLAT, 0.9, 2, VISE); roches(c, 1100, a, b, PLAT, X0, Y0, rot * RAD + t * 0.01, undefined, 2.3); const y = Y0 - b * PLAT - 9, nom = r.n.toUpperCase(), pose = s.espace.filter((q) => !/ast/.test(q.g)).map((q) => lieu(Math.min(405, s.ech(q.d)), q.a + rot)), x = [-12, -80, 60, -140, 120].map((d) => X0 + d).find((X) => { const q = boite(c, nom, X, y, 21); return !pose.some((p) => seTouchent(q, [p[0] - 13, p[1] - 13, 26, 26])); }) || X0 - 12; mot(c, nom, x, y, on ? "#9ff5e6" : "#e9d9b8", on ? 21 : 18); pris.push(boite(c, nom, x, y, 18)); }
   const g = c.createRadialGradient(X0, Y0, 4, X0, Y0, 66); g.addColorStop(0, "#fff6d8"); g.addColorStop(0.28, "#ffd27a"); g.addColorStop(0.34, "#ffb84a55"); g.addColorStop(1, "#ffb84a00"); c.fillStyle = g; c.beginPath(); c.arc(X0, Y0, 66, 0, TOUR); c.fill();
-  for (const x of s.sauts) { const p = lieu(BORD, x.a + rot); porte(c, x.n, p, t); touche.push([p[0], p[1], "saut", x.vers, 46]); }
-  let toiEn = null; const pris = [];
+  const terne = (x) => !!e.passe && !e.passe(x); let toiEn = null;
+  for (const x of s.sauts) { const p = lieu(BORD, x.a + rot), on = !!vu && vu.saut === x.vers; c.globalAlpha = terne(x) && !on ? 0.3 : 1; porte(c, x.n, p, t); c.globalAlpha = 1; if (on) for (let k = 0; k < 4; k++) { c.strokeStyle = VISE; c.lineWidth = 2; c.beginPath(); c.arc(Math.max(44, Math.min(LA - 44, p[0])), p[1], 40, k * (TOUR / 4) + 0.35 + t * 0.25, k * (TOUR / 4) + 1.22 + t * 0.25); c.stroke(); } touche.push([p[0], p[1], "saut", x.vers, 46]); if (e.moi && e.moi.x === x.n + " Gateway") toiEn = [Math.max(44, Math.min(LA - 44, p[0])), p[1] - 40]; }
   for (const i of s.planetes.keys().toArray().sort((a, b) => P[a][2] - P[b][2])) {
     const p = s.planetes[i], [x, y] = P[i], r = rayon(i), k = e.reperes(p.n); astre(c, p.n, x, y, r, e); mot(c, p.n.toUpperCase(), x, y + r + 26, "#fff", 21); if (k) mot(c, k, x, y + r + 46, "#5eead4", 17);
-    touche.push([x, y, "planete", p.n, 70]); pris.push(boite(c, p.n.toUpperCase(), x, y + r + 26, 21)); if (e.moi && e.moi.p === p.n && !e.moi.x) toiEn = [x, y - r - 12];
+    touche.push([x, y, "planete", p.n, 70]); pris.push(boite(c, p.n.toUpperCase(), x, y + r + 26, 21)); if (k) pris.push(boite(c, k, x, y + r + 46, 17)); if (e.moi && e.moi.p === p.n && !e.moi.x) toiEn = [x, y - r - 12];
   }
   // Points de Lagrange : L1 et L2 de part et d'autre de leur planète, plus loin qu'en vrai, sinon elle les cacherait
   const fam = vu && vu.lag ? vu.p : null, places = new Map();
   for (const x of s.lagrange) { const i = s.planetes.findIndex((p) => p.n === x.p), p = P[i], pres = x.no < 3, a = (s.planetes[i].a + rot) * RAD, sens = x.no === 1 ? -1 : 1, dx = Math.cos(a) * sens, dy = Math.sin(a) * 0.14 * sens, r = (rayon(i) + 17) / Math.hypot(dx, dy); places.set(x.n, [...(pres ? [p[0] + dx * r, p[1] + dy * r] : lieu(s.planetes[i].o, x.a + rot)), pres, dx < 0 ? -1 : 1, i]); }
   for (const x of s.lagrange) {
     const [X, Y, pres] = places.get(x.n); touche.push([X, Y, "lieu", x.n, 22]); if (e.moi && e.moi.x === x.n) toiEn = [X, Y - 14]; if (vu && vu.lag && vu.n === x.n) continue;
-    c.globalAlpha = fam && fam !== x.p ? 0.28 : 1; lagrange(c, X, Y, !!x.st); if (!fam || fam === x.p) mot(c, "L" + x.no, X, Y + (pres ? -13 : 23), x.st ? "#b9dff0" : "#86aabd", 15); c.globalAlpha = 1; pris.push([X - 11, Y - (pres ? 27 : 9), 22, 36]);
+    c.globalAlpha = (fam && fam !== x.p) || terne(x) ? 0.28 : 1; lagrange(c, X, Y, !!x.st); if (!fam || fam === x.p) mot(c, "L" + x.no, X, Y + (pres ? -13 : 23), x.st ? "#b9dff0" : "#86aabd", 15); c.globalAlpha = 1; pris.push([X - 11, Y - (pres ? 27 : 9), 22, 36]);
   }
   for (const [i, p] of s.planetes.entries()) { const [x, y] = P[i], k = stations(c, e.stations(p.n), x, y - rayon(i), touche, 17, pris); if (e.moi && e.moi.p === p.n && !e.moi.x) toiEn[1] -= k; }
   // Stations et villes hors des planètes. Les bases d'astéroïdes, trop nombreuses, ne se montrent que choisies. Sur une planète qui a déjà sa station : un point, au bord
-  for (const x of s.espace) { const on = vu && vu.n === x.n && vu.g === x.g; if (/ast/i.test(x.g) && !on) continue; let [X, Y] = lieu(Math.min(405, s.ech(x.d)), x.a + rot); const c0 = P.findIndex((p, j) => Math.hypot(p[0] - X, p[1] - Y) < rayon(j) + 8); const serre = c0 >= 0 && e.stations(s.planetes[c0].n).length > 0; if (c0 >= 0) { [X, Y] = P[c0]; const r = rayon(c0) + 12; if (serre) { X += (r - 2) * 0.74; Y -= (r - 2) * 0.67; } else { Y -= r; if (toiEn && toiEn[0] === X) toiEn[1] -= 16; } } if (e.moi && e.moi.x === x.n) toiEn = [X, Y - 14]; if (on) { etiquette(c, X, Y, x.n, x.g, Y < Y0, 0, pris); balise(c, sorte(x), X, Y, { etat: "vu" }); continue; } touche.push([X, Y, "lieu", x.n, 22]); if (serre) { point(c, sorte(x), X, Y); continue; } const v = x.g === "City"; balise(c, sorte(x), X, Y, v ? { nom: x.n, cote: X > LA - 130 ? -1 : 1, police: "700 17px Rajdhani, sans-serif" } : {}); }
+  for (const x of s.espace) { const on = vu && vu.n === x.n && vu.g === x.g; if (/ast/i.test(x.g) && !on) continue; let [X, Y] = lieu(Math.min(405, s.ech(x.d)), x.a + rot); const c0 = P.findIndex((p, j) => Math.hypot(p[0] - X, p[1] - Y) < rayon(j) + 8); const serre = c0 >= 0 && e.stations(s.planetes[c0].n).length > 0; if (c0 >= 0) { [X, Y] = P[c0]; const r = rayon(c0) + 12; if (serre) { X += (r - 2) * 0.74; Y -= (r - 2) * 0.67; } else { Y -= r; if (toiEn && toiEn[0] === X) toiEn[1] -= 16; } } if (e.moi && e.moi.x === x.n) toiEn = [X, Y - 14]; if (on) { etiquette(c, X, Y, x.n, x.g, Y < Y0, 0, pris); balise(c, sorte(x), X, Y, { etat: "vu" }); continue; } touche.push([X, Y, "lieu", x.n, 22]); c.globalAlpha = terne(x) ? 0.3 : 1; if (serre) point(c, sorte(x), X, Y); else balise(c, sorte(x), X, Y, x.g === "City" ? { nom: x.n, cote: X > LA - 130 ? -1 : 1, police: "700 17px Rajdhani, sans-serif" } : {}); c.globalAlpha = 1; }
   if (vu && vu.lag && places.has(vu.n)) {
     const [X, Y, pres, cote, i] = places.get(vu.n);
     if (!pres) { const p = s.planetes[i], a1 = (p.a + rot) * RAD, d = demi(vu.a - p.a), b = (p.t + 9) / p.o; c.save(); c.strokeStyle = VISE; c.lineWidth = 3; c.lineCap = "round"; c.setLineDash([1, 9]); c.lineDashOffset = -t * 14; c.beginPath(); c.ellipse(X0, Y0, p.o, p.o * PLAT, 0, a1 + Math.sign(d) * b, a1 + d * RAD - Math.sign(d) * 0.05, d < 0); c.stroke(); c.restore(); }
     etiquette(c, X, Y, vu.n, vu.st, pres || Y < Y0, pres ? cote : 0, pris); lagrange(c, X, Y, !!vu.st, true);
     c.strokeStyle = VISE; c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(X, Y, 18, k * (TOUR / 4) + 0.35 + t * 0.25, k * (TOUR / 4) + 1.22 + t * 0.25); c.stroke(); }
   }
+  // Ta position lue dans l'espace, et tes repères posés là : à leur vraie place, ou au bord de la planète qui les cacherait
+  const pose = (o, i) => { const [X, Y] = lieu(Math.min(405, s.ech(o.d)), o.a + rot), k = P.findIndex((p, j) => Math.hypot(p[0] - X, p[1] - Y) < rayon(j) + 8); if (k < 0) return [X, Y]; const r = rayon(k) + 18, a = i * RAD; return [P[k][0] + Math.cos(a) * r, P[k][1] + Math.sin(a) * r]; };
+  if (e.moi && e.moi.ou) toiEn = pose(e.moi.ou, 200);
+  const loins = (e.loin || []).map((y, i) => ({ y, p: pose(y, -20 - ((i * 35) % 105)) })).sort((a, b) => a.y.on - b.y.on);
+  for (const { y, p: [X, Y] } of loins) {
+    if (y.on && toiEn) { c.save(); c.strokeStyle = y.c; c.lineWidth = 2.5; c.setLineDash([3, 9]); c.lineDashOffset = -t * 18; c.beginPath(); c.moveTo(toiEn[0], toiEn[1] + 5); c.lineTo(X, Y); c.stroke(); c.restore(); }
+    if (y.on) etiquette(c, X, Y, y.n, y.sous, Y < Y0, 0, pris); ancre(c, X, Y + 11, y.c, y.on); touche.push([X, Y, "repere", y.id, 28]);
+    const b = boite(c, y.n, X, Y - 20, 17); if (!y.on && !pris.some((q) => seTouchent(b, q))) { mot(c, y.n, X, Y - 20, "#fff", 17); pris.push(b); }
+  }
+  if (toiEn && loins.some(({ p }) => Math.hypot(p[0] - toiEn[0], p[1] - toiEn[1]) < 34)) toiEn = [toiEn[0], toiEn[1] - 30]; // tout près d'un repère : au-dessus de son ancre
   if (toiEn) toi(c, toiEn[0], toiEn[1], t);
   if (e.saut) {
     const ou = (q) => { if (q.d != null) { const p = lieu(Math.min(405, s.ech(q.d)), q.a + rot); return [p[0], p[1], 8]; } if (q.j) { const x = s.sauts.find((y) => y.vers === q.j), p = x && lieu(BORD, x.a + rot); return p && [p[0], p[1], 30]; } if (q.x) { const l = places.get(q.x), x = !l && s.espace.find((y) => y.n === q.x), p = l || (x && lieu(Math.min(405, s.ech(x.d)), x.a + rot)); return p && [p[0], p[1], 8]; } const i = s.planetes.findIndex((p) => p.n === q.p); return i >= 0 ? [P[i][0], P[i][1], rayon(i)] : null; }, a = ou(e.saut.de), b = ou(e.saut.a);

@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// LOGISTIQUE › PLANS › PLANIFIER : les objets que tu veux fabriquer, en quelle quantité, et la liste des ressources à réunir : ce que tu as
+// LOGISTIQUE › CRAFTING › PLANIFIER : les objets que tu veux fabriquer, en quelle quantité, et la liste des ressources à réunir : ce que tu as
 // déjà dans STOCK, ce qui manque, où l'acheter et combien ça coûte (prix d'UEX), ou où le miner.
 import { icon } from "../core/icons.js";
 import { onTap } from "../core/touch.js";
@@ -28,6 +28,7 @@ export async function montre() {
   dessine();
   const s = await H.stock.all().catch(() => null);
   stock = (s && s.ressources) || [];
+  await C.complete(plans());
   dessine(); lisPrix();
 }
 async function lisPrix() {
@@ -86,6 +87,7 @@ async function action(b) {
     const nom = cherche(v.trim())[0], meme = l.filter((p) => p.n === nom), p = meme.find(aMoi) || meme[0]; // même nom deux fois : celui que tu as
     if (!p) return toast(`Aucun blueprint ne s'appelle « ${v.trim()} »`, "warn");
     C.regle(p.id, C.combien(p.id) + 1); annule = null; dessine();
+    if (await C.complete(l)) dessine();
     return lisPrix();
   }
   const e = C.besoins(l, stock)[Number(x)];

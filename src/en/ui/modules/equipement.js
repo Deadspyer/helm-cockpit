@@ -8,6 +8,7 @@ import { store } from "../core/store.js";
 import { toast, sheet, segmented, choose, keyboard, confirmHold } from "../core/ui.js";
 import { lieux } from "../data/decks.js";
 import * as EQ from "../core/equip.js";
+import * as ST from "../core/stats.js";
 import { BONUS, total, lourd, effets, fx, modOf, headOf, headsFor, signe } from "../core/fracture-calc.js";
 import { BUTS, calcule, aligne, conseil, conseils, pourquoi } from "../core/minage-auto.js";
 import { GADGETS, MODULES } from "../data/minage-equip.js";
@@ -18,28 +19,29 @@ let ouverte = null; // une seule fenêtre à la fois
 
 export async function ouvre(c, f, nom, vueCourses = false, ferme = () => {}) {
   if (ouverte) ouverte();
-  let e = null, gad = "", actifs = false, prevu = false, prix = {}, vue = "", dessine = () => {}, annule = null;
+  let e = null, gad = "", actifs = false, prevu = false, prix = {}, vue = "", fiche = null, muette = "", dessine = () => {}, annule = null;
   sheet({
     title: "Loadout · " + nom, ico: "workshop", size: "full", cls: "hq-sheet", onClose: () => { ouverte = null; dessine = () => {}; ferme(); },
     body: (el, close) => {
       ouverte = close;
       el.innerHTML = `<p class="empty">Reading the slots…</p>`;
       EQ.lit(c, f).then((r) => {
-        e = r; vue = vueCourses || !e.mine ? "courses" : "bonus"; prevu = minePrevue();
+        e = r; vue = vueCourses ? "courses" : e.mine ? "bonus" : "stats"; prevu = minePrevue();
         if (!e.slots.length) { el.innerHTML = `<p class="empty">No known slot for this ship.</p>`; return; }
         el.innerHTML = `<div class="hq-cols"><div class="hq-gauche"><div class="hq-slots scroll"></div><div class="hq-bas"></div></div><div class="hq-cote card"><div class="hq-haut"><div class="hq-onglets"></div><div class="hq-outils"></div></div><div class="hq-vue scroll"></div></div></div>`;
         onTap(el.querySelector(".hq-slots"), "[data-s]", (b) => piece(e.slots.find((s) => s.id === b.dataset.s)));
         onTap(el.querySelector(".hq-cote"), "[data-c]", (b) => cote(b.dataset.c));
         onTap(el.querySelector(".hq-bas"), "[data-o]", origine);
-        const onglet = e.mine ? segmented(el.querySelector(".hq-onglets"), [{ id: "bonus", label: "BONUS" }, { id: "courses", label: "TO BUY" }], vue, (v) => { vue = v; dessine(); }) : () => {};
+        const onglet = segmented(el.querySelector(".hq-onglets"), [...(e.mine ? [{ id: "bonus", label: "BONUS" }] : []), { id: "stats", label: "STATS" }, { id: "courses", label: "TO BUY" }], vue, (v) => { vue = v; dessine(); });
         dessine = () => {
           onglet(vue);
           el.querySelector(".hq-slots").innerHTML = emplacements();
           el.querySelector(".hq-bas").innerHTML = bas();
           el.querySelector(".hq-outils").innerHTML = vue === "bonus" ? outils() : "";
-          el.querySelector(".hq-vue").innerHTML = vue === "bonus" ? bonus() : achats();
+          el.querySelector(".hq-vue").innerHTML = vue === "bonus" ? bonus() : vue === "stats" ? stats() : achats();
         };
         dessine(); chiffre();
+        ST.lit(f.slug).then((x) => { fiche = x; }, (x) => { muette = x.message; }).then(() => { if (el.isConnected && vue === "stats") dessine(); });
       }).catch((x) => { el.innerHTML = `<p class="empty">Slots unavailable: ${esc(x.message)}.</p>`; });
     },
   });
@@ -63,7 +65,7 @@ export async function ouvre(c, f, nom, vueCourses = false, ferme = () => {}) {
       const une = (s) => {
         const vide = !s.monte, seul = l.filter((x) => x.k === s.k).length < 2;
         const nom = s.k === "minemod" ? `MODULE ${s.j + 1}` : s.k === "minage" && e.mine ? "HEAD" : [k === "quantique" || k === "outil" ? EQ.SORTES[s.k].toUpperCase() : "", seul ? "" : s.p].filter(Boolean).join(" · ");
-        const quoi = `<span>${esc(nom || "SIZE " + s.max)}</span>${nom && s.k !== "minemod" ? `<i>T${s.max}</i>` : ""}`;
+        const quoi = `<span>${esc(nom || "SIZE " + s.max)}</span>${nom && s.k !== "minemod" ? `<i>S${s.max}</i>` : ""}`;
         return `<button class="hq-s${s.monte !== s.o ? " mod" : ""}${s.prevu ? " prev" : ""}" data-s="${esc(s.id)}"${s.fixe ? " disabled" : ""}><small>${quoi}</small><b${vide ? ` class="vide"` : ""}>${vide ? (s.pas ? "with the planned head" : "empty") : esc(s.monte)}</b>${s.prevu ? `<em>${icon("cart")}${esc(s.prevu)}</em>` : ""}</button>`;
       };
       const rangs = k === "minage" && e.mine ? e.mine.seats.map((p, i) => `<div class="hq-poste">${p ? `<span>${p}</span>` : ""}${l.filter((s) => s.id.startsWith(`mine.${i}.`)).map(une).join("")}</div>`).join("") : `<div class="hq-grille${l.length > 1 && l.some((s) => s.p.length > 18) ? " large" : ""}">${l.map(une).join("")}</div>`;
@@ -106,6 +108,17 @@ export async function ouvre(c, f, nom, vueCourses = false, ferme = () => {}) {
         ${BONUS.filter((b) => !rien.includes(b)).map(([k, n, s]) => `<tr><th>${n}</th>${col.map((x) => val(x, k, s)).join("")}</tr>`).join("")}</tbody></table>
       <div class="hq-lourd"><span>HEAVIEST ROCK${multi ? ", ALL 3 TOGETHER" : ""}</span>${[0, 25, 50, 75].map((r) => `<div><b class="num">${nb(lourd(t, r))}</b><small>resistance ${r}%</small></div>`).join("")}</div>
       ${rien.length ? `<p class="hq-sans">No effect: ${rien.map((b) => b[1].toLowerCase()).join(", ")}.</p>` : ""}`;
+  }
+  // ------------------------------------------------------------------ à droite : les stats du vaisseau avec ces pièces
+  const compte = (quoi) => ST.calcule(fiche, e.slots.filter((s) => !s.pas), quoi);
+  function stats() {
+    if (!fiche) return `<p class="empty">${muette ? "Stats unavailable: " + esc(muette) + "." : "Reading the figures…"}</p>`;
+    const { changes: m, prevus: p } = EQ.ecarts(e), C = [compte((s) => s.o)], T = ["STOCK"]; if (m) { C.push(compte((s) => s.monte)); T.push("FITTED"); } if (p) { C.push(compte((s) => s.prevu || s.monte)); T.push("PLANNED"); }
+    const der = C[C.length - 1], n = der.nbBou - der.actifs;
+    return `<table class="hq-tab hq-st">${C.length > 1 ? `<thead><tr><th></th>${T.map((t) => `<th>${t}</th>`).join("")}</tr></thead>` : ""}${ST.groupes(C).map((g) => `<tbody><tr class="hq-tg"><th colspan="${C.length + 1}">${icon(g.ico)}${g.titre}</th></tr>${g.l.map((l) => `<tr><th>${l.nom}</th>${l.cases.map((c) => `<td class="num ${c.c}">${c.t}</td>`).join("")}</tr>`).join("")}</tbody>`).join("")}</table>
+      <div class="hq-lourd"><span>THE SHIP ITSELF</span>${ST.fixes(fiche).map(([k, v]) => `<div><b class="num">${v}</b><small>${k}</small></div>`).join("")}</div>
+      ${n > 0 ? `<p class="hq-sans">${n > 1 ? `${n} shields are backups: not counted.` : "One shield is a backup: not counted."}</p>` : ""}${der.sans.length ? `<p class="hq-sans">No figures, not counted: ${[...new Set(der.sans)].map(esc).join(", ")}.</p>` : ""}
+      <p class="hq-note">Worked out by Helm from the fleetyards.net pages. The signatures are a rough guide: in game, they follow your power distribution.</p>`;
   }
   async function cote(a) {
     if (a === "auto") return auto();
@@ -208,7 +221,7 @@ export async function ouvre(c, f, nom, vueCourses = false, ferme = () => {}) {
           if (!p) { el.querySelector(".hq-detail").innerHTML = ""; return; }
           const monte = cibles.every((x) => x.monte === choix), prevue = !!choix && cibles.every((x) => x.prevu === choix);
           el.querySelector(".hq-detail").innerHTML = `<div class="hq-d-h"><h3>${p.vide ? "Empty" : esc(p.n)}</h3><small>${esc(p.h ? (p.h.active ? `Active module · ${p.h.uses} × ${p.h.secs} s` : p.h.size ? `Range ${p.h.opt} to ${p.h.far} m` : p.vide ? "" : "Passive module") : [p.m, sous(p)].filter(Boolean).join(" · "))}</small></div>
-            <div class="hq-d-c scroll">${mine ? `${p.h ? `<div class="hq-fx">${effets(p.h).map((x) => `<span class="${x.c}">${x.nom} <b class="num">${signe(x.v)}</b></span>`).join("")}</div>` : ""}${avis(p)}${compare(cibles)}` : ""}
+            <div class="hq-d-c scroll">${mine ? `${p.h ? `<div class="hq-fx">${effets(p.h).map((x) => `<span class="${x.c}">${x.nom} <b class="num">${signe(x.v)}</b></span>`).join("")}</div>` : ""}${avis(p)}${compare(cibles)}` : essaie(cibles)}
             ${p.vide ? "" : o ? `<div class="bp-sec">WHERE TO BUY IT</div>${o.offres.slice(0, mine ? 2 : 5).map((x) => `<div class="hq-o"><b class="num">${nb(x.prix)}</b><span>${esc(x.boutique === "Refinery Shop" ? "Refinery" : x.boutique)}, ${esc(x.lieu)}<small>${esc([x.planete, x.systeme].filter(Boolean).join(" · "))}${x.vieux ? " · old price" : ""}</small></span></div>`).join("")}` : `<p class="dim">${offres ? "Not in shops: find it in game or craft it." : "Prices loading…"}</p>`}</div>
             <div class="hq-d-b">${freres.length > 1 ? `<button class="btn ${tous ? "primary" : "ghost"}" data-f="tous">${icon("layers")}<span>${tous ? `All ${freres.length}` : "This one"}</span></button>` : ""}<span class="grow"></span>
               ${p.vide ? "" : `<button class="btn ghost" data-f="${prevue ? "retire" : "prevoit"}"${monte ? " disabled" : ""}>${icon("cart")}<span>${prevue ? "Remove" : "To buy"}</span></button>`}<button class="btn primary" data-f="monte"${monte ? " disabled" : ""}>${icon("check")}<span>It's fitted</span></button></div>`;
@@ -226,6 +239,11 @@ export async function ouvre(c, f, nom, vueCourses = false, ferme = () => {}) {
           const l = [["power", "Fracture power", 1], ["extr", "Extraction", 1]].map(([k, n]) => [n, nb(x[k]), nb(y[k]), y[k] - x[k]]).concat(BONUS.map(([k, n, d]) => [n, signe((x[k] - 1) * 100), signe((y[k] - 1) * 100), (y[k] - x[k]) * d])).filter((r) => Math.abs(r[3]) > 1e-6);
           return `<div class="bp-sec">${tous ? "ALL " + e.mine.seats.length + " TOGETHER" : e.mine.seats[i] ? "LASER " + e.mine.seats[i] : "YOUR LASER"}, WITH THIS PART</div>${l.length ? `<div class="hq-cmp">${l.map((r) => `<span>${r[0]}</span><i class="num">${r[1]}</i><b class="num ${r[3] > 0 ? "ok" : "bad"}">${r[2]}</b>`).join("")}</div>` : `<p class="dim">Nothing changes.</p>`}`;
         };
+        // Le vaisseau avec cette pièce, à côté de ce qui est monté
+        const essaie = (cibles) => {
+          if (!fiche || !choix) return ""; const l = ST.ecarts(compte((x) => x.monte), compte((x) => (cibles.some((c) => c.id === x.id) ? choix : x.monte))), deja = cibles.every((x) => x.monte === choix); if (deja) return "";
+          return `<div class="bp-sec">YOUR SHIP WITH ${cibles.length > 1 ? "THESE " + cibles.length + " PARTS" : "THIS PART"}</div>${l.length ? `<div class="hq-cmp">${l.map((r) => `<span>${r.nom}</span><i class="num">${r.avant}</i><b class="num ${r.c}">${r.apres}</b>`).join("")}</div>` : `<p class="dim">${fiche.de(s, choix) ? "Nothing changes." : "No figures for this part."}</p>`}`;
+        };
         const tout = () => { liste(); detail(); };
         tout();
         const on = el.querySelector(".hq-l.on"); if (on) on.scrollIntoView({ block: "center" });
@@ -236,7 +254,7 @@ export async function ouvre(c, f, nom, vueCourses = false, ferme = () => {}) {
           const cibles = tous ? freres : [s], a = b.dataset.f;
           if (a === "tous") { tous = !tous; return detail(); }
           if (a === "monte") { if (!EQ.monte(e, cibles, choix)) { toast(`The fitted head doesn't have this slot: fit ${e.slots.find((x) => x.id === s.id.replace(/m\d$/, "tete")).prevu || "the other head"} first`, "warn"); return; } }
-          else { EQ.prevoit(e, cibles, a === "prevoit" ? choix : ""); if (a === "prevoit") { prevu = !!mine || prevu; if (!mine || !e.mine) vue = "courses"; } }
+          else { EQ.prevoit(e, cibles, a === "prevoit" ? choix : ""); if (a === "prevoit") { prevu = !!mine || prevu; if (!mine) vue = "stats"; } }
           close(); await relit();
         });
       },

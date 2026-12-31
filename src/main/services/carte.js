@@ -7,8 +7,9 @@ const path = require("path");
 const os = require("os");
 const { EventEmitter } = require("events");
 const { json, commande } = require("./outils");
+const S = require("./lieux-services");
 
-const SOURCE = "https://api.star-citizen.wiki/api/locations/positions";
+const SOURCE = require("./wiki").API + "locations/positions";
 const DEG = 180 / Math.PI, r3 = (x) => Math.round(x * 1000) / 1000;
 const plat = (x) => ({ d: r3(Math.hypot(x.x, x.y) / 1e9), a: r3(-Math.atan2(x.y, x.x) * DEG) }); // millions de km de l'étoile, angle à l'écran
 const loin = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -63,7 +64,16 @@ class Carte extends EventEmitter {
     this.dir = path.join(userData, "carte"); this.job = null; this.pas = null; this.erreur = "";
   }
   lis(f) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } }
-  lieux() { return (this.l = this.l || require("../langue").donnees(this.lis(path.join(this.dir, "lieux.json")) || this.lis(path.join(__dirname, "..", "donnees", "lieux.json"))) || { systemes: [], lieux: [] }); }
+  // La plus récente des deux : celle relue en ligne, ou celle livrée avec Helm
+  services() { const l = [path.join(this.dir, "services.json"), path.join(__dirname, "..", "donnees", "services.json")].map((f) => this.lis(f)).filter((x) => x && x.l); return l.sort((a, b) => b.at - a.at)[0] || { at: 0, l: {} }; }
+  lieux() {
+    if (this.l) return this.l;
+    const l = this.lis(path.join(this.dir, "lieux.json")) || this.lis(path.join(__dirname, "..", "donnees", "lieux.json")) || { systemes: [], lieux: [] }, v = this.services().l, sys = new Map(l.systemes.flatMap((s) => s.planetes.flatMap((p) => [p, ...p.lunes].map((x) => [x.n, s.id]))));
+    // sv : ce qu'on y trouve, une lettre par service (lieux-services.js)
+    const note = (x, s, n) => { const r = S.de(v, s, n); if (r) x.sv = r; }; for (const x of l.lieux) note(x, sys.get(x.p), x.n);
+    for (const s of l.systemes) { for (const x of s.lagrange) if (x.st) note(x, s.id, x.st); for (const x of s.espace) note(x, s.id, x.n); for (const x of s.sauts) note(x, s.id, x.n + " Gateway"); }
+    return (this.l = require("../langue").donnees(l));
+  }
   images() { return (this.im = this.im || (this.demo ? null : this.lis(path.join(this.dir, "planetes.json"))) || { astres: {} }); }
   get at() { return this.lieux().at || 0; }
   get version() { return this.lieux().version || ""; }
@@ -77,6 +87,14 @@ class Carte extends EventEmitter {
     if (l.systemes.length < 3 || l.lieux.length < 200) throw new Error("liste incomplète");
     fs.mkdirSync(this.dir, { recursive: true });
     const f = path.join(this.dir, "lieux.json"); fs.writeFileSync(f + ".tmp", JSON.stringify({ version, at: Date.now(), ...l })); fs.renameSync(f + ".tmp", f);
+    this.l = null; this.emit("change");
+  }
+
+  // Les services des lieux : une fois par semaine, et quand le jeu change de version (donnees.js)
+  get atServices() { return this.services().at; }
+  async refaisServices(version) {
+    const l = await S.prends(this.services().l); fs.mkdirSync(this.dir, { recursive: true });
+    const f = path.join(this.dir, "services.json"); fs.writeFileSync(f + ".tmp", JSON.stringify({ version, at: Date.now(), l })); fs.renameSync(f + ".tmp", f);
     this.l = null; this.emit("change");
   }
 

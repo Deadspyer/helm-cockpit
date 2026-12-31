@@ -42,10 +42,13 @@ The game creates a password for this connection. Helm finds it by itself: you ha
 
 ## In Helm
 
+**Getting started** opens on the first launch: the connection with the game, the buttons, the MAP and its ping, power. To see these pages again: **SETTINGS**, **Helm**, **Getting started**.
+
 1. Open **SETTINGS**, then **General**, and choose your touchscreen.
 2. In the same place, turn on **Start with Windows** if you want it for every session.
 3. Still in **SETTINGS**, open **Star Citizen**, **KEYBINDS**, then **HELM**, and tap **TAKE FROM PROFILE**. Helm picks up the keys you've set in the game.
 4. If Discord or Spotify were installed with Helm, a window offers to connect them.
+5. **Let's get acquainted**: your character's sheet opens by itself. Fill in what you like, or tap **LATER**. [What it's for](#parler-a-iris-ton-personnage).
 
 > [!info] How do I know it works?
 > At the top left, the dot turns green. Sit down in your ship, open COCKPIT and tap GEAR: the gear moves, and the light follows.
@@ -112,10 +115,10 @@ contrats | CONTRACTS | The contract you're tracking, its steps and the time left
 
 ## The pages
 
-- [Flying](#bord-voler): FLIGHT, QUANTUM and APPROACH.
-- [Power and combat](#bord-energie-et-combat): POWER, SHIELDS, WEAPONS and SYSTEMS.
-- [Scanning and mining](#bord-scanner-et-miner): SCAN, MINING and SALVAGE.
-- [On foot](#bord-a-pied): your health and your gear.
+- [Flying](#cockpit-voler): FLIGHT, QUANTUM and APPROACH.
+- [Power and combat](#cockpit-energie-et-combat): POWER, SHIELDS, WEAPONS and SYSTEMS.
+- [Scanning and mining](#cockpit-scanner-et-miner): SCAN, MINING and SALVAGE.
+- [On foot](#cockpit-a-pied): your health and your gear.
 
 # COCKPIT: flying
 
@@ -322,7 +325,7 @@ emotes | Your emotes | Five shortcuts. ALL opens the list, and lets you pick you
 What you have, what you need to buy, what you can craft, and who trusts you. It's all on the same screen.
 
 :::image stock LOGISTICS, open on STOCK
-menu | The six pages | STOCK, SHOPPING, CARGO, BLUEPRINTS, REFINERY and REPUTATION. The number on SHOPPING says what's left to buy.
+menu | The seven pages | STOCK, SHOPPING, TRADE, CARGO, CRAFTING, REFINERY and REPUTATION. The number on SHOPPING says what's left to buy.
 partout | The search | Type a name, and Helm tells you where to buy it, where to sell it, whether you have any, and which blueprint uses it.
 onglets | The views of STOCK | By resource, by place, your items, what you plan to take out, and what has moved.
 totaux | The total | Everything you've noted down, in SCU.
@@ -383,21 +386,51 @@ article | An item | Tap it once you've got it: it's crossed off, and the next on
 - When you reach a station, Iris reminds you what you were going to buy there. Once that's done, she announces the next stop.
 - You're the one who sets the destination in the game. Helm never does.
 
-## BLUEPRINTS
+## TRADE
 
-:::image plans The BLUEPRINTS page
+What to buy, where, and where to sell it to earn the most with your ship.
+
+:::image routes The routes near you
+mode | PROXIMITY or GLOBAL | The purchases closest to you, worked out again when you move, or the best of all systems.
+reglages | Your settings | Where you leave from, your ship and your budget: your balance, an amount, or no limit.
+tri | The ranking | By profit per minute, or by profit alone.
+retour | ROUND TRIP | When it's on, the way back counts too: what you bring back, and the time to return.
+illegal | ILLEGAL | When it's off, forbidden goods don't show up.
+route | A route | A commodity, the trip, how long it takes, what it earns.
+fiche | The one you're looking at | Where to buy, where to sell, for how much, and what to bring on the way back.
+preparer | SET UP | It moves to CARGO, which stacks the crates and counts the stops.
+:::
+
+- The time is an estimate: the trip with your ship's quantum drive, landing, loading and unloading crate by crate. A fight or a queue isn't counted.
+- With ROUND TRIP, the profit and the time are those of both trips together. When nothing is worth bringing back, you return empty, and that time still counts.
+- The number of SCU takes into account your hold, your budget, the seller's stock and what the buyer will still take.
+- Prices are reported by players on UEX: check how old they are before betting everything. Your position and your balance stay on this PC.
+
+## CRAFTING
+
+Everything the game lets you craft: the recipe, what the quality of your materials changes, and the missions that give the blueprint.
+
+:::image plans The CRAFTING page
 vue | BLUEPRINTS and PLANNER | The items to craft, or your crafting list.
 mes | My blueprints and Favorites | The ones you have, the ones you're after.
 types | The type | Weapon, shield, armor, module…
-plan | A blueprint | Tap it for its recipe.
-fiche | The recipe | The materials, the quantities, the time, and who gives it.
+plan | A blueprint | Tap it for its recipe. The star adds it to your favorites, the check mark says you have it.
+tout | The shortcuts | The best quality in your stock, all at 1000, or the base item.
+ressource | A material | Its quantity, the part it makes and what it affects. In yellow: what you're short of.
+qualite | Its quality | Tap a number, or the keyboard to type another one. The ones in your stock are in green, with how much is left.
+donne | What you get | The base item crossed out, yours next to it, and the difference. Green is better. Red is worse.
+missions | The missions | Who gives it, and the rank you need.
 :::
+
+- A material with no quality chosen changes nothing: you see the base item.
+- Some materials need a minimum quality: numbers that are too low are greyed out.
+- Your choices stay on each item, even after a restart.
 
 **My blueprints**, then **Find my blueprints**: Helm finds the ones the game has already given you. Search for an ore: you see everything it can be used for.
 
 ### Planning
 
-1. In **PLANNER**, tap **ADD AN ITEM**, or **Plan** on a recipe.
+1. In **PLANNER**, tap **ADD AN ITEM**, or **PLAN** on a recipe.
 2. Choose how many you want.
 3. Helm adds up the resources, takes off what you have in STOCK, and says where to buy or mine the rest.
 
@@ -427,7 +460,7 @@ boutons | − RANK and + RANK | Go down or up one rank, whenever you like.
 - It's an estimate. If it drifts away from your mobiGlas, correct it with one tap: the count starts again from there.
 - A failed or abandoned mission isn't counted. Lower your rank by hand if the game lowered it.
 - “Who was it for?”: two factions give a mission with the same name. Tap the right one.
-- BLUEPRINTS uses it to tell you which missions are open to you.
+- CRAFTING uses it to tell you which missions are open to you.
 
 # LOGISTICS: cargo
 
@@ -545,11 +578,30 @@ Open a ship, then **Loadout**. It's your notebook: the game doesn't tell Helm wh
 :::image equipement The Loadout window
 places | The slots | Tap one to choose a part, then say whether it's fitted or to buy.
 bonus | BONUS | Mining ship: what your lasers and your modules really change.
+stats | STATS | What your ship is worth with its parts.
 acheter | TO BUY | Your shopping list, with the shop, the price and the total.
 auto | Auto calc | Three loadouts suggested: balanced, break big, or fill fast.
 :::
 
 **Stock loadout** puts the page back as it was when you bought the ship. **Put mine back** undoes it. Nothing changes in the game.
+
+## The ship's stats
+
+In **Loadout**, the **STATS** tab adds up your parts: damage per second, shields, power, quantum drive and signatures. As soon as a part changes, it puts the ship side by side: **STOCK**, **FITTED** and **PLANNED**. Green means better than stock. Red means worse.
+
+:::image stats The stats, with a shield planned
+onglet | STATS | The ship's figures.
+place | A slot | Tap it to try another part.
+origine | STOCK | The ship as you buy it.
+prevu | PLANNED | With what you've marked as to buy.
+:::
+
+To compare before you buy, tap a slot, then a part: **YOUR SHIP WITH THIS PART** shows only what changes, before and after.
+
+- The figures of the parts come from FleetYards, the totals are worked out by Helm. Nothing is read from the game.
+- **EM** and **IR**, with the ≈ sign, are a rough guide. In game, your signature follows your power distribution.
+- A backup shield isn't counted: the game only powers a few of them at a time.
+- Missiles aren't included in the damage per second.
 
 ## The ship's settings
 
@@ -598,11 +650,11 @@ When you turn on a ship, a banner shows the systems turning green, one by one. T
 
 ## Chained steps
 
-You can ask Helm to do it all in a row. Turn on **Chained steps**, in **SETTINGS**, **Star Citizen**, **GAME**. A single command from you then starts:
+You can ask Helm to do it all in a row. Switch on **Enable macros**, in **SETTINGS**, **Star Citizen**, **GAME**. A single command from you then starts:
 
 - **“Start-up protocol”**: the systems, your power, then your screens. Same after your **FLIGHT READY**, by touch in Helm. If it was turned on from the game, nothing is sent: the banner writes what would be set, for example “Weapons 1 · screens 1 and 3”, and offers you **SET IT ALL UP**.
 
-- **The game's chat**: it hides at the end of your FLIGHT READY, only once per connection. Off at first: turn on **Hide the chat after FLIGHT READY**, in the same place. This one works without turning on **Chained steps**. It needs its key, in **SETTINGS**, **Keybinds**, “Chat hidden in the game”. If the ship was turned on from the game, Helm doesn't touch it.
+- **The game's chat**: it hides at the end of your FLIGHT READY, only once per connection. Off at first: turn on **Chat hiding**, in the same place. It works without turning on macros. It needs its key, in **SETTINGS**, **Keybinds**, “Chat hidden in the game”. If the ship was turned on from the game, Helm doesn't touch it.
 
 - **The landing request**: the gear comes out, and slow speed is turned off. Under 100 m, Helm offers to turn it back on. It doesn't do it without your answer.
 
@@ -628,6 +680,7 @@ systemes | The systems | Stanton, Pyro or Nyx.
 planete | A planet | Tap it to see its moons, then a moon to see it up close. Slide your finger to turn it.
 saut | A jump point | A tear, in the color of the system it leads to. Tap it to go through.
 cherche | The search | A city, a station, an outpost, a planet or one of your markers.
+filtres | FILTERS | Keep only the places where you can do what you're after.
 liste | The list | What's in the area you're looking at. Tap a place: the map goes there.
 :::
 
@@ -650,6 +703,25 @@ retour | Back | To the planet, or to the whole system.
 - The pictures of the planets are read from your game, only once, and stay on this PC. Until then, or if the game isn't installed here, Helm draws them.
 - Day and night are worked out by Helm: the game doesn't give them.
 - **GO** measures from your exact position if you've asked for it, otherwise from the place you're at.
+
+## The filters
+
+Keep only the places where you can do what you're after: use a freight elevator, spawn a ship, sell your cargo…
+
+:::image filtres The map filters
+ouvre | FILTERS | Opens and closes the filters. The number says how many are on.
+touche | A filter | Tap it to turn it on, and again to turn it off.
+nombre | The number | The places that would be left with this filter added.
+tout | SHOW ALL | Removes all the filters.
+voir | SEE THE PLACES | Closes the filters and shows the list.
+:::
+
+- Several filters at once: the place must have them all.
+- They apply to the planet, the moon or the system you're looking at. In a system, each planet says how many places it keeps.
+- They're removed on their own when you close Helm.
+- Tap a place: a line under its name says everything you'll find there.
+
+Where it comes from: UEX, and the Star Citizen wiki for vehicles. Helm reads them again once a week, and when the game changes version. **Spawn a ship** is deduced: the cities, and the stations where you can sleep. If a place is wrong, that's probably why.
 
 ## The drawings on the map
 
@@ -676,7 +748,8 @@ The game only gives its position through a line in the chat, **/showlocation**. 
 
 - Only once per tap. Helm never does it on its own.
 - **On foot, the Tab key** asks for it too, without looking at Helm. The key keeps its effect in the game. At the controls or with the chat open, it doesn't count.
-- **A button on your controller** can do it anywhere. You choose it, like the key, in **KEYBINDS**, **My position** card. Pick a free button.
+- **Your in-game ping** asks for it too, on your keyboard, gamepad or joystick, just like Helm's PING button: one ping, one line in the chat. To turn it off: **SETTINGS**, **KEYBINDS**, **HELM**, **My position** card, **On every in-game ping**.
+- **A button on your controller** can do it anywhere, without a ping. You choose it, like the key, in **KEYBINDS**, **My position** card. Pick a free button.
 - If you're using the keyboard at that moment, your keystrokes don't end up in the chat: Helm holds them back, for about a second, then gives them back to the game.
 - The game's answer replaces what you had copied.
 - At the controls, Helm then moves your position along with your heading and your speed: it's marked “estimated”. On foot, it stays put until you ask again.
@@ -690,9 +763,22 @@ The rotation of Nyx I and Fuego isn't known yet. Stay in the same spot and ask f
 
 Choose a marker or a place on the ground, then **GO**. The bearing, an arrow and the distance show at the top of the game's screen.
 
-- It works on a planet or a moon, on the ground as well as above it. Not in space.
-- On foot, the game doesn't tell Helm where you're looking. So it writes the bearing to aim for, “AIM 035°”, to compare with the one in your helmet. The arrow comes with the second position you ask for, in the direction you walked.
+- It works on a planet or a moon, on the ground as well as above it. In space, it's a little different: see right below.
+- At the controls only. On foot, the game doesn't tell Helm where you're looking: nothing shows on the game's screen. The bearing and the distance stay on the MAP, from the last position read.
 - **STOP** removes it. Its place and its size are set in **OVER THE GAME**.
+
+## A marker in space
+
+A wreck, a meeting point, far from any planet: tap **HERE**, the marker keeps the exact spot. Its card says how far it is from the nearest jump destination.
+
+- **To go back**: open the marker, **GO**, and jump to the destination Helm gives you.
+- **When you drop out of quantum**, the distance updates by itself, roughly. **Send a ping**: Helm reads your exact position, and tells you where to look, for example “8° from CRU L4, toward Daymar”.
+- **Fly straight for a few seconds, then ping again**: with two positions, Helm knows your real course. “On course”: keep going. “Off course”: turn toward what it shows, fly on, and ping again.
+- **On the game's screen**, a target replaces the ribbon. Its dot lights up when your course leads to the marker.
+
+The ping is the game's own: on your keyboard, gamepad or joystick, which Helm reads from your profile, or Helm's PING button. If it can't find it: **SETTINGS**, **KEYBINDS**, **HELM**, **My position** card, then **SET**. MY POSITION does the same.
+
+In space, the game doesn't tell Helm where your ship is pointing. So the target doesn't move when you turn: it changes with each ping. The distance to a planet is counted from its center.
 
 ## Your quantum trip
 
@@ -710,10 +796,11 @@ A cave, a wreck, a good spot for ore: drop a marker, it stays on the map.
 
 | Button | What it does |
 |---|---|
-| HERE | A marker where you are. Helm asks the game for your position first |
+| HERE | A marker where you are, on the ground or in space. Helm asks the game for your position first |
 | BY HAND | You type the latitude and the longitude |
-| PASTE | Picks up a marker a friend sent you |
-| The pencil | Changes its name, its color or its place. It's also where you delete it |
+| PASTE | Picks up a marker a friend sent you, or the line the game copies when it gives your position |
+| The pencil | Changes its name, its color or its place |
+| The bin | Deletes it. Helm asks you to hold the button |
 | The two sheets | Copies the marker as one line, to paste into Discord |
 
 Your markers stay on this PC. Only what you copy leaves it.
@@ -754,7 +841,7 @@ groupe | A group | The number says how many are set. Tap to see the details.
 |---|---|
 | Star Citizen, GAME | The connection with the game, and how the ship is shown |
 | Star Citizen, KEYBINDS | [The keys](#touches) of Helm and of the game |
-| Star Citizen, OVER THE GAME | Messages and the approach on the game's screen |
+| Star Citizen, OVER THE GAME | Messages, Iris's eye and the approach on the game's screen |
 | Star Citizen, CLIPS | [Recording your game](#clips-video), and where the videos go |
 | Iris, ASSISTANT | Her personality, the microphone, and what she's allowed to do |
 | Iris, VOICE | The voice, its volume and its effects |
@@ -764,7 +851,7 @@ groupe | A group | The number says how many are set. Tap to see the details.
 | My apps | Connect Discord and Spotify, and the radio |
 | General | Helm's screen, its size, the language, the theme, the screensaver, starting with Windows |
 | Tablet and phone | Helm on a device at home |
-| Helm | Update the game data, export your settings, the logs, and this help |
+| Helm | Update the game data, export your settings, measure what Helm takes from the PC, the logs, and this help |
 
 A setting isn't clear? Turn on **Explanations under settings**, in **General**.
 
@@ -778,7 +865,11 @@ Iris's recorded lines and the Fréquence Orbite episodes are different in each l
 
 Prices, shops, blueprints, ships, ores, map: Helm checks them at every launch, then every day, and whenever the game changes version. It only takes what has changed, and tells you. You have nothing to reinstall.
 
+Most of this data comes from the Star Citizen wiki. When it isn't answering, FleetYards takes over for blueprints, missions, factions and ship power. Everything else keeps its last data, and it all goes back to the wiki as soon as it answers.
+
 Iris's voices and the Fréquence Orbite episodes work the same way, if you've installed them. Without Internet, Helm starts with what it already has.
+
+**A new version of Helm?** At startup, it checks the list of its versions on GitHub. If there's a newer one, a window tells you what's changed. **UPDATE** downloads it, closes Helm and opens the installer; **LATER** brings it back at the next startup. Nothing installs by itself, and nothing shows up while the game is running. To check for yourself, or to stop being told: **SETTINGS**, **Helm**.
 
 After a game update, Helm also compares your keys and your ships with what they were. Some keys are gone? A banner tells you, and **VIEW** gives the list, with the button you had. Your keys are compared once you've launched the game again; the ships' data follows a few days later. You'll find it all in **SETTINGS**, **Helm**, **What changed**.
 
@@ -790,6 +881,7 @@ When you stop touching Helm, animated scenes take over the screen. Touch anywher
 
 - It never shows while Star Citizen is running. In another full-screen game, the picture freezes.
 - It makes no sound. Iris and Fréquence Orbite carry on.
+- In the **Iris is watching you** scene, her iris opens when she speaks.
 - In **General**, choose the scenes, the wait, or use your own picture or video. **Nothing** turns it off.
 
 @groupe Iris
@@ -804,36 +896,61 @@ Iris is your onboard assistant. She reacts to what happens to you, answers your 
 - **By touch**: tap her name, in the right-hand column, then speak.
 - **To quiet her**: “Iris, stop”.
 
-Without her name, no command is sent. You can chat with your crewmates in peace.
+Without her name, no command is sent. You can chat with your crewmates in peace, and even talk about her: “the subtitles of Iris” isn't meant for her.
 
-A green dot on her name means she's listening. Everything stays on your PC: nothing is recorded or sent.
+Her eye is in the right-hand column. It comes alive when she speaks.
+
+A green dot next to her eye means she's listening. Your voice stays on your PC, and nothing is recorded. Your words only leave it if you've linked her to [an AI elsewhere](#parler-a-iris-ou-tourne-son-ia).
 
 ## Less of her, or more
 
 | You want | Do this |
 |---|---|
 | Her to be quiet for half an hour | Tap SHH while she's speaking |
-| To cut her voice, but keep her bubbles | Tap VOICE, next to her name, or say “Iris, hush”. She still obeys. “Iris, speak” brings it back. SETTINGS, Iris, ASSISTANT: a button on your joystick can do it too |
+| To cut her voice, but keep her bubbles | A tap on her eye, or say “Iris, hush”. She still obeys. Another tap, or “Iris, speak”, brings it back. SETTINGS, Iris, ASSISTANT: a button on your joystick can do it too |
 | Her to answer faster | SETTINGS, Iris, VOICE: download the Recorded lines |
 | To give the graphics card back to the game | SETTINGS, Iris, VOICE: Leave the graphics card to the game. With the Recorded lines, she keeps almost all of her voice |
-| To turn her off | Long press on her name, or “Iris, go to sleep”. To wake her, long press: asleep, she can't hear anything anymore |
+| To turn her off | Long press on her eye, or “Iris, go to sleep”. To wake her, long press: asleep, she can't hear anything anymore |
+| To hear her without her bubbles | SETTINGS, Iris, ASSISTANT: Her subtitles. Her questions still show |
+| See her portrait in her bubble, instead of her eye | SETTINGS, Iris, ASSISTANT: In her bubble |
 | To change her personality | SETTINGS, Iris, ASSISTANT: Temperament |
 | Her to obey only you | SETTINGS, Iris: teach her your voice, one minute of reading aloud |
+
+## Where her AI runs
+
+When Iris has no line ready, an AI helps her: it understands a badly worded command, or finds what to answer you. Nothing more. The voice is still Iris's, made on your PC.
+
+The choice is in **SETTINGS**, **Iris**, **ASSISTANT**, **She answers you freely**.
+
+| Where | What it does |
+|---|---|
+| This PC | The local AI, on your graphics card. Nothing leaves the machine |
+| Other machine | Another PC at home runs it, with Ollama or LM Studio, and your graphics card stays with the game. **HOW TO** gives the steps. Nothing leaves your network |
+| Online | Your ChatGPT, Mistral, Claude or OpenRouter account |
+
+**Online, it costs money, and it's at your own risk.** Before linking anything, Helm explains what it costs.
+
+- You choose your limit: 30, 100, 300 or 1000 requests a day. Beyond it, Iris goes back to her own lines until tomorrow.
+- ChatGPT and OpenRouter are linked on their page, in your browser. Mistral and Claude need a key, to be made on their site.
+- Your sentence goes to them, with Iris's temper and her story. Never your position, your ship, your handle, your character's past, or what's said in Discord.
+- OpenRouter also has free models. They're slower, limited to 50 requests a day, and whoever lends them can keep your sentences.
+- **DISCONNECT** erases your key from this PC. To cancel it everywhere, delete it on their site too.
 
 ## Your character
 
 Tell Iris who you are in the game: she uses it when you talk, and she brings it up when the flight is calm.
 
-1. Open **SETTINGS**, **Iris**, **ASSISTANT**, then **You**, and tap **Write my character's lore**.
+1. The sheet opens by itself the first time Helm starts, and the first time a new version starts if it's still empty. Three times at most. Otherwise: **SETTINGS**, **Iris**, **ASSISTANT**, then **You**, and **Write my character's lore**.
 2. Date and place of birth, job, military service, what you like to do, and your story in your own words. Fill in what you want. Your real birth year becomes the game's: 1992 gives 2922. The day and the month are optional.
 3. **CONFIRM**, preferably with the game closed. The AI on your PC reads your story, then Iris records the voice for each line. Allow a few minutes. You won't see what comes out of it, it's a surprise.
 
-- You need the **Local AI** module to write it. Once the voices are recorded, you can turn it off: Iris says her lines anyway.
+- Without the **Local AI** module, Iris uses your answers, but not the story you wrote. Once the voices are recorded, you can turn it off: she says her lines anyway.
 - Star Citizen is running? Choose **WHEN I CLOSE THE GAME**: Helm gets to it by itself at that point. If you start the game again halfway through, it stops, and finishes next time.
 - You don't like a line? “Iris, don't say that again”. It won't come back.
 - You can quiz her: “Iris, where was I born?”, “Iris, how old am I?”
 - Your story stays on this PC. In front of your crewmates, when EXTERNAL is open, Iris only talks about it if you've allowed it.
 - Did you change her temperament, or “You are”? Open your story and confirm it again.
+- On your birthday, if you're in a Discord voice channel, Iris opens EXTERNAL, tells your crewmates and sings you a song. Only once, for less than a minute, and “stop” won't help. You don't want it? Turn it off beforehand, under your date of birth.
 
 ## Her anecdotes
 
@@ -847,6 +964,16 @@ When you get somewhere, or during a long quantum jump, Iris sometimes tells you 
 At start-up, Helm shows “I.R.I.S. · prototype”. Ask her what her name means, whether her papers are in order, or whether she's the one they're looking for on the radio: she always has an answer, not necessarily the right one.
 
 If you've renamed her, she doesn't talk about it anymore.
+
+## Her little game
+
+Iris is hiding a little game: a letter to decipher, and choices to make. It really changes how she behaves with you, little by little: we're talking dozens of hours of play. Wary at first, she may end up trusting you. Or not.
+
+- It all starts with the label stuck on her card, in the right-hand column. Tap it, or say “Iris, show me the label”.
+- The letter takes several evenings of play to read. Are you stuck? Listen to what she says when the flight is calm.
+- A choice is final. To do it all over again: **SETTINGS**, **Iris**, **ASSISTANT**, **START FROM SCRATCH**. She keeps her flight memories.
+- Whatever you choose, she always carries out your orders and always warns you of danger.
+- If you've renamed her, the label disappears, and the game with it.
 
 ## Your missions
 
@@ -872,7 +999,7 @@ Each reminder can be turned off separately: **SETTINGS**, **Iris**, **ALERTS**.
 
 ## Before you leave
 
-Write your little list in **SETTINGS**, **Star Citizen**, **GAME**, **Before you leave**: put your gear away, sell, charge a stick. Iris reminds you of it once, when you close the game.
+Write your little list in **SETTINGS**, **Iris**, **ASSISTANT**, **Before you go**: put your gear away, sell, charge a stick. Iris reminds you of it once, when you close the game.
 
 # What she understands
 
@@ -887,7 +1014,7 @@ Always start with “Iris”. You can say the same thing in other words: she und
 | Say | What happens |
 |---|---|
 | “gear down”, “gear up” | The gear moves |
-| “turn on the ship”, “turn off the ship” | Everything turns on, or everything turns off |
+| “turn on the ship”, “turn off the ship” | Everything turns on, or everything turns off. “shut everything down”, “cut the systems” and “cut the power” turn it off too |
 | “engines off”, “engines on” | The engines only. Same for the shields and the weapons |
 | “my setup”, “use my settings” | Your power split for this ship, in SCM or in NAV. Same as **MY SETUP**, in **COCKPIT** |
 | “start-up protocol” | If the ship is off, it turns on. If it's on, she checks everything. With chained steps, she also sets your power and your screens |
@@ -972,12 +1099,13 @@ When you arrive, she says what there is to do. You can turn this off in **SETTIN
 | Say | What happens |
 |---|---|
 | “show me Daymar”, “where is Lorville?” | The MAP screen goes there, and she says where it is |
-| “update my position”, “where am I?” | Helm asks the game for it, and the MAP goes there |
+| “update my position”, “show me where I am” | Helm asks the game for it, and the MAP goes there |
+| “where are we?”, “what's my location?” | She tells you the place the game gives, without opening the MAP |
 | “drop a marker here” | It's placed at the exact spot. If the game doesn't answer, the window opens and you give the position |
 | “drop a marker here, call it the hideout” | Same thing, with its name |
 | “show me the hideout” | She knows your markers |
-| “guide me to Lorville”, “set a course for the hideout” | The heading and the distance, if you're on the same planet, and the arrow on the game's screen |
-| “stop guiding me” | The arrow goes away |
+| “guide me to Lorville”, “start tracking to the hideout” | The heading and the distance, if you're on the same planet, and the arrow on the game's screen |
+| “stop tracking”, “stop guiding me” | The arrow goes away |
 | “where did I die?”, “guide me to my body” | The black flag on the MAP, or the heading to get back there |
 
 “Open the starmap” is still the game's Starmap.
@@ -999,8 +1127,8 @@ When you arrive, she says what there is to do. You can turn this off in **SETTIN
 
 | Say | What happens |
 |---|---|
-| “pause”, “play”, “next song”, “previous song” | Spotify follows |
-| “play the playlist” and its name | The playlist starts |
+| “pause”, “play”, “next song”, “previous song” | The music follows, through Windows controls: no need to connect your account |
+| “play the playlist” and its name | The Spotify window opens. Tap the one you want |
 | “play the radio”, “turn off the radio” | Helm's radio |
 | “mute my mic”, “unmute my mic” | Your Discord mic |
 | “clip that”, “keep the last two minutes” | Helm's [clips](#clips-video) keep what has just happened. If they're off, “clip that” asks Discord to do it |
@@ -1008,7 +1136,7 @@ When you arrive, she says what there is to do. You can turn this off in **SETTIN
 | “turn up the music”, “turn down the game”, “mute Discord” | The volume moves. Same for the radio, her voice or the whole PC |
 | “volume up” | She asks which one |
 | “show logistics”, “show the cockpit”, “show the PC” | The screen opens |
-| “show the power”, “show the blueprints”, “show the controllers” | The page opens, wherever it is in Helm |
+| “show the power”, “show crafting”, “show the controllers” | The page opens, wherever it is in Helm |
 | “open the map”, “show my markers” | The MAP screen, or the list of your markers |
 | “where can I buy a Torrent three?” | The closest shop, and the price |
 | “don't say that again” | Her last line won't come back |
@@ -1016,6 +1144,7 @@ When you arrive, she says what there is to do. You can turn this off in **SETTIN
 | “go to sleep” | She turns off. Long press on her name to wake her |
 | “be quiet for ten minutes” | Same as hush, then her voice comes back by itself |
 | “my shopping list” | What you still have to buy, and where to start |
+| “show the trade routes”, “what's the best trade route?” | The TRADE page opens |
 | “add three MedPens to my list” | It's noted |
 | “I got the MedPens” | It's crossed off |
 | “next shopping stop” | The next shop, by the shortest way |
@@ -1048,7 +1177,7 @@ The **♪** button, next to it, lets them hear your music and the radio.
 
 ## Spotify
 
-Connect your account in **SETTINGS**, **My apps**, **SPOTIFY**. The top bar controls the music, and tapping the title opens your playlists. The music gets quieter by itself when Iris speaks or during a fight.
+Connect your account in **SETTINGS**, **My apps**, **SPOTIFY**. The top bar controls the music, and tapping the title opens your playlists. In that window, **OPEN SPOTIFY** shows the song in the app. The music gets quieter by itself when Iris speaks or during a fight.
 
 ## Fréquence Orbite
 
@@ -1107,7 +1236,9 @@ Iris's lines, alerts and Helm's messages can show up on the game's screen, then 
 
 The mouse goes right through: you can click in the game even while a message is showing. Nothing appears in your screenshots or your screen shares.
 
-The approach can show there too: [the HUD](#bord-voler). It's turned on and placed here. Same for the heading to a marker on the [MAP](#carte).
+**Iris's eye** can sit there on its own, at the size and in the place you like. Say “Iris, head-up” to make it appear, “Iris, hide the head-up” to remove it. Give it two or three spots, and she moves from one to the next on her own when things are calm. Always there, or only when she speaks. Her subtitles show underneath if you turn them on here: they're separate from the ones in her bubble in Helm.
+
+The approach can show there too: [the HUD](#cockpit-voler). It's turned on and placed here. Same for the heading to a marker on the [MAP](#carte).
 
 # Video clips
 
@@ -1121,6 +1252,8 @@ Both buttons show up in the right-hand column. You can also give them a keyboard
 ## Where the videos go
 
 In **Videos**, **Helm**, or in the **output folder** you choose. If it stops responding, because a drive was unplugged for example, the video goes to the original one and Helm tells you.
+
+When a video is finished, a banner shows at the top of Helm. Tap it: the folder opens, with the video already selected.
 
 ## What you see
 
@@ -1167,7 +1300,6 @@ In flight, **RECENTER** stays in the right-hand column.
 | Only one button does nothing | Its key isn't set: SETTINGS, Star Citizen, KEYBINDS, then TAKE FROM PROFILE |
 | The ship won't move forward anymore | Check the brake first: press X. Then the speed limiter. Then KEYBINDS, CONTROLLERS: an axis marked MAX is pressing the brake nonstop |
 | Helm misreads the numbers on screen | Redo the ZONE, tighter. Also try, in the game's graphics options, Film Grain and Motion Blur on No, and Chromatic Aberration at 0 |
-| The mouse stays on Helm's screen | SETTINGS, General: Put the mouse back where it was. Try it in flight: if your view moves, turn it off |
 | The game loses the keyboard when you touch Helm | SETTINGS, General: Leave the keyboard and mouse to the game |
 | Helm opens on the wrong screen | SETTINGS, General: Helm's screen |
 | A screen looks wrong | SETTINGS, Helm: Reload the interface |
@@ -1211,11 +1343,19 @@ Most of the time, the game is already using the whole graphics card and leaves n
 
 In Helm, you can also:
 
-- turn on **Leave the graphics card to the game**, in **SETTINGS**, **Iris**, **VOICE**: she then only says her recorded lines;
+- turn on **Leave the graphics card to the game**, in **SETTINGS**, **Iris**, **VOICE**: she then only says her recorded lines, and writes the AI's answers;
 - turn off **Local AI**, or not install it;
 - lighten or turn off the [video clips](#clips-video), if you've turned them on.
 
 Helm never changes these settings for you.
+
+To find out whether Helm is the cause, or whether your PC heats up because of it, open **SETTINGS**, **Helm**, **Diagnostic report**:
+
+1. Tap **Start** a minute or two before opening the game. Helm shows you the list of what it's about to collect, and reads nothing before you agree. Then play as usual. Half an hour is a good length. The recording stops by itself after an hour.
+2. Tap **Stop**. Helm puts together a page that first says how heavy it is and what to do. Below, it compares the PC's load with its own, shows the temperatures, and goes into detail part by part and screen by screen. At the end, it gives your hardware (processor, memory and its speed, graphics card and its driver), your Helm settings and its latest logs: that's what we need to help you.
+3. **Open** shows it. **Save** puts it wherever you like, to attach it to a Discord message for example.
+
+Your name, your folders, your passwords and what you say aren't in it. Nor is anything the game sends, frames per second included. Helm never sends this file itself.
 
 Still stuck? **SETTINGS**, **Helm**, **Open logs**. The helm.log file says what got in the way. Neither your passwords nor what you say to Iris are written there.
 

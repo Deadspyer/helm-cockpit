@@ -77,7 +77,7 @@ class KeySender extends EventEmitter {
     this.wait = new Map();
     this.busy = Promise.resolve();
     this.latched = false; // frein à main serré (touche gardée enfoncée)
-    this.guettee = ""; // la touche regardée à pied (MA POSITION)
+    this.guettee = ""; // la touche regardée : à pied, MA POSITION ; aux commandes, le ping
   }
 
   ensure() {
@@ -99,7 +99,7 @@ class KeySender extends EventEmitter {
       this.proc = null;
       for (const w of this.wait.values()) w({ ok: false, msg: "processus arrêté" });
       this.wait.clear();
-      if (this.guettee && !this.stopping) { this.guettee = ""; setTimeout(() => this.guette(true), 5000).unref(); }
+      if (this.guettee && !this.stopping) { this.guettee = ""; setTimeout(() => this.guette(...(this.voulue || [false])), 5000).unref(); }
       // Arrêt imprévu frein serré : la touche serait restée enfoncée, un nouveau processus la relâche
       if (this.latched && !this.stopping) { this.setLatch(false, "arret"); this.run({ op: "latch", on: false, keys: this.latchKeys }); }
     };
@@ -121,17 +121,18 @@ class KeySender extends EventEmitter {
     return job;
   }
 
-  // À pied, la touche que le joueur a choisie pour MA POSITION : Helm la voit passer sans la prendre au jeu. La page dit quand la
-  // regarder (à pied, jeu ouvert) et quoi en faire. Rien n'est lu d'autre, rien n'est gardé
-  guette(on) {
+  // À pied, la touche que le joueur a choisie pour MA POSITION ; aux commandes, celle de son ping, dite une fois relâchée. Helm
+  // la voit passer sans la prendre au jeu. La page dit quand la regarder et quoi en faire. Rien n'est lu d'autre, rien n'est gardé
+  guette(on, ping = "") {
+    this.voulue = [on, ping];
     let keys = [], chat = 0x0d;
-    const s = this.settings, combo = on && s ? s.get("position.touche") || "" : "";
+    const s = this.settings, combo = on && s ? s.get("position.touche") || "" : ping;
     try { if (combo) keys = parseCombo(combo); } catch {}
     try { chat = parseCombo((s && s.get("social.chatKey")) || "enter").pop()[0]; } catch {}
-    const mot = keys.length ? JSON.stringify([keys, chat]) : "";
+    const fin = !on, mot = keys.length ? JSON.stringify([keys, chat, fin]) : "";
     if (mot === this.guettee) return;
     this.guettee = mot;
-    if (!this.demo && (mot || this.proc)) this.run({ op: "guette", keys, chat });
+    if (!this.demo && (mot || this.proc)) this.run({ op: "guette", keys, chat, fin });
   }
 
   setLatch(on, why) { if (this.latched === on) return; this.latched = on; this.emit("latch", { on, why }); }

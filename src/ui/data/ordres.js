@@ -100,6 +100,8 @@ export const ORDRES = [
   { id: "helm:voix.off", g: 6, l: "Couper sa voix (elle obéit toujours)", i: "hush", ex: "chut", exact: true },
   { id: "helm:voix.on", g: 6, l: "Remettre sa voix", i: "bubble", ex: "parle", exact: true },
   { id: "helm:dodo", g: 6, l: "La désactiver (appui long sur sa carte pour la réveiller)", i: "hush", ex: "va faire dodo", exact: true },
+  { id: "helm:tete.on", g: 6, l: "Son œil par-dessus le jeu", i: "eye", ex: "tête haute", exact: true },
+  { id: "helm:tete.off", g: 6, l: "Retirer son œil du jeu", i: "eye", ex: "quitte la tête haute", exact: true },
   { id: "helm:son.plus", g: 6, l: "Monter un son (elle demande lequel)", i: "headset", ex: "monte le son", exact: true },
   { id: "helm:son.moins", g: 6, l: "Baisser un son (elle demande lequel)", i: "headset", ex: "baisse le son", exact: true },
   { id: "helm:clip", g: 6, l: "Garder un clip (Helm, ou Discord si les clips de Helm sont éteints)", i: "film", ex: "clip" },
@@ -110,8 +112,8 @@ export const ORDRES = [
   { id: "helm:ext.musique.on", g: 6, l: "Envoyer ma musique dans Discord", i: "music", ex: "mets ma musique dans discord" },
   { id: "helm:ext.musique.off", g: 6, l: "Couper ma musique dans Discord", i: "music", ex: "coupe ma musique dans discord" },
   { id: "helm:acheter", g: 6, l: "Chercher où acheter ou vendre", i: "cart", ex: "où acheter un torrent" },
-  { id: "helm:go.bord", g: 6, l: "Afficher l'écran BORD", i: "ship", ex: "affiche le bord" },
-  { id: "helm:go.pc", g: 6, l: "Afficher l'écran PC", i: "chip", ex: "affiche le PC" },
+  { id: "helm:go.bord", g: 6, l: "Afficher l'écran COCKPIT", i: "ship", ex: "affiche le cockpit" },
+  { id: "helm:go.pc", g: 6, l: "Afficher l'écran PC", i: "tower", ex: "affiche le PC" },
   { id: "helm:go.stock", g: 6, l: "Afficher le stock", i: "crate", ex: "affiche le stock" },
   { id: "helm:go.logistique", g: 6, l: "Afficher l'écran LOGISTIQUE", i: "crate", ex: "affiche la logistique" },
   { id: "helm:rocher", g: 6, l: "Dire ce qu'il faut pour casser ce rocher", i: "mining", ex: "qu'est-ce qu'il me faut pour ce rocher", exact: true },
@@ -148,7 +150,7 @@ ORDRES.push(
 // Les pages et onglets de Helm. exact : l'IA locale n'a pas à choisir entre vingt écrans
 ORDRES.push(...[
   ["bord.cruise", "VOL", "ship", "affiche le vol"], ["bord.energy", "ÉNERGIE", "power", "affiche l'énergie"], ["bord.shields", "BOUCLIERS", "shields", "affiche les boucliers"], ["bord.combat", "ARMES", "weapons", "affiche les armes"], ["bord.systems", "SYSTÈMES", "power", "affiche les systèmes"], ["bord.quantum", "QUANTUM", "quantum", "affiche le quantum"], ["bord.approach", "APPROCHE", "gear", "affiche l'approche"], ["bord.scan", "SCAN", "scan", "affiche le scan"], ["bord.mining", "MINAGE", "mining", "affiche le minage"], ["bord.salvage", "SALVAGE", "salvage", "affiche le salvage"], ["bord.foot", "À PIED", "hand", "affiche la page à pied"],
-  ["logistique.courses", "COURSES", "cart", "ouvre les courses"], ["logistique.plans", "BLUEPRINTS", "layers", "affiche les blueprints"], ["logistique.plan", "PLANIFIER", "check", "ouvre planifier"], ["logistique.raffinerie", "RAFFINERIE", "workshop", "affiche la raffinerie"], ["logistique.reputation", "RÉPUTATION", "people", "affiche la réputation"],
+  ["logistique.courses", "COURSES", "cart", "ouvre les courses"], ["logistique.routes", "ROUTES", "nav", "affiche les routes commerciales"], ["logistique.plans", "CRAFTING", "workshop", "affiche le crafting"], ["logistique.plan", "PLANIFIER", "check", "ouvre planifier"], ["logistique.raffinerie", "RAFFINERIE", "workshop", "affiche la raffinerie"], ["logistique.reputation", "RÉPUTATION", "people", "affiche la réputation"],
   ["touches.binds", "TOUCHES", "keyboard", "affiche les touches"], ["touches.manettes", "MANETTES", "target", "affiche les manettes"], ["volumes", "SON (les volumes)", "headset", "affiche les volumes"], ["minuteurs", "MINUTEURS", "history", "affiche les minuteurs"], ["ouminer", "OÙ MINER", "mining", "où miner"], ["aide", "AIDE", "bubble", "ouvre l'aide"],
   ["reglages.iris", "RÉGLAGES, Iris", "cog", "ouvre les réglages d'Iris"], ["reglages.alertes", "RÉGLAGES, Alertes", "cog", "ouvre les réglages des alertes"], ["reglages.discord", "RÉGLAGES, Discord", "cog", "ouvre les réglages de Discord"], ["reglages.spotify", "RÉGLAGES, Spotify", "cog", "ouvre les réglages de Spotify"], ["reglages.jeu", "RÉGLAGES, Star Citizen", "cog", "ouvre les réglages du jeu"], ["reglages.tablette", "RÉGLAGES, Tablette", "cog", "ouvre les réglages de la tablette"],
 ].map(([k, l, i, ex]) => ({ id: "helm:go." + k, g: 8, l: "Afficher " + l, i, ex, exact: true })));

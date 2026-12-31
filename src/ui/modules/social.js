@@ -1,6 +1,6 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Panneau « Discord · chat » : phrases rapides (tapées dans le chat du jeu, un appui = une ligne),
-// Discord : qui parle dans le salon, micro, son, Go Live. Les émotes sont dans BORD (à pied), les volumes dans SON.
+// Discord : qui parle dans le salon, micro, son, Go Live. Les émotes sont dans COCKPIT (à pied), les volumes dans SON.
 import { esc, setText, setClass, setHtml, flash, norm, bus, mem } from "../core/util.js";
 import { icon } from "../core/icons.js";
 import { tap, onTap, longPress } from "../core/touch.js";

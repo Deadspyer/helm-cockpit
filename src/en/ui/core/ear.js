@@ -4,6 +4,7 @@
 // Une phrase n'est gardée que si elle s'adresse à l'assistante (son nom) ou si elle attend ta
 // réponse ; tout le reste est oublié aussitôt. Rien n'est enregistré ni envoyé.
 // Ce qui est entendu ne sert qu'à la conversation : jamais à envoyer une touche ou une action au jeu.
+import { perdue } from "./absente.js";
 import { EN } from "./util.js";
 import { S } from "./store.js";
 import { decoupeur, volume } from "./decoupe.js";
@@ -98,7 +99,7 @@ async function rebranche() {
 }
 
 async function demarre() {
-  const want = S("assistant.enabled", true) && S("assistant.wake", true);
+  const want = S("assistant.enabled", true) && S("assistant.wake", true) && !perdue();
   const dev = S("assistant.mic", "");
   if (!want) return arrete();
   const seul = tri();

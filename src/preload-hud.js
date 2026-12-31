@@ -4,4 +4,4 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 const recois = (canal) => (f) => ipcRenderer.on(canal, (_e, d) => f(d));
-contextBridge.exposeInMainWorld("hud", { surMontre: recois("hud:montre"), surRetire: recois("hud:retire"), surAllure: recois("hud:allure"), surApproche: recois("hud:approche"), surCap: recois("hud:cap"), vide: (n) => ipcRenderer.send("hud:vide", n) });
+contextBridge.exposeInMainWorld("hud", { surMontre: recois("hud:montre"), surRetire: recois("hud:retire"), surAllure: recois("hud:allure"), surApproche: recois("hud:approche"), surCap: recois("hud:cap"), surOeil: recois("hud:oeil"), vide: (n) => ipcRenderer.send("hud:vide", n) });

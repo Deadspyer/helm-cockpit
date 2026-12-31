@@ -5,7 +5,7 @@
 import { $, $$, bus, esc, setText, setClass, setHtml, flash, fmt, mem, setHidden, WEB } from "./core/util.js";
 import { icon } from "./core/icons.js";
 import { tap, onTap } from "./core/touch.js";
-import { toast, refus, confirmHold, sheet, bar, setBar } from "./core/ui.js";
+import { toast, refus, sheet, bar, setBar } from "./core/ui.js";
 import { store, initStore, S } from "./core/store.js";
 import { titreJeu } from "./core/etat-jeu.js";
 import { trackContext, currentContext, mayAutoSwitch, navAuto, annActive } from "./core/context.js";
@@ -45,13 +45,15 @@ import { jaugesFiables } from "./core/depart.js";
 import { initTheme, accent as accentTheme } from "./core/theme.js";
 import { demarrage, demarragePret, sonDemarrage } from "./core/demarrage.js";
 import { suisAjour } from "./core/ajour.js";
+import { initRapport } from "./core/rapport.js";
 import { initWeb, ecran } from "./core/web.js";
 import { aide } from "./core/aide.js";
+import { quitter } from "./core/quitter.js";
 import { suis as suisTablettes } from "./modules/tablettes.js";
 
 const SPACES = [
-  { id: "pc", title: "PC", icon: "chip", accent: "244, 114, 182", load: () => import("./modules/pc.js") },
-  { id: "bord", title: "COCKPIT", icon: "nav", accent: "76, 201, 240", load: () => import("./modules/bord.js") },
+  { id: "pc", title: "PC", icon: "tower", accent: "244, 114, 182", load: () => import("./modules/pc.js") },
+  { id: "bord", title: "COCKPIT", icon: "ship", accent: "76, 201, 240", load: () => import("./modules/bord.js") },
   { id: "logistique", title: "LOGISTICS", icon: "crate", accent: "52, 211, 153", load: () => import("./modules/logistique.js") },
   { id: "hangar", title: "HANGAR", icon: "rocket", accent: "192, 132, 252", load: () => import("./modules/hangar.js") },
   { id: "carte", title: "MAP", icon: "planet", accent: "94, 234, 212", load: () => import("./modules/carte.js") },
@@ -63,7 +65,7 @@ const SPACES = [
 const ANCIENS = { stock: "stock", fab: "plans", cargo: "cargo" };
 const state = { current: null, mods: new Map(), manualAt: 0, suggest: null };
 
-// Couleur vive de l'écran affiché. Le thème du vaisseau ne change que celle de BORD : les autres servent de repère
+// Couleur vive de l'écran affiché. Le thème du vaisseau ne change que celle de COCKPIT : les autres servent de repère
 const accentDe = (sp) => (sp.id === "bord" && accentTheme()) || sp.accent;
 function accents() {
   const sp = SPACES.find((s) => s.id === state.current);
@@ -94,7 +96,7 @@ async function construire(sp) {
   return m;
 }
 async function go(id, { manual = false, view = null } = {}) {
-  if (manual) bus.emit("reveil");
+  if (manual) { bus.emit("reveil"); bus.emit("navigue", id); }
   if (ANCIENS[id]) { view = view || ANCIENS[id]; id = "logistique"; }
   const sp = SPACES.find((s) => s.id === id);
   if (!sp && WEB && manual) toast("This is set on the PC", "");
@@ -182,19 +184,26 @@ function buildShell() {
     $(sp.bottom ? "#rail .rail-bottom" : "#rail .rail-items").appendChild(b);
   }
   onTap($("#rail"), ".rail-item[data-space]", (b) => go(b.dataset.space, { manual: true }));
+  // COCKPIT porte le portrait du vaisseau piloté (modules/hologram.js). Sans vaisseau, à pied compris : l'Arrow. Tant qu'il n'est pas téléchargé, le petit vaisseau de Helm
+  let portraits = {}, nefDe = null;
+  const nef = () => {
+    const v = store.frame && veh(store.frame), de = v ? v.class_name || v.name || "" : ""; if (de === nefDe) return; nefDe = de;
+    const b = $('.rail-item[data-space="bord"]'), url = portraits[de] || portraits.defaut || "images/logo/cockpit.webp";
+    if (b && /^(data:image\/webp|images\/logo\/)/.test(url)) b.firstElementChild.outerHTML = `<img class="ico nef" src="${url}" alt="" draggable="false">`;
+  };
+  const relisNef = () => { portraits = mem.get("portraits", {}) || {}; nefDe = null; nef(); };
+  relisNef(); bus.on("portrait", relisNef); bus.on("frame", nef);
+  if (mem.get("portrait", null)) mem.set("portrait", null); // l'ancienne image unique
+  if (!portraits.defaut) setTimeout(() => { if (S("fleetyards.enabled", true) !== false) import("./modules/hologram.js").then(() => window.Hologram.logo()).catch((e) => console.warn("[holo] logo", e.message)); }, 7000); // une seule fois par PC
 
   tap($("#rail .logo"), () => aide()); // l'aide, à la page de l'écran affiché
 
   // Quitter : toujours visible en bas du rail, confirmé en maintenant (pas de fermeture par erreur)
   const quit = document.createElement("button");
   quit.className = WEB ? "rail-item" : "rail-quit";
-  quit.innerHTML = WEB ? `${icon("cog")}<span>SCREEN</span>` : `${icon("power")}<span>QUIT</span>`;
+  quit.innerHTML = WEB ? `${icon("cog")}<span>SCREEN</span>` : `${icon("quit")}<span>QUIT</span>`;
   $("#rail .rail-bottom").appendChild(quit);
-  if (WEB) tap(quit, ecran); else tap(quit, async () => {
-    const ok = await confirmHold({ title: "Quit Helm?", ico: "power", label: "Hold to quit", ms: 800,
-      text: "The dashboard shuts down, and head tracking with it." });
-    if (ok) window.helm.app.quit();
-  });
+  if (WEB) tap(quit, ecran); else tap(quit, quitter);
 
   $("#bar").innerHTML = `
     <div class="b-ctx"><i class="b-dot"></i><div><b class="b-name">HELM</b><small class="b-sub">Starting…</small></div></div>
@@ -221,8 +230,8 @@ function buildShell() {
         <button class="s-btn b-deaf" aria-label="Discord sound (headset)">${icon("headset")}<span>SOUND</span></button>
         <button class="s-btn b-live" aria-label="Discord Go Live">${icon("broadcast")}<span>LIVE</span></button></div>
       </div>
-      <button class="b-chip b-vol" aria-label="Volumes">${icon("music")}<span>SOUND</span></button>
-      <button class="b-chip b-ot" data-mod="head" aria-label="Recenter head tracking" hidden>${icon("head")}<span>RECENTER</span></button>
+      <div class="b-bas"><button class="b-chip b-vol" aria-label="Volumes">${icon("music")}<span>SOUND</span></button>
+      <button class="b-chip b-ot" data-mod="head" aria-label="Recenter head tracking" hidden>${icon("head")}<span>RECENTER</span></button></div>
     </div>`;
   // Boutons toujours accessibles, quel que soit l'écran : micro et casque Discord, Go Live, recentrer la tête
   tap($(".b-discord"), async () => refus(await window.helm.discord.toggle("mute"), "Discord unavailable"));
@@ -517,6 +526,7 @@ async function bootWeb() {
   initExterne();
   initClips();
   initVeille();
+  initRapport();
   try { initHeadtrack(); } catch (e) { console.error("[suivi tête]", e); }
   try { initAxes(); } catch (e) { console.error("[axes]", e); }
   window.HelmApp = { go: (id, o) => go(id, o || {}), store, iris, flightlog };
@@ -535,8 +545,9 @@ async function bootWeb() {
   document.body.classList.add("ready");
   demarragePret();
   if (affiche) setTimeout(affiche, 4000); // l'écran de démarrage est passé
-  // Premier démarrage : Discord et Spotify, s'ils ont été choisis à l'installation et ne sont pas encore reliés
-  setTimeout(() => import("./modules/liaisons.js").then((m) => m.premierDemarrage()).then((f) => void import("./modules/images60.js").then((m) => m.premierGuide(f)).catch((e) => console.error("[60 images]", e))).catch((e) => console.error("[liaisons]", e)).then(() => import("./modules/majjeu.js")).then((m) => m.suisMaj()).catch((e) => console.error("[maj du jeu]", e)), 4500);
+  // Une nouvelle version de Helm passe avant tout : la suite attend sa réponse. Premier démarrage : « Bien démarrer », puis Discord et Spotify, s'ils ont été choisis à l'installation et ne sont pas encore reliés ; puis la fiche du
+  // personnage, puis l'emplacement vide tant qu'elle n'est pas retrouvée, puis la lettre d'Iris
+  setTimeout(() => import("./modules/version.js").then((m) => m.proposeVersion()).catch((e) => console.error("[version]", e)).then(() => import("./modules/tutoriel.js")).then((m) => m.premierTutoriel()).catch((e) => console.error("[getting started]", e)).then(() => import("./modules/liaisons.js")).then((m) => m.premierDemarrage()).then((f) => void import("./modules/images60.js").then((m) => m.premierGuide(f)).catch((e) => console.error("[60 images]", e))).catch((e) => console.error("[liaisons]", e)).then(() => import("./modules/majjeu.js")).then((m) => m.suisMaj()).catch((e) => console.error("[maj du jeu]", e)).then(() => import("./modules/histoire.js")).then((m) => m.premiereHistoire()).catch((e) => console.error("[histoire]", e)).then(() => import("./core/retrouver.js")).then((m) => m.auDemarrage()).catch((e) => console.error("[emplacement]", e)).then(iris.premiereLettre), 4500);
   // Trouvée dans le profil du jeu, elle n'est à taper nulle part ; sinon, on dit où la créer
   if (store.status.state === "auth" && !store.status.cle && !store.info.demo) toast("Create the passphrase in the game options (Comms): Helm will find it by itself", "warn");
 })();

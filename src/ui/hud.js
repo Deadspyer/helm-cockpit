@@ -29,7 +29,7 @@ function montre(m) {
   const el = document.createElement("article");
   el.className = `carte ${m.type} ${m.lv}`;
   if (m.acc) el.style.setProperty("--acc", m.acc);
-  const tete = dans(el, "span", m.img ? "visage" : "signe");
+  const tete = dans(el, "span", !m.img ? "signe" : m.img.startsWith("data:") ? "oeil" : "visage"); // son œil est une vignette, un visage est un fichier de Helm
   if (m.img) { const i = new Image(); i.src = m.img; i.alt = ""; tete.append(i); } else tete.innerHTML = icon(m.ico || (m.type === "iris" ? "heart" : "bubble"));
   const corps = dans(el, "div", "corps");
   if (m.titre) dans(corps, "b", "", m.titre);

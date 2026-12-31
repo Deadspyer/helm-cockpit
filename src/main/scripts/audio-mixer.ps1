@@ -7,7 +7,9 @@
 #   mic <0-100>          → volume du micro par défaut ;  micmute <0|1>
 #   baisse <nom> <0-100> <0|1 : relire les sons ouverts> → ce programme passe à ce pourcentage de SON volume ;  rends → il le retrouve exactement
 #                          (rendu aussi si Helm se ferme ou plante, et laissé tel quel s'il a été changé à la main entre-temps)
-# Seuls les volumes de Windows sont touchés (comme le mélangeur de Windows). Rien d'autre.
+#   lecteur <pause|play|next|prev|toggle> → la musique, par les commandes de lecture de Windows, celles de ses touches multimédia
+#                          etat : ce qu'elle faisait avant (joue, pause, rien) ; fait : l'ordre est parti. Aucun titre n'est lu.
+# Seuls les volumes et la lecture de Windows sont touchés. Rien d'autre.
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
@@ -216,6 +218,34 @@ namespace HelmAudio {
   }
 }
 '@
+# Une demande à Windows, attendue deux secondes et demie au plus
+function Wait-Windows($demande, $type) {
+  if (-not $script:enTache) {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $script:enTache = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
+  }
+  $t = $script:enTache.MakeGenericMethod($type).Invoke($null, @($demande))
+  if (-not $t.Wait(2500)) { throw 'Windows ne répond pas' }
+  $t.Result
+}
+# Une pause arrête ce qui joue. Le reste va d'abord à l'appli Spotify, sinon au lecteur que Windows garde en tête
+function Invoke-Lecteur([string]$quoi) {
+  if (-not $script:lecteurs) {
+    $m = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+    $script:lecteurs = Wait-Windows ($m::RequestAsync()) $m
+  }
+  $tous = @($script:lecteurs.GetSessions())
+  $l = @(@($tous | Where-Object { $_.SourceAppUserModelId -match 'spotify' }) + @($script:lecteurs.GetCurrentSession()) + $tous | Where-Object { $_ })
+  if (-not $l.Count) { return '{"ok":true,"etat":"rien","fait":false}' }
+  $actif = $l | Where-Object { "$($_.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing' } | Select-Object -First 1
+  $s = $l[0]; if ($quoi -ne 'play' -and $actif) { $s = $actif }
+  $joue = "$($s.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing'; $etat = 'pause'; if ($joue) { $etat = 'joue' }
+  if (($quoi -eq 'pause' -and -not $joue) -or ($quoi -eq 'play' -and $joue)) { return '{"ok":true,"etat":"' + $etat + '","fait":false}' }
+  $d = switch ($quoi) { 'pause' { $s.TryPauseAsync() } 'play' { $s.TryPlayAsync() } 'next' { $s.TrySkipNextAsync() } 'prev' { $s.TrySkipPreviousAsync() } 'toggle' { $s.TryTogglePlayPauseAsync() } default { $null } }
+  if (-not $d) { return '{"ok":false}' }
+  $r = "$([bool](Wait-Windows $d ([bool])))".ToLower()
+  '{"ok":' + $r + ',"etat":"' + $etat + '","fait":' + $r + '}'
+}
 [Console]::Out.WriteLine('{"ready":true}')
 while ($true) {
   $line = [Console]::In.ReadLine()
@@ -230,6 +260,7 @@ while ($true) {
       'rends' { [Console]::Out.WriteLine([HelmAudio.Mixer]::Rendre()) }
       'mic' { [Console]::Out.WriteLine('{"ok":' + ([HelmAudio.Mixer]::MicVol([int]$p[1])).ToString().ToLower() + '}') }
       'micmute' { [Console]::Out.WriteLine('{"ok":' + ([HelmAudio.Mixer]::MicMute($p[1] -eq '1')).ToString().ToLower() + '}') }
+      'lecteur' { [Console]::Out.WriteLine((Invoke-Lecteur $p[1])) }
       default { [Console]::Out.WriteLine('{"ok":false}') }
     }
   } catch { [Console]::Out.WriteLine('{"ok":false,"err":' + (ConvertTo-Json ([string]$_.Exception.Message)) + '}') }

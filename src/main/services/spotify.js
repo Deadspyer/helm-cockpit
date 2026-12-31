@@ -163,7 +163,7 @@ class Spotify extends EventEmitter {
       if (!p) return { ok: true, idle: true };
       const it = p.item || {};
       const imgs = (it.album && it.album.images) || it.images || [];
-      return { ok: true, playing: !!p.is_playing, track: it.name || "", artist: (it.artists || []).map((a) => a.name).join(", ") || (it.show && it.show.name) || "",
+      return { ok: true, playing: !!p.is_playing, uri: it.uri || "", track: it.name || "", artist: (it.artists || []).map((a) => a.name).join(", ") || (it.show && it.show.name) || "",
         album: (it.album && it.album.name) || "", image: (imgs[1] || imgs[0] || {}).url || "", progress: it.duration_ms ? p.progress_ms / it.duration_ms : 0, duration: it.duration_ms || 0,
         volume: p.device ? p.device.volume_percent : null, device: p.device ? p.device.name : "", pc: !!(p.device && p.device.type === "Computer"), context: p.context ? p.context.uri : "", shuffle: !!p.shuffle_state };
     } catch (e) { return { ok: false, msg: e.message }; }
@@ -247,38 +247,25 @@ class Spotify extends EventEmitter {
       return { ok: true };
     } catch (e) { return { ok: false, msg: e.message }; }
   }
-  // « lance ma playlist flyby » : la playlist dont le nom ressemble le plus
-  async playByName(name) {
-    const l = await this.lists();
-    if (!l.ok) return { ok: false, msg: l.msg };
-    const n = norm(name);
-    if (!n) return { ok: false, msg: "Nom de playlist vide" };
-    let best = null, score = 0;
-    for (const p of l.items) {
-      const pn = norm(p.name);
-      const s = pn === n ? 100 : pn.includes(n) || n.includes(pn) ? 80 - Math.abs(pn.length - n.length) : sim(pn, n) * 60;
-      if (s > score) { score = s; best = p; }
-    }
-    if (!best || score < 30) return { ok: false, msg: `Aucune playlist ne ressemble à « ${name} »` };
-    const r = await this.cmd("playlist", best.uri);
-    return r.ok ? { ok: true, name: best.name } : r;
+  // Démo : le lecteur de Windows, imité (services/mixer.js)
+  async lecteurDemo(quoi) {
+    const joue = this.demoAvance().playing, etat = joue ? "joue" : "pause";
+    if ((quoi === "pause" && !joue) || (quoi === "play" && joue)) return { ok: true, etat, fait: false };
+    await this.cmd(quoi);
+    return { ok: true, etat, fait: true };
+  }
+  // Le lien vers ce qui joue, dans l'appli Spotify. Un fichier de ton PC n'a pas de page : l'appli s'ouvre, sans plus
+  async ouvre(uri) {
+    if (this.demo) return { ok: true, demo: true };
+    try { await this.shell.openExternal(/^spotify:(track|episode|album|artist|playlist|show):[A-Za-z0-9]{8,64}$/.test(uri) ? uri : "spotify:"); return { ok: true }; }
+    catch { return { ok: false, msg: "Spotify ne s'ouvre pas sur ce PC" }; }
   }
   stop() { this.repos(); this.stopServer(); }
 }
 
-const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-// Ressemblance simple : paires de lettres communes
-function sim(a, b) {
-  const pairs = (s) => { const r = []; for (let i = 0; i < s.length - 1; i++) r.push(s.slice(i, i + 2)); return r; };
-  const A = pairs(a.replace(/ /g, "")), B = pairs(b.replace(/ /g, ""));
-  if (!A.length || !B.length) return 0;
-  let hit = 0; const bb = [...B];
-  for (const p of A) { const i = bb.indexOf(p); if (i >= 0) { hit++; bb.splice(i, 1); } }
-  return (2 * hit) / (A.length + B.length);
-}
 const DEMO_MS = 45000;
 const DEMO_TRACKS = [{ n: "Morceau de démonstration", a: "Artiste démo" }, { n: "Croisière quantique", a: "Démo" }, { n: "Approche finale", a: "Démo" }];
 const DEMO_LISTS = [["Flyby", 42], ["Minage chill", 88], ["Combat", 35], ["Nuit sur Orison", 51], ["Synthwave", 120], ["Lo-fi pilote", 64]].map(([n, c], i) => ({ id: "d" + i, uri: "demo:" + i, name: n, image: "", count: c }));
 const DEMO_ARTISTES = ["Artiste démo", "Les Quantiques", "Orison Quartet", "Station Nord", "Vent solaire"].map((n, i) => ({ id: "a" + i, uri: "demo:artiste:" + i, name: n, image: "" }));
 
-module.exports = { Spotify, REDIRECT, norm };
+module.exports = { Spotify, REDIRECT };

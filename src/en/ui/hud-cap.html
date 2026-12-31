@@ -9,8 +9,8 @@
 <body>
 <div id="cap">
   <canvas id="ruban" width="1020" height="156"></canvas>
-  <div class="l"><svg id="fleche" viewBox="-20 -20 40 40"><path d="M0 -16L12 13L0 6L-12 13Z"/></svg><b id="dist"></b><b id="az"></b></div>
-  <div class="n"><span id="nom"></span><span id="mot"></span></div>
+  <div class="l"><svg id="cible" viewBox="-20 -20 40 40" hidden><circle r="14"/><path d="M0 -19V-10M0 10V19M-19 0H-10M10 0H19"/><circle id="point" r="6.5"/></svg><svg id="fleche" viewBox="-20 -20 40 40"><path d="M0 -16L12 13L0 6L-12 13Z"/></svg><b id="dist"></b><b id="az"></b></div>
+  <div class="n"><span id="nom"></span><span id="mot"></span><span id="sous"></span></div>
 </div>
 <script type="module" src="hud-cap.js"></script>
 </body>

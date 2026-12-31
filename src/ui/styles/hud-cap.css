@@ -10,6 +10,8 @@ html, body { height: 100%; background: transparent; overflow: hidden; }
 #ruban { width: 100%; height: auto; }
 .l { display: flex; align-items: center; gap: 4vh; font-size: 23vh; } #az { color: var(--c); }
 #fleche { width: 25vh; height: 25vh; overflow: visible; } #fleche path { fill: var(--c); stroke: #000a; stroke-width: 1.5; }
-.n { display: flex; gap: 4vh; max-width: 96%; white-space: nowrap; font-weight: 600; letter-spacing: 0.04em; } #nom { overflow: hidden; text-overflow: ellipsis; } #mot { color: #ffc23d; }
-.face #fleche path { fill: #58f0b0; } .face #az { color: #58f0b0; }
+.n { display: flex; gap: 4vh; max-width: 96%; white-space: nowrap; font-weight: 600; letter-spacing: 0.04em; } #nom { overflow: hidden; text-overflow: ellipsis; } #mot { color: #ffc23d; } .espace.face #mot { color: #58f0b0; }
+#cible { width: 34vh; height: 34vh; overflow: visible; fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linecap: round; } #cible #point { fill: #58f0b0; stroke: none; }
+.espace .n { flex-direction: column; align-items: center; gap: 1.4vh; } .espace #nom { max-width: 100%; } #sous { max-width: 100%; font-size: 11.5vh; text-align: center; text-wrap: balance; white-space: normal; }
+.face #cible { stroke: #58f0b0; } .face #fleche path { fill: #58f0b0; } .face #az { color: #58f0b0; }
 [hidden] { display: none; }

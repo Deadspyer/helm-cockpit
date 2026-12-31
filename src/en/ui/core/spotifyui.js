@@ -4,7 +4,7 @@
 // multimédia de Windows font précédent, pause et suivant.
 // Deux volumes, jamais confondus : « CHEZ TOI », celui de Spotify dans le mélangeur de Windows, et « CHEZ EUX », ce que tes
 // équipiers entendent dans Discord. Le volume réglé dans l'appli Spotify, lui, joue sur les deux : Helm te conseille de le laisser à fond.
-import { esc, bus, WEB } from "./util.js";
+import { esc, bus, WEB, pageSpotify } from "./util.js";
 import { icon } from "./icons.js";
 import { onTap } from "./touch.js";
 import { toast, sheet, segmented } from "./ui.js";
@@ -52,7 +52,7 @@ function drawOff(info) {
 function drawNow(info) {
   const box = host.querySelector(".spf-now");
   if (!box) {
-    host.innerHTML = `<div class="spf-top"><div class="spf-now" style="grid-template-columns:7rem minmax(0,1fr) auto 18rem"></div></div><div class="spf-lh"><div class="seg spf-ong"></div><span class="grow"></span><button class="btn small ghost spf-rl">${icon("refresh")}<span>REFRESH</span></button></div><div class="spf-grid scroll"></div>`;
+    host.innerHTML = `<div class="spf-top"><div class="spf-now" style="grid-template-columns:7rem minmax(0,1fr) auto 18rem"></div></div><div class="spf-lh"><div class="seg spf-ong"></div><span class="grow"></span><button class="btn small spf-lien">${icon("music")}<span>OPEN SPOTIFY</span></button><button class="btn small ghost spf-rl">${icon("refresh")}<span>REFRESH</span></button></div><div class="spf-grid scroll"></div>`;
     segmented(host.querySelector(".spf-ong"), [{ id: "listes", label: "PLAYLISTS" }, { id: "artistes", label: "ARTISTS" }], onglet, (v) => { onglet = v; drawLists(); if (!(v === "listes" ? lists : artistes)) charge(); });
     drawLists();
     return drawNow(info);
@@ -111,8 +111,10 @@ async function cmd(c, arg) {
 }
 
 export function openSpotify() {
-  sheet({ title: "Spotify", ico: "music", size: "lg", cls: "spf-sheet",
+  sheet({ title: "Spotify", size: "lg", cls: "spf-sheet",
     body: (b) => {
+      // Son logo officiel, tel quel : ses conditions le demandent là où ses titres et ses pochettes s'affichent
+      b.parentElement.querySelector(".sheet-head h2").innerHTML = `<img class="spf-mq" src="images/spotify-logo.svg" alt="Spotify">`;
       b.innerHTML = `<div class="spf"></div>`;
       host = b.querySelector(".spf");
       onTap(host, "[data-c]", (el) => cmd(el.dataset.c, el.dataset.c === "shuffle" ? !(st && st.shuffle) : undefined));
@@ -124,6 +126,13 @@ export function openSpotify() {
       onTap(host, "[data-mk]", async (el) => { const r = await H.keys.combo(el.dataset.mk, 60); if (r && r.ok === false) toast("Media key rejected", "warn"); });
       onTap(host, ".spf-set", () => { closeIt(); bus.emit("go", { id: "reglages", view: "spotify", manual: true }); });
       onTap(host, ".spf-rl", () => charge(true));
+      // Le morceau en cours dans l'appli Spotify. Sur une tablette, sa page : l'appli, elle, s'ouvrirait sur le PC
+      onTap(host, ".spf-lien", async () => {
+        const uri = (st && st.uri) || "";
+        if (WEB) return void window.open(pageSpotify(uri), "_blank", "noopener");
+        const r = await H.spotify.ouvre(uri).catch((e) => ({ ok: false, msg: e.message }));
+        if (r && r.ok === false) toast(r.msg, "warn"); else if (r && r.demo) toast("Demo: Spotify isn't opened", "");
+      });
       onTap(host, ".spf-acc", async () => {
         const r = await H.spotify.connect().catch((e) => ({ ok: false, msg: e.message }));
         if (r && r.ok === false) return toast(r.msg || "Spotify unavailable", "warn");
@@ -161,13 +170,13 @@ async function miniRefresh() {
   bus.emit("spotify-etat", s); // la radio Fréquence Orbite guette la fin des chansons (core/radio.js)
   const show = !!(s && s.ok && !s.idle && s.track);
   if (!show) {
-    if (miniKey !== "idle") { miniKey = "idle"; mini.innerHTML = `<button class="bs-info bs-idle" aria-label="Open Spotify"><span class="bs-art">${icon("music")}</span><b>SPOTIFY</b></button>`; }
+    if (miniKey !== "idle") { miniKey = "idle"; mini.innerHTML = `<button class="bs-info bs-idle" aria-label="Open Spotify"><img class="bs-logo" src="images/spotify-logo.svg" alt="Spotify"></button>`; }
     return;
   }
   const k = [s.track, s.artist, s.image, s.playing].join("|");
   if (k !== miniKey) {
     miniKey = k;
-    mini.innerHTML = `<button class="bs-info" aria-label="Open Spotify"><span class="bs-art">${s.image ? `<img src="${esc(s.image)}" alt="">` : icon("music")}</span>
+    mini.innerHTML = `<button class="bs-info" aria-label="Open Spotify"><img class="bs-mq" src="images/spotify-icone.svg" alt="Spotify"><span class="bs-art">${s.image ? `<img src="${esc(s.image)}" alt="">` : icon("music")}</span>
       <span class="bs-txt"><b>${esc(s.track)}</b><small>${esc(s.artist)}</small></span></button>
       <button class="bs-b" data-m="prev" aria-label="Previous">${icon("prev")}</button>
       <button class="bs-b main" data-m="toggle" aria-label="Play / pause">${icon(s.playing ? "pause" : "play")}</button>

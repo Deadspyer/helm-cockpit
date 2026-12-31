@@ -13,11 +13,12 @@ body { display: grid; grid-template-columns: 8.8rem 1fr 17.5rem; grid-template-r
 #rail .logo small { font-family: var(--f-num); font-size: 1.1rem; letter-spacing: 0.3em; color: var(--acc); font-weight: 600; }
 .rail-items { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-height: 0; }
 .rail-item { position: relative; flex: 1; max-height: 7.4rem; min-height: 4.2rem; border-radius: var(--r); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; color: var(--dim); transition: background 0.15s, color 0.15s; }
-.rail-item .ico { width: 2.4rem; height: 2.4rem; }
+.rail-item .ico { width: 2.8rem; height: 2.8rem; }
 .rail-item span { font-family: var(--f-num); font-weight: 600; font-size: 1.22rem; letter-spacing: 0.05em; line-height: 1; }
 .rail-item.pressing { background: var(--panel2); }
 .rail-item.active { color: var(--text); background: var(--panel2); }
-.rail-item.active .ico { color: var(--sp); filter: drop-shadow(0 0 0.4rem var(--sp)); }
+.rail-item .ico.nef { width: 100%; height: 3.65rem; margin: -0.15rem 0 -0.3rem; object-fit: contain; pointer-events: none; filter: brightness(1.4) contrast(1.08); opacity: 0.85; } .rail-item.active .ico.nef { opacity: 1; }
+.rail-item.active .ico { color: var(--text); }
 .rail-item.active::before { content: ""; position: absolute; left: -0.55rem; top: 22%; bottom: 22%; width: 0.25rem; border-radius: 0 4px 4px 0; background: var(--sp); }
 .rail-item .dot { position: absolute; top: 0.6rem; right: 0.9rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--sp); opacity: 0; }
 .rail-item.suggest .dot { opacity: 1; animation: pulse 1.1s infinite; box-shadow: 0 0 0.6rem var(--sp); }
@@ -25,10 +26,10 @@ body { display: grid; grid-template-columns: 8.8rem 1fr 17.5rem; grid-template-r
 .rail-bottom { display: flex; flex-direction: column; gap: 0.4rem; }
 .rail-bottom .rail-item { min-height: 5.7rem; flex: none; }
 .rail-quit { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; min-height: 5.7rem;
-  border-radius: var(--r); color: var(--bad); background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.35); }
-.rail-quit .ico { width: 2.1rem; height: 2.1rem; }
+  border-radius: var(--r); color: var(--bad); background: #2a1519; border: 1px solid #7c2f36; }
+.rail-quit .ico { width: 2.5rem; height: 2.5rem; }
 .rail-quit span { font-family: var(--f-num); font-weight: 600; font-size: 1.2rem; letter-spacing: 0.05em; line-height: 1; }
-.rail-quit.pressing { background: rgba(248, 113, 113, 0.22); }
+.rail-quit.pressing { background: #45202a; }
 
 /* ---------------------------------------------------------------- barre d'état */
 #bar { grid-column: 2; display: flex; align-items: center; gap: 1rem; padding: 0 1rem 0 1.2rem; border-bottom: 1px solid var(--bord, var(--line)); background: rgba(var(--bg2-rgb), 0.7); min-width: 0; }
@@ -55,7 +56,7 @@ body { display: grid; grid-template-columns: 8.8rem 1fr 17.5rem; grid-template-r
 .b-chip { height: 2.8rem; padding: 0 0.9rem; border-radius: 99rem; background: var(--panel); border: 1px solid var(--line); display: flex; align-items: center; gap: 0.45rem; font-family: var(--f-num); font-weight: 600; font-size: 1.25rem; letter-spacing: 0.04em; color: var(--dim); white-space: nowrap; }
 .b-chip .ico { width: 1.2rem; height: 1.2rem; }
 .b-chip.pressing { background: var(--panel3); }
-.b-discord { max-width: 16rem; } .b-discord .b-talk { overflow: hidden; text-overflow: ellipsis; }
+.b-discord { max-width: 16rem; }
 .b-discord.muted { color: var(--bad); border-color: rgba(248, 113, 113, 0.4); }
 .b-discord.off { opacity: 0.5; }
 .b-deaf { padding: 0 0.75rem; } .b-deaf.muted { color: var(--bad); border-color: rgba(248, 113, 113, 0.4); } .b-deaf.off { opacity: 0.5; }
@@ -82,6 +83,8 @@ body { display: grid; grid-template-columns: 8.8rem 1fr 17.5rem; grid-template-r
 .sim-b { min-height: 3.2rem; padding: 0 0.2rem; font-size: 1.13rem; letter-spacing: 0.01em; }
 
 /* ---------------------------------------------------------------- assistante (bulle) */
+/* Helm s'éteint : l'écran s'efface pendant qu'Iris finit sa phrase (core/quitter.js) */
+body.part > :not(.iris, script) { opacity: 0; transition: opacity 0.4s; pointer-events: none; }
 .iris { position: fixed; right: 1.4rem; bottom: 1.4rem; z-index: 55; width: min(38rem, 70vw); display: flex; align-items: flex-start; gap: 1rem;
   padding: 1rem 1rem 1rem 1.1rem; border-radius: 1.4rem; background: rgba(var(--panel2-rgb), 0.96); border: 1px solid rgba(240, 171, 252, 0.35);
   box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.55), 0 0 2rem rgba(240, 171, 252, 0.08); opacity: 0; transform: translateY(1rem); pointer-events: none; transition: opacity 0.22s, transform 0.22s; }
@@ -91,6 +94,10 @@ body { display: grid; grid-template-columns: 8.8rem 1fr 17.5rem; grid-template-r
 .iris-av .ico { width: 1.5rem; height: 1.5rem; }
 .iris-av i { position: absolute; inset: -5px; border-radius: 50%; border: 2px solid rgba(240, 171, 252, 0.5); }
 .iris.show .iris-av i { animation: iris-ring 1.6s ease-out infinite; }
+/* Son œil dans la bulle : le même que dans la colonne de droite, recopié image par image. Sans 3D, le cœur reste */
+.iris-av canvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+.iris.oeil-la .iris-av { width: 8.6rem; height: 8.6rem; margin: -0.9rem -0.6rem -0.9rem -1rem; align-self: center; border: 0; background: none; }
+.iris.oeil-la .iris-av canvas { display: block; } .iris.oeil-la .iris-av :is(.ico, i) { display: none; }
 .iris-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .iris-name { font-family: var(--f-num); font-size: 1.19rem; letter-spacing: 0.16em; text-transform: uppercase; color: #f0abfc; }
 .iris-text { margin: 0; font-size: 1.4rem; line-height: 1.4; color: var(--text); }
@@ -135,7 +142,10 @@ body.demo #rail .logo small::after { color: var(--warn); }
 .s-row b { font-size: 1.37rem; } .s-row b.hot { color: var(--bad); } .s-row small { color: var(--dim); }
 #side .b-right { flex-direction: column; align-items: stretch; gap: 0.55rem; flex: 1 1 auto; min-height: 0; }
 /* Gros bouton RECENTRER en bas à droite, aux commandes seulement */
-#side .b-ot { margin-top: auto; height: 4.8rem; flex: none; justify-content: center; gap: 0.6rem; font-size: 1.4rem; letter-spacing: 0.08em; border-color: var(--acc); }
+/* SON garde sa ligne tant qu'il est seul ; aux commandes, il se fait petit à côté de RECENTRER */
+.b-bas { display: flex; gap: 0.45rem; flex: none; margin-top: auto; }
+#side .b-bas .b-ot { flex: 1; width: auto; min-width: 0; height: 4.8rem; padding: 0; justify-content: center; gap: 0.5rem; font-size: 1.32rem; letter-spacing: 0.04em; border-color: var(--acc); }
+#side .b-bas:has(.b-ot:not([hidden])) .b-vol { width: 4.8rem; height: 4.8rem; padding: 0; flex: none; flex-direction: column; gap: 0.15rem; font-size: 1.11rem; }
 #side .b-ot .ico { width: 2rem; height: 2rem; }
 #side .b-ot[hidden] { display: none; }
 #side .b-chip { width: 100%; justify-content: flex-start; height: 4rem; flex: none; font-size: 1.22rem; }
@@ -143,9 +153,6 @@ body.demo #rail .logo small::after { color: var(--warn); }
 .b-loc { display: flex; align-items: center; gap: 0.45rem; min-width: 0; color: var(--text); font-size: 1.28rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .b-loc .ico { width: 1.1rem; height: 1.1rem; color: var(--acc); flex: none; }
 .b-loc span { overflow: hidden; text-overflow: ellipsis; }
-.b-irismute { width: 2.8rem; height: 2.8rem; flex: none; display: grid; place-items: center; border-radius: 99rem; background: var(--panel); border: 1px solid var(--line); color: var(--dim); }
-.b-irismute svg { width: 1.2rem; height: 1.2rem; }
-.b-irismute.on { background: rgba(248,113,113,0.18); color: var(--bad, #f87171); border-color: rgba(248,113,113,0.5); }
 .b-fuelalert .pill { animation: none; }
 
 /* Roue de commandes rapides */
@@ -254,6 +261,7 @@ body.ct-open .ct-tab { background: rgba(251, 191, 36, 0.14); }
 .spf-b.big .ico { width: 1.9rem; height: 1.9rem; }
 .spf-b.on { color: #1db954; border-color: #1db954; }
 .spf-b.pressing { filter: brightness(1.3); }
+.spf-vols { grid-template-columns: minmax(0, 1fr); }
 .spf-vol { display: flex; align-items: center; gap: 0.6rem; }
 .spf-vol input { flex: 1; accent-color: #1db954; }
 .spf-vol .ico { width: 1.2rem; height: 1.2rem; color: var(--dim); }
@@ -287,6 +295,10 @@ body.ct-open .ct-tab { background: rgba(251, 191, 36, 0.14); }
 .bs-b.pressing, .bs-info.pressing { filter: brightness(1.35); }
 .bs-prog { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0; height: 2px; background: transparent; }
 .bs-prog > i { display: block; height: 100%; background: #1db954; }
+/* Logo de Spotify : jamais sous 21 px de haut (70 px de large avec son nom), et la moitié de sa hauteur de vide autour */
+.bs-mq { flex: none; width: auto; height: max(21px, 1.8rem); margin: 0 0.6rem 0 0.75rem; }
+.bs-logo { flex: none; width: auto; height: max(21px, 1.8rem); margin: 0 0.95rem; }
+.spf-mq { display: block; width: auto; height: max(21px, 2.3rem); }
 /* Colonne de droite : cartes Iris et Discord */
 #side .s-card { border: 1px solid var(--line); border-radius: 0.8rem; background: var(--panel); padding: 0.4rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .s-btn { flex: 1; min-width: 0; height: 2.6rem; border-radius: 0.55rem; border: 1px solid var(--line); background: var(--panel2); display: flex; align-items: center; justify-content: center; gap: 0.35rem; color: var(--text); font-family: var(--f-num); font-weight: 600; font-size: 1.15rem; letter-spacing: 0.04em; }
@@ -294,18 +306,19 @@ body.ct-open .ct-tab { background: rgba(251, 191, 36, 0.14); }
 .s-btn.muted { color: var(--bad); border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.12); }
 .s-btn.pressing, .s-irt.pressing, .s-dch.pressing { filter: brightness(1.3); }
 /* Iris */
-#side .s-iris { flex-direction: row; align-items: stretch; border-color: rgba(240, 171, 252, 0.3); }
-.s-irt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.55rem; padding: 0.2rem 0.3rem; text-align: left; color: var(--text); border-radius: 0.55rem; }
-.s-irav { position: relative; width: 3.2rem; height: 3.2rem; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(240, 171, 252, 0.14); color: #f0abfc; }
-.s-irav .ico { width: 1.7rem; height: 1.7rem; }
-.s-irtx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.s-irtx b { font-size: 1.25rem; color: #f0abfc; }
-.s-irtx small { font-size: 1.11rem; color: var(--dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.s-iris .b-irismute { flex: none; width: 4.6rem; min-height: 4.6rem; flex-direction: column; gap: 0.2rem; height: auto; font-size: 1.1rem; }
-.s-iris.awake .s-irav::after { content: ""; position: absolute; top: 0; right: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+#side .s-iris { flex: 8 1 auto; max-height: 21rem; border-color: rgba(240, 171, 252, 0.3); overflow: hidden; }
+.s-irt { position: relative; flex: 1 1 8.6rem; min-height: 8.6rem; overflow: hidden; border-radius: 0.55rem; background: radial-gradient(ellipse at 50% 45%, #15131d, #08080b 78%); color: var(--text); }
+.s-irav { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; color: #f0abfc; }
+.s-irav .ico { width: 4rem; height: 4rem; }
+.s-irav canvas { position: absolute; left: 50%; top: 50%; height: min(124cqh, 122cqw); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+/* Sa voix coupée, l'œil perd ses couleurs ; désactivée, il s'éteint */
+.s-irav { transition: filter 0.35s; }
+.s-iris:is(.hushed, .voiceoff) .s-irav { filter: saturate(0.15) brightness(0.62); }
+.s-iris.off .s-irav:not(.oe) { filter: grayscale(1) brightness(0.26); } /* l'œil s'éteint tout seul, depuis le bord */
+.s-irt small { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.9rem 0.3rem 0.25rem; font-size: 1.13rem; line-height: 1.2; text-align: center; color: var(--text); background: linear-gradient(transparent, rgba(6, 6, 9, 0.85) 45%); }
+.s-iris.awake .s-irt::after { content: ""; position: absolute; top: 0.5rem; right: 0.5rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .s-iris.listening { background: rgba(240, 171, 252, 0.14); animation: iris-pulse 1s ease-in-out infinite; }
-.s-iris.listening .s-irtx small { color: #f0abfc; }
-.s-iris.hushed .s-irav, .s-iris.voiceoff .s-irav { opacity: 0.55; }
+.s-iris.listening .s-irt small { color: #f0abfc; }
 /* Discord */
 .s-dch { display: flex; align-items: center; gap: 0.6rem; min-height: 3.7rem; padding: 0.15rem 0.4rem; color: var(--text); text-align: left; border-radius: 0.5rem; }
 .s-dch > .ico { width: 1.8rem; height: 1.8rem; flex: none; color: #8b9cff; }
@@ -347,11 +360,11 @@ body.simwin .sim section > div { grid-template-columns: repeat(2, 1fr); }
 @keyframes edge-pulse { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.85; } }
 @keyframes edge-hit { 0% { opacity: 1; } 22% { opacity: 0.15; } 42% { opacity: 1; } 100% { opacity: 0; } }
 /* Voyant IA LOCALE sur la carte d'Iris : allumé quand elle réfléchit, pâle tant que le modèle est chargé */
-.s-ai { display: inline-block; margin-left: 0.4rem; padding: 0 0.3rem; border-radius: 0.25rem; font-style: normal; font-size: 1.1rem; letter-spacing: 0.08em; line-height: 1.25; vertical-align: middle; border: 1px solid rgba(94, 234, 212, 0.45); color: #5eead4; }
+.s-ai { position: absolute; left: 0.4rem; top: 0.4rem; background: rgba(6, 6, 9, 0.6); padding: 0 0.3rem; border-radius: 0.25rem; font-style: normal; font-size: 1.1rem; letter-spacing: 0.08em; line-height: 1.25; vertical-align: middle; border: 1px solid rgba(94, 234, 212, 0.45); color: #5eead4; }
 .s-ai.on { background: rgba(94, 234, 212, 0.22); box-shadow: 0 0 0.5rem rgba(94, 234, 212, 0.55); animation: iris-pulse 0.9s ease-in-out infinite; }
 .s-ai.warm { opacity: 0.5; }
 /* Iris désactivée (appui long sur sa carte) : carte grisée, toujours là pour la réveiller */
-.s-iris.off { opacity: 0.6; border-color: rgba(255,255,255,0.08); }
+.s-iris.off { border-color: rgba(255,255,255,0.08); }
 .s-iris.off .s-irav { color: var(--mute); }
 
 /* Jauge du personnage sous 10 % (faim, soif, santé) : elle bat doucement */
@@ -376,6 +389,7 @@ body.simwin .sim section > div { grid-template-columns: repeat(2, 1fr); }
 body:has(.sheet-wrap.open) .iris:not(.k-radio) { width: 29rem; padding-left: 1.1rem; }
 body:has(.sheet-wrap.open) .iris:not(.k-radio) .iris-pic { display: none; }
 body:has(.sheet-wrap.open) .iris:not(.k-radio) .iris-av { display: grid; }
+body:has(.sheet-wrap.open) .iris.oeil-la .iris-av { width: 5.4rem; height: 5.4rem; margin: -0.4rem -0.3rem -0.4rem -0.6rem; }
 
 /* Contrôleur d'une station à la place d'Iris : cadré plus serré, couleur selon le type du système */
 .iris-pic img.st { inset: auto 0 0 0; height: 11.6rem; filter: drop-shadow(0 0 0.5rem rgba(103, 232, 249, 0.22)); }
@@ -427,8 +441,6 @@ body:has(.sheet-wrap.open) .iris:not(.k-radio) .iris-av { display: grid; }
 .rq-b.pressing, .rq-b.sent { filter: brightness(1.5); }
 .note-pop.ask { flex-wrap: wrap; } .note-pop.ask > span { flex: 1; min-width: 12rem; font-size: 1.4rem; }
 .note-pop.ask .rq-b { height: 4rem; padding: 0 1.2rem; }
-.bs-idle { padding-right: 0.8rem; } .bs-idle b { font-family: var(--f-num); font-size: 1.2rem; letter-spacing: 0.06em; }
-.bs-idle .bs-art { background: none; } .bs-idle .ico { width: 1.6rem; height: 1.6rem; }
 .ct-drawer .ct-body { flex: 1; min-height: 0; overflow-y: auto; }
 .ct-mobi { flex: none; width: 100%; height: 4rem; justify-content: center; }
 

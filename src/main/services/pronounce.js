@@ -37,6 +37,8 @@ const WORDS = [
   ["Starbugizen", "Star Beuguizène"], ["feature", "fitcheur"], ["30K", "trente K"],
   // La voix avale souvent la dernière consonne : « Discor », « Iri »
   ["Discord", "Discorde"], ["Iris", "Irisse"],
+  // … et elle en ajoute une où il n'y en a pas : « avisse de recherche »
+  ["avis", "avi"], ["Avis", "Avi"],
   // Alphabet OTAN (indicatifs)
   // (comme à la radio en France : Charlie, Juliett, Hotel… restent à la française)
   ["Mike", "Maïk"], ["November", "Novèmbeur"], ["Uniform", "Iouniform"], ["X-ray", "Ex-rèï"], ["Whiskey", "Wiski"], ["Yankee", "Yanki"], ["Zulu", "Zoulou"],

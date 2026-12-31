@@ -3,6 +3,8 @@
 // Un appui le passe. Il attend que Helm soit prêt, et ne se rejoue pas quand la page se recharge.
 import T from "./logo-traits.js";
 import { S } from "./store.js";
+import { CONF } from "./confiance.js";
+import { perdue } from "./absente.js";
 
 const FIN = 3000, SORTIE = 3250, DUREE = 3700, PATIENCE = 8000;
 const DOUX = "cubic-bezier(.16,1,.3,1)", TRAIT = "cubic-bezier(.5,0,.2,1)", BALAI = "cubic-bezier(.45,.05,.45,.95)";
@@ -43,7 +45,7 @@ export function demarrage({ seul = false } = {}) {
   sonner = () => {
     sonner = null;
     if (S("display.boot", true) === false) return fermer();
-    if (S("assistant.enabled", true) && (S("assistant.name") || "Iris") === "Iris") $(".bt-iris").textContent = "I.R.I.S. · prototype";
+    if (S("assistant.enabled", true) && !perdue() && (S("assistant.name") || "Iris") === "Iris") $(".bt-iris").textContent = CONF.garant() ? `I.R.I.S. · Garant : ${CONF.garant()}` : "I.R.I.S. · prototype";
     if (S("display.bootSound", true) === false || fini) return;
     audio = new Audio("sounds/demarrage.mp3");
     audio.volume = Math.min(1, Math.max(0, S("display.bootVol", 0.8)));

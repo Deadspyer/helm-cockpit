@@ -90,7 +90,7 @@ function dessineMissions() {
       ${C.livree(x) ? `<span class="cg-ok">${icon("check")}DELIVERED</span>` : `${b("de", x.k, C.lieuCourt(x.de), "Where?")}${icon("chevron")}${b("vers", x.k, C.lieuCourt(x.vers), x.vague ? esc(x.vague) + ": where?" : "Where?")}${b("max", x.k, enCaisses(C.caissesDe(x).length), "")}`}<button class="btn icon-only ghost" data-cg="retire:${esc(x.k)}" aria-label="Remove">${icon("close")}</button></div>`).join("")}`);
 }
 async function prends(slug) { const r = await C.choisisVaisseau(slug); if (r && !r.ok) toast(`Cargo hold unreadable: ${r.msg || "card not found"}`, "warn"); }
-async function vaisseau() {
+export async function choisitVaisseau() {
   const d = await hangar().catch(() => null), l = new Map(), v = C.vaisseau();
   if (d) for (const [f, nom] of [...d.vaisseaux.map((x) => [x.f, titre(x)]), ...d.prets.map((p) => [p.f, p.f.nom])]) if (f && f.scuMax > 0 && f.jeu !== false && !l.has(f.slug)) l.set(f.slug, { id: f.slug, label: nom, sub: `${nom !== f.nom ? f.nom + " · " : ""}${f.scuMax} SCU${f.scuMax > f.scu ? " with module" : ""}`, icon: "ship" });
   const r = await choose({ title: "In which ship?", ico: "ship", search: l.size > 10, value: v && v.slug, items: [{ id: "_", label: "The one I'm flying", sub: "Helm follows the ship you sit in", icon: "nav" }, ...l.values(), { id: "autre", label: "Another ship", sub: "All the ones in the game", icon: "search" }] });
@@ -122,7 +122,7 @@ function mount(el) {
     const [a, k] = b.dataset.cg.split(/:(.*)/s), x = k && C.livraisons().find((y) => y.k === k);
     if (a === "missions") return va("missions");
     if (a === "carte") return bus.emit("go", { id: "carte", manual: true, view: "tournee" });
-    if (a === "vaisseau") return vaisseau();
+    if (a === "vaisseau") return choisitVaisseau();
     if (a === "porte") return choisitPorte();
     if (a === "module") return choisitModule();
     if (a === "loupe") { loupe = k === "-1" && C.guide() < 0 ? null : Number(k); return dessine(); }

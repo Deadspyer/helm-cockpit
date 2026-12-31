@@ -84,7 +84,7 @@ const ROWS = {
 const textFocus = (on) => Promise.resolve(!WEB && window.helm && window.helm.app.textFocus ? window.helm.app.textFocus(!!on) : true).catch(() => true);
 
 // keyboard({ title, value, placeholder, suggest: (v) => [strings], max }) → Promise<string|null>
-export function keyboard({ title = "Input", value = "", placeholder = "", suggest = null, max = 120, ico = "keyboard", okLabel = "Confirm" } = {}) {
+export function keyboard({ title = "Input", value = "", placeholder = "", suggest = null, max = 120, ico = "keyboard", okLabel = "Confirm", secret = false } = {}) {
   return new Promise((resolve) => {
     let v = String(value || "");
     let mode = "abc";
@@ -95,7 +95,7 @@ export function keyboard({ title = "Input", value = "", placeholder = "", sugges
       body: (el, close) => {
         // Vrai champ de texte : clavier à l'écran, ou clavier physique et Ctrl+V (Helm prend le
         // clavier le temps de la saisie, puis le rend)
-        el.innerHTML = `<div class="kb-input"><input class="kb-field" type="text"${WEB ? ' inputmode="none"' : ""} maxlength="${max}" spellcheck="false" autocomplete="off" placeholder="${esc(placeholder)}">
+        el.innerHTML = `<div class="kb-input"><input class="kb-field" type="${secret ? "password" : "text"}"${WEB ? ' inputmode="none"' : ""} maxlength="${max}" spellcheck="false" autocomplete="off" placeholder="${esc(placeholder)}">
             <button class="kb-paste" aria-label="Paste"${WEB ? " hidden" : ""}>${icon("copy")}<span>Paste</span></button>
             <button class="kb-clear" aria-label="Clear">${icon("close")}</button></div>
           <div class="kb-sugg"></div><div class="kb-keys"></div>`;

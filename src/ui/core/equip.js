@@ -1,6 +1,6 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // L'équipement de tes vaisseaux : ce qui est monté et ce que tu prévois d'acheter, noté par toi. Le jeu ne le dit pas à Helm.
-// Têtes et modules de minage : les mêmes que BORD (mémoire « minage.fits »), un seul réglage pour les deux écrans.
+// Têtes et modules de minage : les mêmes que COCKPIT (mémoire « minage.fits »), un seul réglage pour les deux écrans.
 // Le reste est dans « hangar.equip » : { [vaisseau]: { m: { emplacement: pièce montée }, p: { emplacement: pièce prévue } } }.
 import { mem, bus } from "./util.js";
 import { shipFromName, shipOf, headsFor, cleanFit, headOf } from "./fracture-calc.js";
@@ -162,7 +162,7 @@ export const nbPrevus = (c) => Object.keys(note(c).p).length;
 export const nbChanges = (c) => Object.keys(note(c).m).length;
 
 // ------------------------------------------------------------------ minage : ce que l'équipement donne
-// Têtes et modules de chaque poste, à passer au même calcul que BORD (fracture-calc.js). avec = compter les pièces prévues,
+// Têtes et modules de chaque poste, à passer au même calcul que COCKPIT (fracture-calc.js). avec = compter les pièces prévues,
 // remplace : { emplacement: pièce } essayée sans la noter.
 export function lasers(e, avec = false, remplace = {}) {
   return fits(e.mine).map((x, i) => {

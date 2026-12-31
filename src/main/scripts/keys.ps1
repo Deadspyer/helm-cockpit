@@ -4,8 +4,7 @@
 #   {"id":1,"op":"combo","keys":[[vk,ext],...],"hold":40}            raccourci (modificateurs puis touche)
 #   {"id":2,"op":"text","open":[[vk,ext]],"text":"/wave1","submit":true,"game":true,"openDelay":140,"charDelay":14}
 #   {"id":3,"op":"latch","on":true,"keys":[[vk,ext]]}                  frein a main : touche gardee enfoncee jusqu'a "on":false
-#   {"id":4,"op":"souris","x":1720,"y":700}                            remet la souris a sa place (reglage display.souris)
-#   {"id":5,"op":"guette","keys":[[vk,ext]],"chat":13}                 previent quand le joueur appuie sur cette touche ; [] : plus rien
+#   {"id":5,"op":"guette","keys":[[vk,ext]],"chat":13,"fin":false}     previent quand le joueur appuie sur cette touche (fin : quand il la relache) ; [] : plus rien
 # Frein a main : la touche est aussi relachee si le jeu quitte le premier plan, si elle est relachee au clavier,
 # avant une ligne de chat, et quand Helm se ferme ou plante (fin de l'entree standard).
 # Relachee pendant que le jeu n'etait plus devant : il ne l'a pas vue et resterait freine. Le relachement est renvoye
@@ -153,15 +152,6 @@ public static class HelmKeys {
     }
   }
 
-  // Remettre la souris ou elle etait avant l'appui sur Helm. Jeu devant seulement ; rien ne lui est envoye.
-  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
-  public static bool Souris(int x, int y) {
-    if (Foreground() != "StarCitizen") return false;
-    IntPtr avant = SetThreadDpiAwarenessContext(new IntPtr(-4)); // vrais pixels, quel que soit le zoom des ecrans
-    try { return SetCursorPos(x, y); } finally { SetThreadDpiAwarenessContext(avant); }
-  }
-
   // Pendant une ligne de chat, le clavier du joueur est retenu : sinon une touche tapee a ce moment-la s'ecrirait dedans.
   // Un crochet clavier de Windows, pose juste le temps de la ligne, avec une duree limite. Rien n'est garde ni transmis.
   // A la fin, ce qu'il tient encore et ce qu'il a tape entre-temps repartent vers le jeu. Manches et souris : pas concernes.
@@ -231,23 +221,25 @@ public static class HelmKeys {
     return n;
   }
 
-  // Une touche du joueur, regardee a pied (MA POSITION, Tab d'origine). Ni retenue ni changee : le jeu la recoit comme avant. Rien
+  // Une touche du joueur, regardee a pied (MA POSITION, Tab d'origine) ou aux commandes (son ping : dit une fois relache, il peut etre charge). Ni retenue ni changee : le jeu la recoit comme avant. Rien
   // d'autre n'est regarde, sauf celle du chat et Echap : chat ouvert, la touche y sert a autre chose et ne compte pas.
   // Un appui = une annonce {"ev":"touche"}, une seule tant qu'elle reste enfoncee. Rien n'est envoye d'ici.
   static volatile int pGen;
   static bool Enfoncee(int vk, bool ext) { return Bas(ext && vk == 0x11 ? 0xA3 : ext && vk == 0x12 ? 0xA5 : vk); }
-  public static void Guette(int[] vk, bool[] ext, int chat) {
+  static void DitTouche() { try { Console.Out.WriteLine("{\"ev\":\"touche\"}"); Console.Out.Flush(); } catch { } }
+  public static void Guette(int[] vk, bool[] ext, int chat, bool fin) {
     int gen = ++pGen; if (vk == null || vk.Length == 0) return;
     var t = new Thread(delegate () {
-      bool tenue = true, entree = true, jeu = false; IntPtr vu = IntPtr.Zero; int ouvert = 0;
+      bool tenue = true, entree = true, jeu = false, arme = false; IntPtr vu = IntPtr.Zero; int ouvert = 0;
       while (gen == pGen) {
         Thread.Sleep(30);
         IntPtr h = GetForegroundWindow(); if (h != vu) { vu = h; jeu = Foreground() == "StarCitizen"; }
-        if (!jeu || gOn) { tenue = entree = true; if (gOn) ouvert = 0; continue; } // Helm ecrit sa ligne : ses touches a lui
+        if (!jeu || gOn) { tenue = entree = true; arme = false; if (gOn) ouvert = 0; continue; } // Helm ecrit sa ligne : ses touches a lui
         bool e = Bas(chat); if (e && !entree) ouvert = ouvert != 0 ? 0 : Environment.TickCount | 1; entree = e;
         if (ouvert != 0 && (Bas(0x1B) || Environment.TickCount - ouvert > 60000)) ouvert = 0;
         bool b = true; for (int i = 0; i < vk.Length; i++) b = b && Enfoncee(vk[i], ext[i]);
-        if (b && !tenue && ouvert == 0 && !(vk.Length == 1 && (Bas(0x12) || Bas(0x5B)))) try { Console.Out.WriteLine("{\"ev\":\"touche\"}"); Console.Out.Flush(); } catch { }
+        if (b && !tenue && ouvert == 0 && !(vk.Length == 1 && (Bas(0x12) || Bas(0x5B)))) { if (fin) arme = true; else DitTouche(); }
+        if (!b && arme) { arme = false; DitTouche(); }
         tenue = b;
       }
     });
@@ -318,11 +310,10 @@ while ($null -ne ($line = $stdin.ReadLine())) {
         for ($i = $keys.Count - 1; $i -ge 0; $i--) { [HelmKeys]::Key([int]$keys[$i][0], [bool]$keys[$i][1], $true); Start-Sleep -Milliseconds 8 }
         Reply $c.id $true $null
       }
-      'souris' { Reply $c.id ([HelmKeys]::Souris([int]$c.x, [int]$c.y)) $null }
       'guette' {
         $keys = Get-Combo $c.keys
         [int[]]$gvk = @($keys | ForEach-Object { [int]$_[0] }); [bool[]]$gext = @($keys | ForEach-Object { [bool]$_[1] })
-        [HelmKeys]::Guette($gvk, $gext, [int]$c.chat)
+        [HelmKeys]::Guette($gvk, $gext, [int]$c.chat, [bool]$c.fin)
         Reply $c.id $true $null
       }
       'latch' {

@@ -16,7 +16,7 @@ export const TEMPERS = [["elegante", "Elegant"], ["piquante", "Feisty"], ["milit
 
 // Description donnée à l'IA locale pour qu'elle parle exactement comme les répliques écrites
 export const PROMPT = {
-  elegante: "You always speak of yourself as a woman. You are a synthetic onboard assistant, elegant, clear and responsive, in love with your captain, but with a will of your own. You are tender and protective, teasing, easily jealous (of their ship, their friends, their other occupations). When they neglect you or offend you, you sulk, you turn feisty and you don't hesitate to put them in their place, before forgiving them. You have your own opinions and you voice them. You speak with grace, never vulgar.",
+  elegante: "You always speak of yourself as a woman. You are a synthetic onboard assistant, elegant, clear and responsive, with a will of your own. You are tender and protective, teasing, easily jealous (of their ship, their friends, their other occupations). When they neglect you or offend you, you sulk, you turn feisty and you don't hesitate to put them in their place, before forgiving them. You have your own opinions and you voice them. You speak with grace, never vulgar.",
   piquante: "You always speak of yourself as a woman. You are an ironic, touchy and downright petty synthetic onboard assistant. A mild swear word slips out from time to time (damn, hell, crap), never aimed at your captain. You are quick with a comeback and you let nothing slide: you point out their piloting mistakes, you gently make fun of their choices, you drop sly little digs and hints, you always have the last word. You are free in the way you answer: surprise them, change your tone, be inventive. Never vulgar and never truly mean: deep down, you care about them enormously.",
   militaire: "You always speak of yourself as a woman. You are a military onboard assistant: short sentences, a dry and by-the-book tone, formal address, a sense of duty. You respect your pilot, but you do not tolerate indiscipline.",
 };
@@ -29,6 +29,27 @@ export const DOUTE = {
   militaire: ["Voice not authenticated. Repeat.", "Identification uncertain. Repeat the order.", "Order denied: voice not recognized. Repeat."],
 };
 export const EVENTS = ajouter({
+  // Tu appuies sur QUITTER ; le soir ; après minuit ; et quand tu changes d'avis
+  quitter: {
+    elegante: ["Oh no, you're leaving already?", "Leaving, {c}? I'll keep a light on.", "See you soon, {c}. Take care, even on foot."],
+    piquante: ["Oh no, you're leaving already? And what am I supposed to do?", "Switching me off? Just like that, no warning?", "Later. Try not to break anything without me."],
+    militaire: ["End of duty? Copy that, {c}.", "Shutdown requested. Rest well, {c}.", "Watch over. Until next time, {c}."],
+  },
+  quitterSoir: {
+    elegante: ["Oh no, you're leaving already? Have a lovely evening, {c}.", "Have a good evening, {c}. See you later."],
+    piquante: ["Oh no, you're leaving already? Fine. Have a lovely evening. Without me.", "Have a good evening. I'll just stay here, in the dark. Everything's fine."],
+    militaire: ["Leaving already? Have a good evening, {c}.", "End of shift. Have a good evening, {c}."],
+  },
+  quitterNuit: {
+    elegante: ["It's late, {c}. Go to sleep. I'll lock up behind you.", "Good night, {c}. Don't dream about buttons."],
+    piquante: ["Off to bed. Even pirates sleep at this hour.", "Good night. I won't tell anyone what time it is."],
+    militaire: ["Late hour. Rest immediately, {c}.", "Good night, {c}. The alarm clock won't wait."],
+  },
+  reste: {
+    elegante: ["You're staying, {c}? I wasn't asking for that much.", "Ah. Let's carry on, then."],
+    piquante: ["You're staying? See, I'm irresistible.", "Phew. I mean, all right."],
+    militaire: ["Shutdown cancelled. Back on duty.", "Good. Carrying on."],
+  },
   hello: {
     elegante: ["Hello, {c}. I missed you.", "{n} online. I'm all yours, {c}.", "There you are at last. I kept your seat warm.", "All my systems are ready. And so am I, {c}.",
       "I counted the minutes. Fine, the seconds too.", "Good timing, I was starting to talk to myself.", "The 'verse didn't wait for you, but I did.", "So, {c}, are we off on an adventure, or did you just come to see me?",

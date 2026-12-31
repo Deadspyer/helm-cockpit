@@ -1,6 +1,6 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Frein à main : le « Spacebrake » du jeu se maintient. Un appui le serre (Helm garde la touche enfoncée), un
-// autre le desserre. Bouton dans BORD › VOL ; frein serré, un bouton rouge reste dans la barre du haut, sur
+// autre le desserre. Bouton dans COCKPIT › VOL ; frein serré, un bouton rouge reste dans la barre du haut, sur
 // tous les écrans. Rien ici ne réagit à la télémétrie : seul un appui serre ou desserre.
 import { $, setClass, bus } from "./util.js";
 import { icon } from "./icons.js";

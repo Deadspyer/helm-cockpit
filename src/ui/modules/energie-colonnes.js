@@ -1,6 +1,6 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // HANGAR › Réglages du vaisseau › ÉNERGIE › COLONNES : la hauteur de chaque colonne, leur ordre, et les carrés que le jeu allume
-// de lui-même en SCM et en NAV. C'est l'état où revient PAR DÉFAUT, dans BORD. Rien n'est envoyé au jeu.
+// de lui-même en SCM et en NAV. C'est l'état où revient PAR DÉFAUT, dans COCKPIT. Rien n'est envoyé au jeu.
 import { icon } from "../core/icons.js";
 import { onTap } from "../core/touch.js";
 import { bus, mem } from "../core/util.js";
@@ -14,7 +14,7 @@ function range(cols, c) {
   const avant = ORDRE.slice(0, ORDRE.indexOf(c.s)).reverse().find((s) => cols.some((x) => x.s === s));
   cols.splice(cols.findIndex((x) => x.s === avant) + 1, 0, c);
 }
-const ecris = (classe, v) => { const t = { ...(mem.get("power.ships", {}) || {}) }; if (v) t[classe] = v; else delete t[classe]; mem.set("power.ships", t); bus.emit("mem", "power.ships"); }; // BORD le relit
+const ecris = (classe, v) => { const t = { ...(mem.get("power.ships", {}) || {}) }; if (v) t[classe] = v; else delete t[classe]; mem.set("power.ships", t); bus.emit("mem", "power.ships"); }; // COCKPIT le relit
 
 // cfg : { total, cols } affichés. mienne : ce qui est déjà noté pour ce vaisseau. fiche : la base et ton loadout. fait : redessine HANGAR
 export function colonnes({ nom, cfg, mienne, fiche, fait }) {

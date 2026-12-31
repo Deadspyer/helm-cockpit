@@ -266,6 +266,5 @@ export function cache() {
   clearTimeout(menage);
   menage = setTimeout(() => { tour++; if (rendu) vide(); mode = ""; for (const e of modeles.values()) if (e.m) libere(e.m); modeles.clear(); if (rendu) rendu.renderLists.dispose(); }, 120e3);
 }
-// Déjà à l'écran ? (retour sur HANGAR avant le ménage) ; état : pour les essais
-export const enPlace = () => mode;
+// L'état, pour les essais
 export const etat = () => ({ mode, actif, la: objets.filter((o) => o.etat === "la").length, n: objets.length, modeles: modeles.size, dims: objets.map((o) => [o.f.nom, ...o.dim.toArray().map((x) => Math.round(x))]), triangles: rendu ? rendu.info.render.triangles : 0 });

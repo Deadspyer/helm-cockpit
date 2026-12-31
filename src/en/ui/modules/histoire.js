@@ -1,13 +1,14 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // « Écrire le lore de mon personnage » (Réglages › Iris) : deux pages à remplir, un avertissement, puis l'IA locale lit ton récit.
 // Tout est facultatif. Les phrases préparées ne sont jamais montrées.
-import { esc, setHtml, setText, bus } from "../core/util.js";
+import { esc, setHtml, setText, bus, WEB } from "../core/util.js";
 import { icon } from "../core/icons.js";
 import { onTap } from "../core/touch.js";
-import { sheet, keyboard, numpad, choose, segmented, toast, confirmHold } from "../core/ui.js";
-import { S, store } from "../core/store.js";
+import { sheet, keyboard, numpad, choose, segmented, toggle, toast, confirmHold } from "../core/ui.js";
+import { S, store, setSetting } from "../core/store.js";
 import { next as earNext, state as earState } from "../core/ear.js";
 import * as HIST from "../core/histoire.js";
+import { perdue } from "../core/absente.js";
 import { annee, anneeJeu, ageDe, jourOk, leJour, MOIS, vide, TEXTE_MAX } from "../core/histoire-tri.js";
 import { LIEUX, STATUTS, ARMEES, JEUX, METIERS } from "../data/lore.js";
 
@@ -15,17 +16,35 @@ const H = window.helm, nm = () => S("assistant.name", "Iris") || "Iris";
 const champ = (a, texte, vide0) => `<button class="set-val" data-h="${a}"><span>${texte ? esc(texte) : `<i>${vide0}</i>`}</span>${icon("chevron")}</button>`;
 const bloc = (titre, aide, corps) => `<div class="hi-b"><b>${titre}</b>${aide ? `<small>${aide}</small>` : ""}${corps}</div>`;
 
+const fete = () => S("modules.discord") !== false && S("modules.externe") !== false;
 let ouverte = false;
 // Elle s'y met seule, jeu fermé
 bus.on("histoire-seule", (r) => { if (!ouverte) toast(r.debut ? `The game is closed: ${nm()} is reading your story` : r.cede ? `The game is starting: ${nm()} will finish your story when you close it` : r.ok ? `${nm()} will remember your story` : r.msg, r.ok ? "ok" : r.msg ? "warn" : ""); });
-export function ouvreHistoire() {
-  if (ouverte) return; ouverte = true;
+// Au premier démarrage, elle s'ouvre d'elle-même. Pareil au premier démarrage d'une nouvelle version, pour qui ne l'a jamais remplie :
+// accueil.histoire n'existe pas encore chez lui. « Plus tard » : elle revient au démarrage suivant, trois fois en tout. Jamais en vol.
+// Rend la main une fois la fenêtre fermée, ou s'il n'y a rien à ouvrir
+const FOIS = 3;
+export async function premiereHistoire({ force = false } = {}) {
+  const n = Number(S("accueil.histoire", 0)) || 0;
+  if (!force && (WEB || (store.info && store.info.demo) || n >= FOIS || S("modules.voice") === false || S("assistant.enabled", true) === false || perdue())) return; // pas encore branchée : elle ne peut pas faire connaissance
+  // Les autres fenêtres du premier démarrage passent avant
+  for (let libre = 0; libre < 2;) { await new Promise((ok) => setTimeout(ok, 900)); libre = document.querySelector(".sheet-wrap, #boot, #veille") ? 0 : libre + 1; }
+  if (HIST.etat().ecrite) { if (!force) setSetting("accueil.histoire", FOIS); return; } // remplie : si elle est effacée un jour, elle ne revient pas toute seule
+  if (ouverte || (!force && (store.gameUp || store.status.state === "connected"))) return;
+  if (!force) setSetting("accueil.histoire", n + 1);
+  await ouvreHistoire({ premier: true });
+}
+
+// premier : la fenêtre du premier démarrage. Ce qui est rempli est gardé même sans aller au bout, et le travail de l'IA attend un moment calme
+export function ouvreHistoire({ premier = false } = {}) {
+  if (ouverte) return Promise.resolve(); ouverte = true; let garde = false;
   const f = { annee: 0, jour: 0, mois: 0, lieu: "", statut: "", metier: "", armee: "", jeux: [], texte: "", ...structuredClone(HIST.fiche() || {}) };
   let page = HIST.etat().cours ? 3 : 1, dicte = false, off = null, fini = null;
+  const retient = async () => { garde = true; f.texte = f.texte.trim(); await HIST.plusTard(f); toast(`Noted: ${nm()} is going to get to know you`, "ok"); };
   return new Promise((resolve) => {
     sheet({
-      title: "My character's lore", ico: "heart", size: "lg", cls: "hi-sheet",
-      onClose: () => { ouverte = false; dicte = false; H.app.textFocus(false); if (off) off(); resolve(); },
+      title: premier ? "Let's get acquainted" : "My character's lore", ico: "heart", size: "lg", cls: "hi-sheet", dismiss: !premier,
+      onClose: () => { if (premier && !garde && !vide(f)) retient(); ouverte = false; dicte = false; H.app.textFocus(false); if (off) off(); resolve(); },
       body: (el, close) => {
         const q = (s) => el.querySelector(s), va = (p) => { page = p; dicte = false; H.app.textFocus(false); dessine(); };
         const pied = (g, d) => `<div class="hi-pied">${g}<span class="grow"></span>${d}</div>`;
@@ -35,12 +54,13 @@ export function ouvreHistoire() {
           el._h = null;
           if (page === 1) {
             const age = f.annee ? ageDe(f) : 0;
-            setHtml(el, `<p class="hi-aide">Fill in what you like, leave the rest. Everything stays on this PC, ${esc(nm())} is the only one who reads it.${store.gameUp ? " The local AI would rather read it with the game closed." : ""}</p><div class="hi-deux">
-              ${bloc("Date of birth", "The year: your real one or the in-game one, 1992 becomes 2922. The day is optional.", champ("annee", f.annee ? `${f.annee} · ${age} years old` : "", "Year: not set") + champ("jour", leJour(f), "Day and month: not set"))}
+            setHtml(el, `<p class="hi-aide">${premier ? `${esc(nm())} wants to know who she's dealing with. Start with your date of birth. ` : ""}Fill in what you like, leave the rest. Everything stays on this PC, ${esc(nm())} is the only one who reads it.${store.gameUp ? " The local AI would rather read it with the game closed." : ""}</p><div class="hi-deux">
+              ${bloc("Date of birth", "The year: your real one or the in-game one, 1992 becomes 2922. The day is optional.", champ("annee", f.annee ? `${f.annee} · ${age} years old` : "", "Year: not set") + champ("jour", leJour(f), "Day and month: not set") + (fete() ? `<div class="hi-fete"><span><b>Celebrate it in your Discord channel</b><small>On the day, ${esc(nm())} opens EXTERNAL, tells your crewmates and sings. Once, for half a minute, and you won't be able to cut her off. Your age isn't mentioned.</small></span><button class="hi-sw" aria-label="Celebrate it in your Discord channel"></button></div>` : ""))}
               ${bloc("Place of birth", "An inhabited world in Star Citizen.", champ("lieu", f.lieu, "Not set"))}
               ${bloc("In the Empire", "Citizen: a title you have to earn. Civilian: everyone else.", `<div class="seg hi-seg" data-s="statut"></div>`)}</div>
-              ${pied(HIST.etat().ecrite ? bouton("efface", "DELETE", "trash", "ghost") : "", bouton("p2", "NEXT", "chevron", "primary"))}`);
-            segmented(q('[data-s="statut"]'), STATUTS, f.statut, (v) => { f.statut = v; });
+              ${pied(premier ? bouton("tard", vide(f) ? "LATER" : "DONE", "", "ghost") : HIST.etat().ecrite ? bouton("efface", "DELETE", "trash", "ghost") : "", bouton("p2", "NEXT", "chevron", "primary"))}`);
+            segmented(q('[data-s="statut"]'), STATUTS, f.statut, (v) => { f.statut = v; if (premier) setText(q('[data-h="tard"] span'), vide(f) ? "LATER" : "DONE"); });
+            const sf = q(".hi-sw"); if (sf) toggle(sf, S("assistant.feteDiscord", true) !== false, (v) => setSetting("assistant.feteDiscord", v));
           } else if (page === 2) {
             setHtml(el, `<div class="hi-deux hi-trois"><div>
               ${bloc("Your old job", "Before you started flying for yourself.", champ("metier", f.metier, "Not set"))}
@@ -84,6 +104,7 @@ export function ouvreHistoire() {
         function valide() {
           f.texte = f.texte.trim(); dicte = false;
           if (vide(f)) return toast("Fill in at least one answer", "warn");
+          if (premier) return close(); // gardé à la fermeture
           const jeu = store.gameUp, go = async (c) => { c(); await HIST.garder(f); lance(); };
           sheet({ title: jeu ? "Better once the game is closed" : "Generate with the local AI?", ico: "chip", size: "md", cls: "hi-avis",
             body: (z) => { z.innerHTML = `<p><b>The local AI reads your story, then the voice for each line is recorded.</b> It's done once and for all: after that, ${esc(nm())} uses them even with the local AI off.</p>${jeu ? `<p class="warn">Star Citizen is running: this work would take the graphics card away from it. It's best to wait: Helm gets started by itself when you close the game.</p>` : "<p>Allow a few minutes, and keep Star Citizen closed in the meantime.</p>"}<p>You won't see what comes out of it, it's a surprise.</p>`; },
@@ -94,7 +115,7 @@ export function ouvreHistoire() {
         onTap(el, "[data-h]", async (b) => {
           const a = b.dataset.h;
           if (a === "p1" || a === "p2") return va(+a[1]);
-          if (a === "ferme") return close();
+          if (a === "ferme" || a === "tard") return close();
           if (a === "valide") return valide();
           if (a === "annule") { const v = (HIST.etat().cours || {}).etape === "voix"; HIST.annule(); if (v) { toast("Stopped. The rest of her lines will be recorded when the PC is free", ""); return close(); } toast("Stopped. Your story is saved, confirm it whenever you like", ""); return va(2); }
           if (a === "efface") { if (await confirmHold({ title: "Delete your story?", text: `Your answers and what ${esc(nm())} took from them will be deleted from this PC.`, ico: "trash" })) { await HIST.effacer(); toast("Story deleted", "ok"); close(); } return; }

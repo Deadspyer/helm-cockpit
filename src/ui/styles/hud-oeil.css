@@ -1,0 +1,29 @@
+/* Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt */
+/* L'œil d'Iris par-dessus le jeu, et ses sous-titres dessous. Aucun cadre ; derrière le texte, un fond sombre pour lire sur un ciel clair. */
+@import "../../../node_modules/@fontsource/rajdhani/latin-600.css";
+@import "../../../node_modules/@fontsource/rajdhani/latin-700.css";
+
+:root { --opacite: 0.85; --fond: 0.6; --oeil: 130px; --teinte: #ff99e6; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: transparent; overflow: hidden; }
+body { display: flex; flex-direction: column; align-items: center; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #f4f8fc; user-select: none; cursor: default; }
+#oeil { position: relative; flex: none; display: grid; place-items: center; width: var(--oeil); height: var(--oeil); opacity: var(--opacite); color: #f0abfc; transition: filter 0.35s; }
+#oeil canvas { display: block; width: 100%; height: 100%; } #oeil .ico { width: 55%; height: 55%; }
+/* Il apparaît et il part (hud-oeil.js) : un trait de lumière, un anneau qui s'écarte, l'œil qui se pose. Rien ne tourne une fois posé */
+#oeil::before, #oeil::after { content: ""; position: absolute; pointer-events: none; opacity: 0; }
+#oeil::before { left: 6%; right: 6%; top: calc(50% - 1px); height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--teinte), #fff, var(--teinte), transparent); }
+#oeil::after { inset: 12%; border-radius: 50%; border: 2px solid var(--teinte); box-shadow: 0 0 0.8rem var(--teinte), inset 0 0 0.8rem var(--teinte); }
+.entre #oeil::before { animation: trait 0.55s ease-out; } .entre #oeil::after { animation: onde 1.15s 0.1s cubic-bezier(0.16, 0.8, 0.3, 1) both; }
+.entre #oeil > * { animation: pose 0.95s cubic-bezier(0.2, 1.12, 0.4, 1) both; }
+.part #oeil::before { animation: trait 0.45s 0.2s ease-in reverse both; } .part #oeil > * { animation: parti 0.62s ease-in both; }
+@keyframes trait { 0% { transform: scaleX(0); opacity: 0; } 25% { opacity: 1; } 60% { transform: scaleX(1); opacity: 0.9; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes onde { 0% { transform: scale(0.05); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1.14); opacity: 0; } }
+@keyframes pose { from { transform: scale(0.35); } to { transform: none; } }
+@keyframes parti { to { transform: scale(0.3); opacity: 0; } }
+.terne #oeil { filter: saturate(0.15) brightness(0.62); }
+#dit { max-width: 100%; padding: 0.45rem 0.9rem 0.55rem; border-radius: 0.7rem; text-align: center; background: rgba(9, 14, 21, var(--fond)); text-shadow: 0 0.06rem 0.2rem rgba(0, 0, 0, 0.9); }
+#nom { display: block; font: 700 1rem/1.3 "Rajdhani", "Segoe UI", sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #67e8f9; }
+#texte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; font-size: 1.15rem; line-height: 1.32; text-wrap: balance; }
+#reponses { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.3rem; } #reponses:empty { display: none; }
+#reponses span { padding: 0.05rem 0.6rem; border-radius: 1rem; border: 1px solid rgba(240, 171, 252, 0.6); font-size: 1rem; }

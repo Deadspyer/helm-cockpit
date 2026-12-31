@@ -16,7 +16,7 @@ $electron = Join-Path $root "node_modules\electron\dist"
 function Step($n, $t) { Write-Host ""; Write-Host "[$n/6] $t" -ForegroundColor Cyan }
 
 Step 1 "Verification du code"
-foreach ($c in "check.js", "themes.mjs", "ordres.mjs", "histoire.mjs", "passe.mjs", "tete.mjs") {
+foreach ($c in "check.js", "themes.mjs", "ordres.mjs", "histoire.mjs", "passe.mjs", "recette.mjs", "tete.mjs", "espace.mjs", "confiance.mjs") {
   node --no-warnings "build/$c"
   if ($LASTEXITCODE -ne 0) { throw "Verification echouee ($c) : rien n'est construit." }
 }
@@ -29,6 +29,8 @@ node --expose-internals --no-warnings build/langue.cjs ecrit
 if ($LASTEXITCODE -ne 0) { throw "Copie anglaise non faite" }
 node --import ./build/copie-en.mjs --no-warnings build/ordres.mjs --en
 if ($LASTEXITCODE -ne 0) { throw "Verification echouee (ordres en anglais) : rien n'est construit." }
+node --import ./build/copie-en.mjs --no-warnings build/confiance.mjs --en
+if ($LASTEXITCODE -ne 0) { throw "Verification echouee (confiance en anglais) : rien n'est construit." }
 
 Step 2 "Icone"
 # Fabriquee par Helm\outils\logo\icone.py, a partir du logo
@@ -49,6 +51,7 @@ Step 4 "Code de l'application"
 New-Item -ItemType Directory -Force $app | Out-Null
 # Le faux jeu (mock) reste dans les sources : l'application installee n'a pas de demo
 foreach ($d in @("src", "proto")) { Copy-Item (Join-Path $root $d) (Join-Path $app $d) -Recurse }
+Get-ChildItem $app -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 New-Item -ItemType Directory -Force (Join-Path $app "build") | Out-Null
 Copy-Item (Join-Path $root "build\icon.png") (Join-Path $app "build")
 Copy-Item (Join-Path $root "build\icon.ico") (Join-Path $app "build")

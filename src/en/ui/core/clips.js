@@ -94,7 +94,7 @@ async function reprend() { await H.clips.arrete(); await H.clips.demarre(); }
 
 // ------------------------------------------------------------------ ce que tu demandes. → { ok, msg }
 const refus = (msg) => ({ ok: false, msg });
-const fini = (r, titre) => { if (r.ok) bandeau({ id: "clip", lv: "ok", ico: "film", titre, detail: `${duree(r.sec)}, ${r.mo} MB${r.repli ? ". Your folder isn't responding: saved to Videos, Helm" : ""}`, sec: 7, ...(store.gameUp ? {} : { bouton: { label: "WATCH IT", run: () => H.clips.ouvre(r.n) } }) }); bus.emit("clips-liste"); return r; }; // en jeu, pas de lecteur par-dessus
+const fini = (r, titre) => { if (r.ok) bandeau({ id: "clip", lv: "ok", ico: "film", titre, detail: `${duree(r.sec)}, ${r.mo} MB${r.repli ? ". Your folder isn't responding: saved to Videos, Helm" : ""}`, sec: 9, appui: { dit: "Tap here to open the folder", run: async () => montre(await H.clips.montre(r.n)) }, ...(store.gameUp ? {} : { bouton: { label: "WATCH IT", run: () => H.clips.ouvre(r.n) } }) }); bus.emit("clips-liste"); return r; }; // en jeu, pas de lecteur par-dessus
 // Garder les dernières secondes. Le jeu vient de se fermer : ce qui a été filmé est encore là
 export async function garde(sec = 0) {
   if (!actif()) return refus("Clips are off: Settings, Star Citizen, Clips");
@@ -130,7 +130,7 @@ function paint() {
 }
 export function initClips() {
   if (WEB || !H.clips) return;
-  const v = document.querySelector("#side .b-vol");
+  const v = document.querySelector("#side .b-bas");
   if (v) {
     v.insertAdjacentHTML("beforebegin", `<div class="s-clip" hidden><button class="s-btn b-clip" aria-label="Save the last few minutes as a video">${icon("film")}<span>CLIP</span></button><button class="s-btn b-rec" aria-label="Record live, or stop"><i></i><span>RECORD</span></button></div>`);
     tap(document.querySelector(".b-clip"), gardeTout); tap(document.querySelector(".b-rec"), bascule);

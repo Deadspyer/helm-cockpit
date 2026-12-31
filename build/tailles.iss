@@ -1,7 +1,7 @@
 ; Ecrit par package.ps1, ne pas modifier a la main
-#define MoHelm 405
-#define VoixMo "6"
-#define MoVoix 7449
+#define MoHelm 411
+#define VoixMo "9"
+#define MoVoix 7455
 #define MoEcoute 2020
 #define MoIa 9075
 #define MoRadioZip 60
@@ -10,7 +10,7 @@
 #define MoRadioEn 61
 #define NbRadio "169"
 #define NbRadioEn "169"
-#define MoPhrases 75
-#define MoPhrasesEn 84
-#define NbPhrases "11 000"
-#define NbPhrasesEn "11,600"
+#define MoPhrases 140
+#define MoPhrasesEn 147
+#define NbPhrases "19 900"
+#define NbPhrasesEn "19,900"

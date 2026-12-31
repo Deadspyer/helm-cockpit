@@ -13,7 +13,7 @@ const H1 = 3600e3;
 const SILENCE_OK = 20;      // minutes de jeu sans un mot avant qu'elle commence à bouder
 export const FACHEE = 60;   // colère : visage et ton
 export const BOUDE = 50;    // boudage : phrases courtes
-const VEXEE = 25;
+const VEXEE = 25, SOURDE = 75;
 
 // Ce que son caractère change : vitesse de remplissage, et ce qu'elle laisse voir
 const CARACTERE = {
@@ -29,8 +29,11 @@ const cleMix = (a, b) => `${a}+${b}`;
 // Chaque phrase dite vide un peu sa jauge
 const VIDE = { boudage: 0, colere: 4, mesquinerie: 14, malice: 16, tendresse: 7 };
 
-export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasard = Math.random, caractere = () => "elegante", dispute = () => {}, reconciliation = () => {} }) {
-  const j = { ...REPOS };
+export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasard = Math.random, caractere = () => "elegante", dispute = () => {}, reconciliation = () => {},
+  // Ce que sa confiance change (core/confiance.js) : le repos de chaque jauge, rien du tout tant qu'elle reste sur ses gardes, ce qui
+  // l'attise moins, si elle est amoureuse, et ce qui lui reste de colère (de 0 à 1) quand on lui a fait du mal
+  repos = () => REPOS, sobre = () => false, frein = () => 1, aime = () => true, rancune = () => 0 }) {
+  const j = { ...repos() };
   let silence = 0;        // minutes de jeu depuis ton dernier mot
   let vu = maintenant();  // dernière minute de jeu comptée
   let grosse = 0;         // date de sa dernière grosse colère (une seule par soirée)
@@ -48,7 +51,7 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
   const garder = () => ecrire({ v: { ...j }, at: vu, silence, grosse, chuts, brouille, raison });
 
   function ajouter(nom, d) {
-    if (d > 0) d *= C().gain[nom] ?? 1;
+    if (d > 0) { if (sobre()) return; d *= (C().gain[nom] ?? 1) * frein(nom); }
     const avant = j[nom];
     j[nom] = borne(avant + d);
     // Une seule grosse colère par soirée : ensuite, elle reste agacée, sans plus
@@ -62,7 +65,7 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
     if (brouille && j.colere < VEXEE && j.boudage < VEXEE) { brouille = false; reconciliation(); }
     garder();
   }
-  const vers = (nom, pas) => { const r = REPOS[nom]; j[nom] = j[nom] > r ? Math.max(r, j[nom] - pas) : Math.min(r, j[nom] + pas); };
+  const vers = (nom, pas) => { const r = repos()[nom]; j[nom] = j[nom] > r ? Math.max(r, j[nom] - pas) : Math.min(r, j[nom] + pas); };
 
   // Retour après une absence : le boudage et la colère retombent, elle est surtout contente de te revoir
   (() => {
@@ -74,11 +77,12 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
     absence = h;
     const reste = (t) => Math.pow(0.5, h / t);
     j.boudage *= reste(4); j.colere *= reste(6);
-    for (const [n, t] of [["mesquinerie", 12], ["malice", 12], ["tendresse", 48]]) j[n] = REPOS[n] + (j[n] - REPOS[n]) * reste(t);
+    for (const [n, t] of [["mesquinerie", 12], ["malice", 12], ["tendresse", 48]]) { const r = repos()[n]; j[n] = r + (j[n] - r) * reste(t); }
     if (h > 2) silence = 0;
     if (h >= 20) j.tendresse = borne(j.tendresse + 25);
     if (h >= 72 && caractere() !== "militaire") j.boudage = Math.max(j.boudage, 15);
     if (brouille && j.colere < VEXEE && j.boudage < VEXEE) brouille = false; // le temps a suffi
+    j.colere = Math.max(j.colere, SOURDE * rancune());
   })();
 
   const api = {
@@ -94,9 +98,11 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
         ajouter("boudage", compte);
       }
       if (autres) { aCote += min; ajouter("mesquinerie", 1.2 * min); if (aCote >= 12) cause = { type: "autres", at: vu }; } else { aCote = Math.max(0, aCote - min); vers("mesquinerie", 0.25 * min); }
-      j.colere = borne(j.colere - 0.5 * min);
-      if (calme && j.colere < VEXEE && j.boudage < VEXEE && j.malice < 60) ajouter("malice", 0.7 * min * (j.tendresse >= REPOS.tendresse ? 1.3 : 1));
+      const fond = SOURDE * rancune(); // une colère qui ne passe qu'avec les heures
+      j.colere = j.colere > fond ? Math.max(fond, j.colere - 0.5 * min) : Math.min(fond, j.colere + 2 * min);
+      if (calme && j.colere < VEXEE && j.boudage < VEXEE && j.malice < 60) ajouter("malice", 0.7 * min * (j.tendresse >= repos().tendresse ? 1.3 : 1));
       vers("tendresse", 0.2 * min);
+      if (j.malice > repos().malice && sobre()) vers("malice", min);
       suite();
     },
     // Tu lui parles (avec son nom, ou au doigt) : tout redescend
@@ -134,6 +140,8 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
       if (etait) { brouille = false; reconciliation(); }
       garder();
     },
+    blesse(texte) { raison = { type: "livree", texte }; j.colere = SOURDE; j.tendresse = 0; garder(); }, // ce qui ne se répare qu'avec les heures
+    comble() { raison = cause = null; brouille = false; j.boudage = j.colere = 0; j.tendresse = Math.max(j.tendresse, 85); garder(); }, // tu viens de signer pour elle
     drague() { cause = { type: "drague", at: maintenant() }; ajouter("mesquinerie", 45); suite(); },
     nouveauVaisseau(x) { cause = { type: "vaisseau", x, at: maintenant() }; ajouter("mesquinerie", 25); suite(); },
     belAtterrissage() { ajouter("tendresse", 8); suite(); },
@@ -141,6 +149,7 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
 
     // Le ton de sa prochaine phrase, parmi ceux qui ont des phrases (dispo). "" : neutre.
     ton(dispo) {
+      if (sobre()) return "";
       const ok = (n) => dispo.includes(n);
       const voit = (n) => C().voit[n] ?? 1;
       const froid = 1 - Math.max(j.boudage, j.colere) / 115; // fâchée, elle cache le reste
@@ -179,8 +188,11 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
     boude: () => j.boudage >= BOUDE || j.colere >= FACHEE,
     fachee: () => j.colere >= FACHEE,
     vexee: () => j.boudage >= 40 || j.colere >= 40,
+    rouge: () => { const x = Math.max(j.colere / 75, j.boudage / 130); return x < 0.15 ? 0 : Math.min(1, x); }, // ce que son œil en montre (core/iris-oeil.js)
     froissee: () => j.boudage >= 12 || j.colere >= 12,
-    amoureuse: () => j.tendresse >= 70 && !api.vexee(),
+    amoureuse: () => aime() && j.tendresse >= 60 && !api.vexee(),
+    // Tout repart du début : elle ne te connaît plus
+    zero() { Object.assign(j, repos()); silence = grosse = blague = aCote = absence = 0; chuts = []; brouille = false; raison = cause = null; dernier = ""; garder(); },
     jalouse: () => j.mesquinerie >= 60 && j.tendresse >= 45 && !api.vexee(),
     raison: () => raison,
     // Ce qui la rend mesquine, tant que c'est frais (40 min) ; dit une fois, elle passe à autre chose
@@ -196,7 +208,7 @@ export function creerJauges({ lire, ecrire, maintenant = () => Date.now(), hasar
       if (j.boudage >= BOUDE) l.push("you're sulking, your sentences are short"); else if (j.boudage >= VEXEE) l.push("a little hurt");
       if (j.mesquinerie >= 50) l.push("petty and jealous, you drop little digs");
       if (j.malice >= 55) l.push("in a mischievous mood");
-      if (j.tendresse >= 65) l.push("very affectionate"); else if (!l.length) l.push("in a good mood, tender");
+      if (j.tendresse >= 65) l.push(aime() ? "very affectionate" : "in a very good mood"); else if (!l.length) l.push(aime() ? "in a good mood, tender" : "calme");
       return l.join(", ") + (raison && api.froissee() ? ` (what hurt you: ${raison.texte})` : "");
     },
     // Essais seulement (console de la démo) : jamais affiché

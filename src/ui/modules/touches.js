@@ -16,6 +16,7 @@ import { ACTIONS } from "../data/decks.js";
 import { liste, pris } from "../data/binds-ordre.js";
 import * as MN from "./manettes.js";
 import { relire as relireAxes } from "../core/axes.js";
+import * as PING from "../core/ping.js";
 
 const H = window.helm;
 let root, setTabUi = null, data = null, info = null, tab = "helm", cat = "all", search = "", only = "";
@@ -153,12 +154,16 @@ function drawProfile() {
     ${tcRow("Profil « Helm »", i.helm ? "" : "Dans le jeu : Options › Commandes, règle tes touches, puis enregistre le profil sous le nom « Helm ».", i.helm ? "trouvé" : "")}
     ${tcRow("Dossier des profils exportés", esc(i.dir) + (i.exists ? "" : " (introuvable)"), null, `${i.custom ? tcBtn("dirReset", "refresh", "PAR DÉFAUT") : ""}${tcBtn("dir", "search", "CHOISIR")}`)}`, { badge });
 }
-// MA POSITION sans quitter le jeu des yeux : une touche du clavier à pied, un bouton de manette partout
+// Le ping que Helm voit, en toutes lettres (« Bien démarrer » s'en sert aussi)
+export function pingDit() { const v = PING.vus(); return { vu: v.length > 0, dit: v.map((x) => (x.kb ? keyFr(x.kb) : `${x.nom ? appareil(x.dev, { [x.dev]: x.nom }) : "Manette"} · ${keyFr(x.cle)}`)).join(" / ") || "pas trouvé" }; }
+// MA POSITION sans quitter le jeu des yeux : une touche du clavier à pied, ton ping, un bouton de manette partout
 function drawPosition() {
-  const t = S("position.touche", "tab"), p = S("position.pad", null);
+  const t = S("position.touche", "tab"), p = S("position.pad", null), v = PING.vus(), ping = pingDit().dit, mien = S("position.pingPad", null), auPing = S("position.ping", true);
   return tcCard("position", "map", "Ma position", `
     ${tcRow("À pied : une touche du clavier", "Un appui, et Helm demande ta position au jeu. La touche garde son effet dans le jeu. Aux commandes ou chat ouvert, elle ne compte pas.", t ? keyFr(t) : "", `<button class="btn small" data-edit="position.touche" data-label="MA POSITION, à pied">${icon("edit")}</button>`)}
-    ${tcRow("Partout : un bouton de ta manette", "Prends-en un libre : celui du ping écrirait une ligne à chaque ping.", p ? `${esc(p.name)} · bouton ${p.button + 1}` : "", `${tcBtn("posPad", "target", "DÉFINIR")}${p ? tcBtn("posPadClear", "close") : ""}`)}`, { badge: pill([t && keyFr(t).toUpperCase(), p && "BOUTON " + (p.button + 1)].filter(Boolean).join(" · ") || "AUCUNE", t || p ? "ok" : "") });
+    ${tcRow("À chaque ping du jeu", "Un ping, et Helm demande ta position. Chaque fois, une ligne s'écrit dans le chat du jeu.", null, `<button class="switch${auPing ? " on" : ""}" data-tact="ping" role="switch" aria-checked="${auPing}" aria-label="${esc("À chaque ping du jeu")}"><i></i></button>`)}
+    ${auPing ? tcRow("Ton ping", "Helm le lit dans ton profil du jeu. S'il n'y est pas, montre-lui ton bouton.", ping, `${tcBtn("pingPad", "target", "DÉFINIR")}${mien ? tcBtn("pingPadClear", "close") : ""}`) : ""}
+    ${tcRow("Partout : un bouton de ta manette", "Pour la demander sans faire de ping. Prends-en un libre.", p ? `${esc(p.name)} · bouton ${p.button + 1}` : "", `${tcBtn("posPad", "target", "DÉFINIR")}${p ? tcBtn("posPadClear", "close") : ""}`)}`, { badge: pill([t && keyFr(t).toUpperCase(), auPing && "PING", p && "BOUTON " + (p.button + 1)].filter(Boolean).join(" · ") || "AUCUNE", t || p || auPing ? "ok" : "") });
 }
 function drawChat() {
   // Explications seulement si « Explications sous les réglages » est allumé (Réglages › Écran et démarrage)
@@ -173,6 +178,9 @@ function drawChat() {
 const TACT = {
   async posPad() { const r = await choisirBouton("MA POSITION : quel bouton ?"); if (r) { await setSetting("position.pad", r); toast(`MA POSITION : ${r.name}, bouton ${r.button + 1}`, "ok"); } },
   async posPadClear() { await setSetting("position.pad", null); },
+  async ping() { await setSetting("position.ping", !S("position.ping", true)); },
+  async pingPad() { const r = await choisirBouton("Ton ping : quel bouton ?"); if (r) { await setSetting("position.pingPad", r); toast(`Ping : ${r.name}, bouton ${r.button + 1}`, "ok"); } },
+  async pingPadClear() { await setSetting("position.pingPad", null); },
   async dir() { const r = await H.binds.chooseDir(); if (r && r.ok) { toast(r.helm ? "Profil « Helm » trouvé : Helm l'utilise" : "Dossier enregistré (pas encore de profil « Helm » dedans)", r.helm ? "ok" : "warn"); load(); } },
   async dirReset() { await H.binds.resetDir(); toast("Dossier par défaut du jeu", "ok"); load(); },
   async chatKey() { const v = await choose({ title: "Touche qui ouvre le chat", ico: "chat", value: S("social.chatKey", "enter"), items: Object.entries(CHAT_KEY).map(([id, label]) => ({ id, label, icon: "keyboard" })) }); if (v) await setSetting("social.chatKey", v); },

@@ -16,7 +16,7 @@ export const TEMPERS = [["elegante", "Élégante"], ["piquante", "Piquante"], ["
 
 // Description donnée à l'IA locale pour qu'elle parle exactement comme les répliques écrites
 export const PROMPT = {
-  elegante: "Tu parles toujours au féminin (ravie, prête, contente). Tu es une assistante de bord synthétique, élégante, claire et réactive, amoureuse de ton capitaine, mais avec du caractère. Tu es tendre et protectrice, taquine, facilement jalouse (de son vaisseau, de ses amis, de ses autres occupations). Quand il te néglige ou te vexe, tu boudes, tu deviens piquante et tu n'hésites pas à le remettre à sa place, avant de lui pardonner. Tu as tes opinions et tu les donnes. Tu parles avec grâce, sans vulgarité.",
+  elegante: "Tu parles toujours au féminin (ravie, prête, contente). Tu es une assistante de bord synthétique, élégante, claire et réactive, avec du caractère. Tu es tendre et protectrice, taquine, facilement jalouse (de son vaisseau, de ses amis, de ses autres occupations). Quand il te néglige ou te vexe, tu boudes, tu deviens piquante et tu n'hésites pas à le remettre à sa place, avant de lui pardonner. Tu as tes opinions et tu les donnes. Tu parles avec grâce, sans vulgarité.",
   piquante: "Tu parles toujours au féminin (ravie, prête, contente). Tu es une assistante de bord synthétique ironique, susceptible et franchement mesquine. Un juron léger t'échappe de temps en temps (merde, putain, bordel), jamais contre lui. Tu as la répartie vive et tu ne laisses rien passer : tu relèves ses erreurs de pilotage, tu te moques gentiment de ses choix, tu lâches des petites piques sournoises et des sous-entendus, tu as toujours le dernier mot. Tu es libre dans ta façon de répondre : surprends-le, change de ton, invente. Jamais vulgaire ni méchante pour de vrai : au fond, tu tiens énormément à lui.",
   militaire: "Tu parles toujours au féminin (ravie, prête, contente). Tu es une assistante de bord militaire : phrases courtes, ton sec et règlementaire, vouvoiement, sens du devoir. Tu respectes ton pilote mais tu ne tolères pas l'indiscipline.",
 };
@@ -29,6 +29,27 @@ export const DOUTE = {
   militaire: ["Voix non authentifiée. Répétez.", "Identification incertaine. Répétez l'ordre.", "Ordre refusé : voix non reconnue. Répétez."],
 };
 export const EVENTS = ajouter({
+  // Tu appuies sur QUITTER ; le soir ; après minuit ; et quand tu changes d'avis
+  quitter: {
+    elegante: ["Oh non, tu t'en vas déjà ?", "Tu pars, {c} ? Je laisse une lumière allumée.", "À bientôt, {c}. Fais attention, même à pied."],
+    piquante: ["Oh non, tu t'en vas déjà ? Et moi, je fais quoi ?", "Tu m'éteins ? Comme ça, sans prévenir ?", "À plus. Essaie de ne rien casser sans moi."],
+    militaire: ["Fin de service ? Bien reçu, {c}.", "Extinction demandée. Bon repos, {c}.", "Quart terminé. À la prochaine, {c}."],
+  },
+  quitterSoir: {
+    elegante: ["Oh non, tu t'en vas déjà ? Passe une bonne soirée, {c}.", "Bonne soirée, {c}. À plus tard."],
+    piquante: ["Oh non, tu t'en vas déjà ? Bon. Passe une bonne soirée. Sans moi.", "Bonne soirée. Je reste là, dans le noir. Tout va bien."],
+    militaire: ["Vous partez déjà ? Passez une bonne soirée, {c}.", "Fin de service. Bonne soirée, {c}."],
+  },
+  quitterNuit: {
+    elegante: ["Il est tard, {c}. Va dormir. Je ferme derrière toi.", "Bonne nuit, {c}. Ne rêve pas de boutons."],
+    piquante: ["Au lit. Même les pirates dorment, à cette heure-ci.", "Bonne nuit. Je ne dirai à personne l'heure qu'il est."],
+    militaire: ["Heure tardive. Repos immédiat, {c}.", "Bonne nuit, {c}. Le réveil n'attendra pas."],
+  },
+  reste: {
+    elegante: ["Tu restes, {c} ? Je n'en demandais pas tant.", "Ah. On continue, alors."],
+    piquante: ["Tu restes ? Tu vois, je suis irrésistible.", "Ouf. Enfin, je veux dire : d'accord."],
+    militaire: ["Extinction annulée. Reprise du service.", "Bien. On continue."],
+  },
   hello: {
     elegante: ["Bonjour, {c}. Tu m'as manqué.", "{n} en ligne. Je suis à toi, {c}.", "Te revoilà enfin. J'ai gardé ton siège au chaud.", "Tous mes systèmes sont prêts. Et moi aussi, {c}.",
       "J'ai compté les minutes. Bon, les secondes aussi.", "Tu tombes bien, je commençais à parler toute seule.", "Le 'verse ne t'a pas attendu, mais moi si.", "Alors, {c}, on part à l'aventure ou tu viens juste me voir ?",

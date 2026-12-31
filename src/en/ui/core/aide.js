@@ -5,11 +5,11 @@ import { WEB, mem } from "./util.js";
 import { store } from "./store.js";
 import { toast } from "./ui.js";
 
-// Écran, ou vue de BORD → page de l'aide. build/aide.mjs refuse un nom qui n'existe pas
+// Écran, ou vue de COCKPIT → page de l'aide. build/aide.mjs refuse un nom qui n'existe pas
 export const PAGES = {
-  pc: "pc", bord: "bord", logistique: "logistique", cargo: "logistique-cargo", hangar: "hangar", carte: "carte", touches: "touches", reglages: "reglages",
-  cruise: "bord-voler", quantum: "bord-voler", approach: "bord-voler", energy: "bord-energie-et-combat", shields: "bord-energie-et-combat", combat: "bord-energie-et-combat", systems: "bord-energie-et-combat",
-  scan: "bord-scanner-et-miner", mining: "bord-scanner-et-miner", salvage: "bord-scanner-et-miner", foot: "bord-a-pied",
+  pc: "pc", bord: "cockpit", logistique: "logistique", cargo: "logistique-cargo", hangar: "hangar", carte: "carte", touches: "touches", reglages: "reglages",
+  cruise: "cockpit-voler", quantum: "cockpit-voler", approach: "cockpit-voler", energy: "cockpit-energie-et-combat", shields: "cockpit-energie-et-combat", combat: "cockpit-energie-et-combat", systems: "cockpit-energie-et-combat",
+  scan: "cockpit-scanner-et-miner", mining: "cockpit-scanner-et-miner", salvage: "cockpit-scanner-et-miner", foot: "cockpit-a-pied",
 };
 export async function aide(page = "") {
   const ici = document.body.dataset.space, id = page || (ici === "bord" && PAGES[store.bordVue]) || (ici === "logistique" && PAGES[mem.get("logistique.tab", "")]) || PAGES[ici] || "bienvenue";

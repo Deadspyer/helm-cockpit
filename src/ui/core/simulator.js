@@ -15,7 +15,9 @@ export const GROUPS = [
   ["Vie", [["pay", "Paye +25 000"], ["crime", "CrimeStat +1"], ["mission", "Nouvelle mission"], ["objective", "Objectif rempli"], ["oxygen", "Oxygène bas"], ["downed", "À terre"], ["dead", "Mort"]]],
   ["Dehors", [["radiation", "Radiations"], ["badAir", "Air irrespirable"], ["cold", "Grand froid"], ["heat", "Fournaise"], ["bodyCold", "Il gèle"], ["weather", "Beau temps"]]],
   ["Son sang", [["pen", "Un stylo"], ["drink", "Un verre"], ["overdose", "Overdose"], ["sober", "Sobre"], ["crimeClear", "CrimeStat effacé"], ["longQuantum", "Long saut"]]],
-  ["Iris", [["@ask", "Une question"], ["@idle", "Une remarque"], ["@talk", "Lui parler"], ["@atc", "Station"], ["@depart", "Bon pour décoller ?"], ["@bug", "Blague de bug"], ["@rire", "Quelque chose l'amuse"]]],
+  ["Iris", [["@ask", "Une question"], ["@idle", "Une remarque"], ["@talk", "Lui parler"], ["@atc", "Station"], ["@depart", "Bon pour décoller ?"], ["@bug", "Blague de bug"], ["@rire", "Quelque chose l'amuse"], ["@pl.perd", "La perdre"], ["@pl.arrive", "Arriver à l'épave"]]],
+  // Le temps en accéléré, pour l'histoire d'Iris (core/confiance.js). Aucun chiffre n'est montré
+  ["La lettre", [["@lt.ouvre", "L'ouvrir"], ["@lt.soiree", "Une soirée passe"], ["@lt.demain", "Un jour passe"], ["@lt.heures", "Dix heures passent"], ["@lt.retour", "Helm redémarre"], ["@lt.zero", "Repartir de zéro"]]],
   ["Démo", [["@exit", "Quitter la démo"]]],
 ];
 
@@ -25,7 +27,7 @@ export function situation(s) {
   return `${what} · ${s.place}${s.alt ? ` · ${s.alt} m` : ""}${s.q !== "IDLE" ? ` · quantum ${s.q.toLowerCase()}` : ""}`;
 }
 
-let panel, chip, timer = null;
+let panel, chip, timer = null, replie = () => {};
 
 export function startSimulator() {
   if (!store.info || !store.info.demo) return;
@@ -53,6 +55,7 @@ export function startSimulator() {
     clearInterval(timer);
     if (open) { refresh(); timer = setInterval(refresh, 1000); }
   };
+  replie = () => toggle(false);
   tap(chip, () => toggle(!panel.classList.contains("open")));
   tap(panel.querySelector(".sim-x"), () => toggle(false));
   panel.querySelectorAll(".sim-b").forEach((b) => tap(b, () => run(b.dataset.c)));
@@ -64,13 +67,15 @@ async function run(cmd) {
   if (cmd === "@exit") { await switchDemo(false); return; }
   if (cmd.startsWith("@")) {
     if (!iris) return;
+    if (cmd.startsWith("@pl.") && iris.essaiPlace) { replie(); iris.essaiPlace[cmd.slice(4)](); return; }
     if (cmd === "@ask") iris.ask();
-    else if (cmd === "@idle") iris.remark();
+    else if (cmd === "@idle") { if (!iris.remark()) toast("Elle se méfie encore : pas un mot de trop", "warn"); }
     else if (cmd === "@talk") iris.talk();
     else if (cmd === "@atc") iris.atc();
     else if (cmd === "@depart") iris.depart();
     else if (cmd === "@bug") iris.bug();
     else if (cmd === "@rire") iris.rire();
+    else if (cmd.startsWith("@lt.") && iris.essaiLettre) { await iris.essaiLettre[cmd.slice(4)](); if (/soiree|demain|heures/.test(cmd)) toast("C'est passé", "ok"); }
     return;
   }
   const r = await window.helm.demo.sim(cmd);

@@ -7,9 +7,9 @@
 const fs = require("fs");
 const path = require("path");
 const { EventEmitter } = require("events");
-const { json } = require("./outils"), enLangue = require("../langue").donnees; // en anglais, leurs mots sont remplacés
+const { json } = require("./outils"), leWiki = require("./wiki"), enLangue = require("../langue").donnees; // en anglais, leurs mots sont remplacés
 
-const WIKI = "https://api.star-citizen.wiki/api/", PAGES = "https://starcitizen.tools/api.php?format=json&formatversion=2&action=parse&prop=wikitext&page=";
+const WIKI = leWiki.API, PAGES = "https://starcitizen.tools/api.php?format=json&formatversion=2&action=parse&prop=wikitext&page=";
 const JOUR = 24 * 3600e3, LIVRE = path.join(__dirname, "..", "donnees");
 const LIVREE = { minerais: "4.10.3", minage: "4.10.3" }; // versions du jeu des listes livrées avec Helm (src/ui/data)
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -171,14 +171,16 @@ class Donnees extends EventEmitter {
   }
   etat() {
     const d = (f) => this.charge(f) || {}, m = d("minerais.json"), g = d("minage.json"), q = d("qualites.json"), p = this.s, e = this.erreurs, pr = p.prix ? p.prix.status() : {}, bp = p.plans ? p.plans.load("blueprints.json", null) || {} : {}, rp = (p.rep && p.rep.charge()) || {};
-    const wiki = "wiki Star Citizen", L = LIVREE;
+    const wiki = "wiki Star Citizen", L = LIVREE, relais = "FleetYards, en secours du wiki", w = leWiki.enPanne() || !!e.wiki;
     return {
+      panne: w,
       encours: !!this.job, etape: this.etape, le: this.vu.le || 0, jeu: this.jeu() || "", wiki: this.vu.wiki || "", journal: this.regles().date, notifications: this.notifications().date,
       l: [
         { id: "prix", nom: "Prix, boutiques, distances", source: "UEX", at: pr.at || 0, erreur: e.prix },
-        { id: "plans", nom: "Blueprints", source: wiki, at: bp.at || 0, version: num(bp.version), erreur: e.plans },
-        { id: "reputations", nom: "Missions, factions, rangs", source: wiki, at: rp.at || 0, version: num(rp.version), erreur: e.reputations },
+        { id: "plans", nom: "Blueprints", source: bp.fy ? relais : wiki, at: bp.at || 0, version: num(bp.version), erreur: e.plans },
+        { id: "reputations", nom: "Missions, factions, rangs", source: rp.fy ? relais : wiki, at: rp.at || 0, version: num(rp.version), erreur: e.reputations },
         { id: "carte", nom: "Lieux de la carte", source: wiki, at: (p.carte && p.carte.at) || 0, version: num(p.carte && p.carte.version), erreur: e.carte },
+        { id: "services", nom: "Services des lieux", source: "UEX, " + wiki, at: (p.carte && p.carte.atServices) || 0, erreur: e.services },
         { id: "ressources", nom: "Ressources", source: "UEX", at: (p.stock && p.stock.at) || 0, erreur: e.ressources },
         { id: "vaisseaux", nom: "Vaisseaux et équipement", source: "FleetYards", at: p.fleet ? p.fleet.date() : 0, erreur: e.vaisseaux },
         { id: "minerais", nom: "Minerais et lieux de minage", source: wiki, at: m.at || 0, version: plusRecente(m.version, L.minerais) ? m.version : L.minerais, erreur: e.minerais },
@@ -207,10 +209,11 @@ class Donnees extends EventEmitter {
     };
     const s = this.s;
     let wiki = "";
-    const joint = await fait("wiki", "Version du wiki", async () => { const r = await json(WIKI + "game-versions"); wiki = num(((r.data || []).find((x) => x.is_default) || (r.data || [])[0] || {}).code); if (!wiki) throw new Error("version illisible"); }, () => 0);
+    const joint = await fait("wiki", "Version du wiki", async () => { const e = await leWiki.etat(true); if (!e.ok) throw new Error(e.erreur); wiki = e.version; }, () => 0);
     if (s.prix) await fait("prix", "Prix et boutiques", async () => { const at = s.prix.status().at; await s.prix.pretes(force); if (force && s.prix.status().at === at) throw new Error("UEX ne répond pas"); }, () => s.prix.status().at);
     if (s.stock) await fait("ressources", "Ressources", () => s.stock.rafraichis(force), () => s.stock.at);
     if (s.fleet && s.fleet.enabled) await fait("vaisseaux", "Vaisseaux et équipement", async () => { if (force) { await s.fleet.refais(); if (s.equipement) await s.equipement.refais(); } else await s.fleet.index(); }, () => s.fleet.date());
+    if (s.carte) { const v = s.carte.services(); if (force || Date.now() - v.at > 7 * JOUR || (wiki && v.version && num(v.version) !== wiki)) await fait("services", "Services des lieux", () => s.carte.refaisServices(wiki || v.version || ""), () => s.carte.atServices); }
     if (joint) {
       const plans = s.plans && s.plans.load("blueprints.json", null);
       if (s.plans && (force || (plans && num(plans.version) !== wiki))) await fait("plans", "Blueprints", async () => { const r = await s.plans.refais(); if (r.error) throw new Error(r.error); });
@@ -226,6 +229,12 @@ class Donnees extends EventEmitter {
         if (Object.keys(l).length < 20) throw new Error("table illisible");
         this.garde("qualites.json", { at: Date.now(), l });
       }, () => (this.charge("qualites.json") || {}).at);
+    }
+    // Wiki en panne : FleetYards donne les blueprints, et les factions à qui n'en a pas encore (services/secours.js). Rien d'autre ne change
+    else {
+      const plans = s.plans && s.plans.load("blueprints.json", null), jeu = num(this.jeu());
+      if (s.plans && (force || (plans && (Date.now() - plans.at > 7 * JOUR || (jeu && !plans.fy && num(plans.version) !== jeu))))) await fait("plans", "Blueprints", async () => { const r = await s.plans.refais(); if (r.error) throw new Error(r.error); });
+      const rep = s.rep && s.rep.charge(); if (s.rep && rep && rep.fy && (force || Date.now() - rep.at > 7 * JOUR)) await fait("reputations", "Missions et factions", () => s.rep.refais());
     }
     // Sans aucune réponse, on réessaie dans l'heure ; sinon demain
     const rate = Object.keys(this.erreurs).length, tout = !joint && !!this.erreurs.prix;

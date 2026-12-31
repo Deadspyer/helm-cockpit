@@ -1,6 +1,6 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Les réglages propres à chaque vaisseau (HANGAR › Réglages du vaisseau) : ta répartition d'énergie, les écrans de son cockpit et la
-// page de BORD à ouvrir. Le jeu ne garde rien par vaisseau, Helm le note : mémoire « hangar.depart » { [modèle]: {…} }.
+// page de COCKPIT à ouvrir. Le jeu ne garde rien par vaisseau, Helm le note : mémoire « hangar.depart » { [modèle]: {…} }.
 // Son nom est à part (core/flotte.js) : deux vaisseaux du même modèle ont chacun le leur.
 import { mem, bus, WEB } from "./util.js";
 import { store, S } from "./store.js";

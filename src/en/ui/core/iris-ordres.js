@@ -9,12 +9,14 @@
 // Le module ne touche ni à la page ni au jeu : tout lui arrive par l'objet « I » (assistant.js). Ainsi
 // build/ordres.mjs peut l'essayer phrase par phrase, sans lancer Helm.
 //  · Rien de reconnu : un deuxième essai avec les mots du jeu mal entendus remis d'aplomb (core/iris-oreille.js).
+import { comprend as saisonDite } from "../data/iris-saisons.js";
 import { plat, ecart } from "./util.js";
 import { ORDRES, ORDRE } from "../data/ordres.js";
 import { ACTIONS as BOUTONS } from "../data/decks.js";
 import { redresse, noms } from "./iris-oreille.js";
 import { EN, enFrancais } from "./iris-anglais.js"; // Helm en anglais : la phrase est lue dans sa version française
 import { comprend as muet } from "./iris-muet.js";
+import { comprend as teteHaute } from "./iris-tete.js";
 import { comprend as monPasse } from "./iris-passe.js";
 import { comprend as surElle } from "./iris-nom.js";
 import { comprend as saCousine } from "./iris-cousine.js";
@@ -31,6 +33,9 @@ export const aplatit = (t) => String(t || "").normalize("NFC").replace(/œ/gi, "
   // Ce que Whisper écrit à la place : « music », « discorde », et « Iris remet… » (il croit qu'on parle d'elle)
   .replace(/\bmusi(?:cs?|ques|k)\b/g, "musique").replace(/\bdiscord(?:es?|s)\b/g, "discord")
   .replace(/^((?:(?:ok|bon|allez|et|puis|alors)[ ,]+)*(?:re)?)(met|sort|eteint|descend|prend|fait|envoi[st]?)(?=[ -])/, (m, avant, verbe) => avant + (IMPERATIF[verbe] || "envoie"))
+  // « Iris, éteins tout », « coupe tout » : Whisper écrit « Iris est un tout », « c'est à le vaisseau », « coupe-tu »
+  .replace(/^(?:est|et) (?:un|en) (?=tout$)/, "eteins ").replace(/^(coup|etein)(?:es?|[st])? (?:tou|tu|2|deux|tout)$/, (m, a) => (a === "coup" ? "coupe" : "eteins") + " tout")
+  .replace(/^(?:(?:c'est|est|et) (?:un|en|a|temps?|tant|teint|tain)|etat|etant|(?:d|t)?etends?) (?=(?:tous )?les (?:systemes|moteurs)$|le vaisseau$)|^etale (?=vaisseau$)/, "eteins ")
   // À l'oreille, « active », « activer » et « activé » se ressemblent : en tête de phrase, devant ce qu'on commande, c'est l'ordre
   .replace(/^((?:(?:ok|bon|allez|et|puis|alors|maintenant|vas y)[ ,]+)*)([a-z]{3,})E[es]{0,2}(?= (?:les?|la|l'|une?|mon|ma|mes|ton|ta|tes|ce|cette|moi|nous|du|de|en|au|aux)\b)/, (m, avant, verbe) => (estVerbe(verbe) ? avant + present(verbe) : m))
   .replace(/\b((?:peux|peut|pourrais|vas?|veux|faut)(?: tu)? )([a-z]{3,})E[es]{0,2}(?= )/g, (m, avant, verbe) => (estVerbe(verbe) ? avant + verbe + "er" : m));
@@ -130,16 +135,23 @@ const ATC = re(`(?:${DEMANDER}|${ENVOYER})(?!.*(?:${AMARRAGE}|${CHARGEMENT}))${g
 
 // « Coupe les moteurs », « rallume les boucliers » : la phrase s'arrête là. « Coupe l'énergie des moteurs », « les boucliers
 // arrière » demandent autre chose
-const COUPE = "(?<!\\bquand tu )" + v("coup arret stopp desactiv", "eteins eteindre eteignez"), LES = "(?: moi)?(?: tous| toutes)?(?: les?| la| l'| mes| mon| nos)? ?", TOUT_DE_SUITE = `(?: du vaisseau)?(?: maintenant| tout de suite| vite)?${FIN}`;
+const COUPE = "(?<!\\bquand tu )" + v("coup arret stopp desactiv", "eteins eteindre eteignez"), LES = "(?: moi)?(?: tous| toutes)?(?: les?| la| l'| mes| mon| nos)? ?", TOUT_DE_SUITE = `(?: du vaisseau| de bord)?(?: completement| totalement| entierement)?(?: maintenant| tout de suite| vite)?${FIN}`;
 const MOTEURS = "\\b(?:moteurs?|propulseurs?|reacteurs?)\\b(?! quantiques?)", BOUCLIERS = "\\bboucliers?\\b", ARMES = "\\b(?:armes|canons)\\b";
 const QUITTE = "(?<!\\b(?:je|j'|tu|il|elle|on|ils|elles|qui|nous) )" + v("quitt enlev retir desactiv coup arret stopp ferm", "sors sort sortir sortez").replace("\\b(?:re|res|r)?", "\\b");
 const RADA_ON = re(`${DEB}(?:(?:${v("activ pass lanc", "mets mettre")}|on|toi|nous|moi|en|le|la|du|au|mode|fait|fais) )*${RADA}${FIN}`), RADA_OFF = re(`(?:${v("coup arret stopp desactiv quitt enlev", "sors sort sortir")}|\\b(?:fin|fini|termine)\\b)(?: (?:du|de|le|la|en|avec|mode))*,? ${RADA}`);
 const PROTOCOLE_POSE = re("\\bprotocol(?:e|es)? (?:de |du |d'|de l')?(?:at+er+i\\w*|pose)\\b");
 const COMPOSANTS = "\\b(?:composants?|composantes?|composent|ports)\\b";
+// Éteindre le vaisseau, toutes les façons de le dire. « Arrête tout » la fait taire, et « coupe tout sauf… » n'éteint rien
+const VAISSEAU = "\\b(?:vaisseau|contact|centrale|power ?plan(?:te?)?s?|bete|systemes?|alimentations?|courant|jus|electricite|energie)\\b(?: (?:generale?|electrique|principale?))?", SAUF = "(?!.*\\b(?:sauf|excepte|a part|hormis)\\b)", ETEINS = "(?<!\\b(?:quand|si) (?:tu|je|on|il|elle) )" + v("coup", "eteins eteindre eteignez");
+const ETEINT = re(`${COUPE}(?: moi| nous)?(?: tou[ts]| completement)?${LES}${VAISSEAU}${TOUT_DE_SUITE}`,
+  `${SAUF}${ETEINS}(?: moi| nous)?(?: tou[ts](?: ca)?| completement)${TOUT_DE_SUITE}`,
+  `${SAUF}(?:${DEB}|\\b(?:peux|peut|pourrais|faut|veux|voudrais)(?: tu)? )tout (?:coup(?:er|E)|eteindre)${TOUT_DE_SUITE}`,
+  `${DEB}(?:extinction|arret)(?: (?:complete?|totale?|generale?))? (?:du vaisseau|des systemes|de l'alimentation)${TOUT_DE_SUITE}`, `${DEB}extinction(?: (?:complete|totale|generale))?${FIN}`,
+  `\\b(?:mets|mettre|passe[rsz]?)${g(18)}\\bhors tension${FIN}`, `^(?:hors tension|shut ?down|power ?(?:off|down))$`);
 // coupe : en vol, elle demande d'abord
 const ALIM = [
   { re: re(`${COUPE}${LES}${MOTEURS}${TOUT_DE_SUITE}`), action: "v_power_set_thrusters_off", label: "Engines off", coupe: "the engines", ok: ["Engines off.", "I'm cutting the engines."] },
-  { re: re(`${COUPE}(?:${LES}\\b(?:vaisseau|contact|centrale|power ?plan(?:te?)?s?|bete)\\b)${TOUT_DE_SUITE}`, `${v("", "eteins eteindre eteignez")} tout${TOUT_DE_SUITE}`), action: "v_power_set_off", label: "Ship off", coupe: "the whole ship", ok: ["Ship off.", "Shutting everything down."] },
+  { re: ETEINT, action: "v_power_set_off", label: "Ship off", coupe: "the whole ship", ok: ["Ship off.", "Shutting everything down."] },
   { re: re(`${COUPE}${LES}${BOUCLIERS}${TOUT_DE_SUITE}`), action: "v_power_set_shields_off", label: "Shields off", ok: ["Shields off.", "I'm cutting the shields."] },
   { re: re(`${COUPE}${LES}${ARMES}${TOUT_DE_SUITE}`), action: "v_power_set_weapons_off", label: "Weapons off", ok: ["Weapons off.", "I'm cutting the weapons."] },
   { re: re(`\\brallume[rsz]?${LES}${MOTEURS}${TOUT_DE_SUITE}`), action: "v_power_set_thrusters_on", label: "Engines back on", ok: ["Engines back on.", "I'm bringing the engines back up."] },
@@ -190,7 +202,7 @@ const JEU = [
   { re: re(`${v("ouvr affich montr", "ouvrir")}${g(15)}\\b(?:carte stellaire|carte des etoiles|star ?maps?)\\b`, `${v("ouvr affich montr", "ouvrir")}(?: moi| nous)? (?:la |ma |notre )?(?:cartes?|maps?)${FIN}`, `^(?:la |ma )?(?:carte(?: stellaire| des etoiles)?|star ?map|map)$`), action: "v_starmap", label: "Starmap", ok: ["I'm opening the map."] },
   { re: re(`${v("allum activ")}${g(20)}${NUIT}`), action: "v_light_amplification_on", label: "Night vision", ok: ["Night vision.", "Amplification on."] },
   { re: re(`${v("coup desactiv", "eteins eteindre eteignez")}${g(20)}${NUIT}`), action: "v_light_amplification_off", label: "Night vision off", ok: ["Night vision off."] },
-  { re: re(`${v("allum", "eteins eteindre eteignez")}${g(14)}\\b(?:lampe|torche)\\b`, `${v("coup activ desactiv donn enlev pass", "mets mettre sors sort sortir prends")}${g(10)}\\blampe torche\\b`, `${DEB}(?:la |ma |ta )?lampe torche${FIN}`), action: "toggle_flashlight", label: "Flashlight", ok: ["Lampe.", "Done."] },
+  { re: re(`${v("allum", "eteins eteindre eteignez")}${g(14)}\\b(?:lampe|torche)\\b`, `${v("coup activ desactiv donn enlev pass", "mets mettre sors sort sortir prends")}${g(10)}\\blampe torche\\b`, `${DEB}(?:la |ma |ta )?lampe torche${FIN}`), action: "toggle_flashlight", label: "Flashlight", ok: ["Light.", "Done."] },
   { re: re(`${v("enfil enlev retir vir ot", "mets mettre mettez")}${g(14)}\\b(?:casque|bocal)\\b`), action: "toggleEquipHelmet", label: "Helmet", ok: ["Helmet.", "Done."] },
   { re: re(`${v("essui nettoi frott astiqu", "essuyer nettoyer")}${g(15)}\\b(?:visiere|casque|vitre|carreau)`), action: "visor_wipe", label: "Visor", ok: ["Visor clean."] },
   { re: re(`${v("ouvr ferm affich", "ouvrir sors sort")}${g(14)}\\b(?:mobi ?glas|mobile ?glace|mobiglace)`), action: "mobiglas", label: "mobiGlas", ok: ["MobiGlas."] },
@@ -252,12 +264,12 @@ const TOUCHES = [
   { re: re(`${v("coup arret stopp", "pause")}${g(18)}${MUSIQUE}`, `${MUSIQUE}${g(10)}\\bpause\\b`, `${v("lanc", "mets reprends")}${g(13)}${MUSIQUE}(?! (?:plus|moins) (?:fort|bas))`), key: "=media_play", ok: ["Done."], arret: true },
   { re: re(`${PRENDS}${g(15)}\\b(?:multi ?tool|multi ?outil)\\b`), key: "tool", ok: ["Multitool."] },
   // « soin » et « pique » seuls sont trop courants (« besoin », « piquer »), et « soigne » a besoin de « moi » (« soigne tes mots »)
-  { re: re("\\b(?:soigne[rsz]?|injecte[rsz]?|pique[rsz]?|rafistole[rsz]?) (?:moi|nous)\\b", "\\bme (?:soigner|rafistoler)\\b", `${DEB}(?:soigne[rz]?|(?:un |le |mon )?med[ie]? ?pens?)(?: vite| maintenant)?${FIN}`, `${v("donn utilis inject pass envoi plant fil equip", "sors sortir mets mettre prends prendre fais")}${g(12)}\\bmed[ie]? ?pens?\\b`), key: "heal", ok: ["Patching you up.", "Soin."] },
+  { re: re("\\b(?:soigne[rsz]?|injecte[rsz]?|pique[rsz]?|rafistole[rsz]?) (?:moi|nous)\\b", "\\bme (?:soigner|rafistoler)\\b", `${DEB}(?:soigne[rz]?|(?:un |le |mon )?med[ie]? ?pens?)(?: vite| maintenant)?${FIN}`, `${v("donn utilis inject pass envoi plant fil equip", "sors sortir mets mettre prends prendre fais")}${g(12)}\\bmed[ie]? ?pens?\\b`), key: "heal", ok: ["Patching you up.", "Healing."] },
   // La même touche que recharger, gardée enfoncée
   { re: re(`${v("rang rengain baiss", "remets remettre")}${g(10)}\\b(?:armes?|fusil|pistolet|flingue|multi ?tool|multi ?outil)\\b(?! du vaisseau)`, `${DEB}rengaine${FIN}`), key: "ranger", ms: 900, ok: ["Done.", "There you go."] },
   { re: re(`${PRENDS}${g(15)}\\b(?:arme principale|fusil)\\b`), key: "w1", ok: ["Primary weapon."] },
   { re: re(`${PRENDS}${g(15)}\\barme secondaire\\b`), key: "w2", ok: ["Secondary weapon."] },
-  { re: re(`${PRENDS}${g(15)}\\b(?:pistolet|arme de poing)\\b`), key: "w3", ok: ["Pistolet."] },
+  { re: re(`${PRENDS}${g(15)}\\b(?:pistolet|arme de poing)\\b`), key: "w3", ok: ["Sidearm."] },
 ];
 function touche(u, a) {
   const c = TOUCHES.find((x) => x.re.test(x.arret ? a : u));
@@ -378,16 +390,18 @@ export function sonDit(u) {
   return MUET_SON.test(u) ? { cible, coupe: true } : REMET_SON.test(u) ? { cible, coupe: false } : null;
 }
 
-// Écrans de Helm : « affiche le stock », « bord », « PC ». Les pages de BORD et les onglets veulent un verbe : « énergie » seul
+// Écrans de Helm : « affiche le stock », « cockpit », « PC ». Les pages de COCKPIT et les onglets veulent un verbe : « énergie » seul
 // n'ouvre rien, et « passe en scan » change le mode du jeu
-const ECRANS = { pc: "pc", ordinateur: "pc", bord: "bord", stock: "stock", logistique: "logistique", atelier: "logistique", "gestion cargo": "cargo", social: "social", sociale: "social", discord: "social", reglages: "reglages", parametres: "reglages" };
+const ECRANS = { pc: "pc", ordinateur: "pc", bord: "bord", cockpit: "bord", stock: "stock", logistique: "logistique", atelier: "logistique", "gestion cargo": "cargo", social: "social", sociale: "social", discord: "social", reglages: "reglages", parametres: "reglages" };
 const ECRAN = new RegExp(`^(?:(?:affiche|montre|ouvre|va|passe|retour)(?: (?:sur|a|au|en))? )?(?:(?:la|le|les) |l')?(?:(?:vue|ecran|page|menu) )?(?:du |de la |des )?(${Object.keys(ECRANS).join("|")})$`);
 const PAGES = [["bord.cruise", "vol|pilotage"], ["bord.energy", "energies?|puissances?"], ["bord.shields", "boucliers?"], ["bord.combat", "armes?|armement|combat"], ["bord.systems", "systemes?"], ["bord.quantum", "quantum|quantique|saut(?: quantique)?"], ["bord.approach", "approches?"], ["bord.scan", "scans?|scanner"], ["bord.mining", "minages?"], ["bord.salvage", "salvages?|recuperations?"], ["bord.foot", "a pied"],
-  ["stock", "stocks?|fiche (?:de |du )stock"], ["logistique.courses", "courses"], ["logistique.plans", "plans?|(?:mes )?bl(?:ue?|eu|ou) ?prints?"], ["logistique.plan", "planifier|planification"], ["logistique.raffinerie", "raffineries?|raffinage"], ["logistique.reputation", "reputations?"], ["cargo.missions", "(?:missions?|contrats?) de (?:transport|cargo|fret)|livraisons"], ["cargo", "(?<=(?:ecran|page|onglet|affiche|affiche le|montre|montre le|montre moi le) )cargo|gestion (?:de |du |des |de la |de l')?(?:cargo|cargaisons?|soute|fret)|tourn[eE]e(?: de (?:cargo|livraison))?"], ["hangar", "hangars?|flotte"], ["carte.reperes", "reperes?"], ["carte", "carte (?:de |d')?(?:helm|iris|des planetes)|(?<=ecran |page |ecran de la |page de la )carte|planetes"], ["touches.binds", "binds?|baindes?|touches|raccourcis"], ["touches.manettes", "manettes?|manches?|joysticks?"],
+  ["stock", "stocks?|fiche (?:de |du )stock"], ["logistique.courses", "courses"], ["logistique.routes", "(?:meilleures? |bonnes? )?(?:routes?|trajets?)(?: (?:commercia(?:les?|ux)|(?:de |du )?commerce|rentables?))?|commerce|trading"], ["logistique.plans", "plans?|(?:mes )?bl(?:ue?|eu|ou) ?prints?|[ck]raft(?:ing|in|e)?|fabrication"], ["logistique.plan", "planifier|planification"], ["logistique.raffinerie", "raffineries?|raffinage"], ["logistique.reputation", "reputations?"], ["cargo.missions", "(?:missions?|contrats?) de (?:transport|cargo|fret)|livraisons"], ["cargo", "(?<=(?:ecran|page|onglet|affiche|affiche le|montre|montre le|montre moi le) )cargo|gestion (?:de |du |des |de la |de l')?(?:cargo|cargaisons?|soute|fret)|tourn[eE]e(?: de (?:cargo|livraison))?"], ["hangar", "hangars?|flotte"], ["carte.reperes", "reperes?"], ["carte", "carte (?:de |d')?(?:helm|iris|des planetes)|(?<=ecran |page |ecran de la |page de la )carte|planetes"], ["touches.binds", "binds?|baindes?|touches|raccourcis"], ["touches.manettes", "manettes?|manches?|joysticks?"],
   ["volumes", "volumes|melangeur|table de mixage|mixage"], ["minuteurs", "minuteurs?|timers?"], ["ouminer", "ou miner|ou mine[rsz]?"], ["aide", "aides?"]].map(([k, m]) => [k, new RegExp(`^(?:(?:tu peux|peux tu|tu pourrais|tiens|allez|bon|ok) )*(?:re)?(?:affiche|montre|ouvre|voir|vois|va|retourne)[rsz]?(?: moi| nous)?(?: (?:sur|a|au|dans))? (?:(?:la|le|les|mes|mon|ma|nos|notre) |l')?(?:(?:vue|ecran|page|menu|onglet) )?(?:des? |du |de la |d'|de l')?(?:${m})$`)]);
 const REGL = [["iris", "iris|ton caractere"], ["voix", "la voix|ta voix|le son|les voix"], ["alertes", "alertes"], ["phrases", "(?:mes |les )?phrases"], ["discord", "discord"], ["spotify", "spotify"], ["tablette", "(?:la )?tablette|(?:le )?telephone"], ["jeu", "(?:le )?jeu|star citizen"], ["touches", "(?:les )?touches"], ["surjeu", "par dessus le jeu"], ["ecran", "(?:l')?ecran"], ["profil", "(?:mon )?profil"]].map(([k, m]) => [k, new RegExp(`^(?:affiche|montre|ouvre|va)(?: moi)?(?: (?:sur|dans|a))? (?:les |aux )?(?:reglages?|parametres?) (?:de |des |du |d'|pour )?(?:la |le |les |l')?(?:${m})$`)]);
 const OUVRE_LE = /\bouvre[rsz]? le hangar$/; // celui de la station
 const SANS_MODULE = { hangar: "hangar", discord: "discord", spotify: "spotify", tablette: "tablette" }; // module décoché à l'installation
+// « Quelle est la meilleure route commerciale ? », « trouve-moi une route rentable »
+const ROUTE = /\b(?:quelles? (?:est|sont)|c'est quoi|(?:affiche|montre|ouvre|trouve|donne|cherche|propose|dis)(?:[- ]moi)?|(?:il y a|t'as|tu as|je veux|je cherche))\b.*\b(?:(?:routes?|trajets?) (?:commercia(?:les?|ux)|(?:de |du )commerce|rentables?|qui rapport\w+)|meilleure?s? (?:routes?|trajets?)(?! (?:vers|pour|jusqu|entre)))\b/;
 const page = (t) => { const x = REGL.find(([, r]) => r.test(t)); return x ? "reglages." + x[0] : (PAGES.find(([, r]) => r.test(t)) || [""])[0]; };
 // Sa réponse à une question d'Iris (« Dis-moi lequel ») : le premier, tous, aucun
 const RANG = [/\b(?:premiere?|1(?:er|ere)?)\b/, /\b(?:deuxieme|seconde?|2(?:e|eme)?)\b/, /\b(?:troisieme|3(?:e|eme)?)\b/, /\b(?:quatrieme|4(?:e|eme)?)\b/, /\b(?:cinquieme|5(?:e|eme)?)\b/];
@@ -408,28 +422,44 @@ const DU_STOCK = /\b(?:stocks?|inventaire|c?scu|entrepots?)\b/;
 // Une phrase entendue s'adresse-t-elle à elle ? « Iris… », « dis Iris… » → la suite (ou "" si son nom seul)
 // Whisper écrit parfois son nom à une lettre près (« Irisse », « Hiris », « Iriss ») : on tolère une lettre de
 // différence, sauf pour un vrai mot (« pris », « gris », l'Idris…), et quelques mots d'appel avant (« dis », « hé »…).
-const APPEL = new Set(["hi", "hello", "please", "so", "well", "now", "tiens", "bah", "ben", "dis", "he", "hey", "eh", "ok", "okay", "alors", "bon", "euh", "oh", "allo", "salut", "bonjour", "coucou", "yo", "et", "ah"]);
+const APPEL = new Set(["hi", "and", "hello", "please", "so", "well", "now", "tiens", "bah", "ben", "dis", "he", "hey", "eh", "ok", "okay", "alors", "bon", "euh", "oh", "allo", "salut", "bonjour", "coucou", "yo", "et", "ah"]);
 const VRAIS_MOTS = new Set(["pris", "gris", "cris", "bris", "tris", "kris", "ris", "iras", "irais", "ibis", "idris", "paris", "prix"]);
 // « Dis bonjour, Iris » : ces mots d'appel-là sont la demande, ils restent
 const DIS_BONJOUR = /\bdis (?:bonjour|salut|coucou)$/;
+// Parler d'elle n'est pas lui parler : « les sous-titres d'Iris », « je parle à Iris », « Iris elle m'a dit… ». Une virgule avant
+// son nom, et c'est bien à elle. elision : « d'Iris », « l'Iris », « Iris's »
+const DEVANT_ELLE = new Set((EN ? "of to in for with by on about without from that when if because the an our your like while and" : "de a dans pour avec par sur sans chez que quand si comme vers entre contre une notre votre cette car lorsque puisque").split(" "));
+const elision = (brut) => /^\W*(?:d|l|c|s|qu|jusqu|lorsqu|puisqu|quoiqu)['’]/i.test(brut) || (EN && /['’]s\W*$/i.test(brut));
+const D_ELLE = EN ? /^(?:she\b|told\b|said\b|was (?!that|it|there|this|the|i|my|our|he|she|they|a|an|any)|has (?:said|told|answered|been|done|just)\b|(?:does|did|has|is|was|wo|ca|could|would)n'?t\b|(?:never|always|just) \w+(?:ed|s)\b|(?:says|answers|speaks|talks|listens|thinks|hears|understands|keeps|starts|started|answered|heard|listened|replied)\b)/
+  : /^(?:elle (?:m'|s'|n'|ne |me |se |a (?:dit|repond|parl|compris|entend|ecout|fait|pas|rien|encore|tout|bien|deja|fini|commence)|(?:repond|parle|comprend|ecoute|entend|dit|croit|bug)\w*\b)|(?:m'a|m'avait|n'a|n'est|n'avait|s'est|s'etait|nous a|t'a)\b|(?:a|avait|aurait) (?:dit|repond|parl|compris|entend|ecout|fait|pas|rien|encore|tout|bien|deja|fini|commence)|ne (?:m'|me |se |repond|parle|comprend|ecoute|entend|dit|fait|marche|fonctionne))/;
+// Sans virgule après son nom, seulement : « Iris, elle fait combien de SCU ? » reste une question
+const D_ELLE_SANS_VIRGULE = EN ? /^is (?:here|there$|great|good|bad|broken|talking|listening|speaking|not)\b/ : /^(?:elle (?:est (?!ou\b|a quel|dans combien|a combien)|fait|sait|peut|va|veut|doit|fonctionne|marche|reste|devrait|avait|etait)\b|est (?:la|pas|plus|muette|partie|perdue|vexee|bien|deja|encore|vraiment|trop|en train)(?= |$)(?! (?:radio|musique|lampe|nuit|night))|(?:repond|fonctionne|marche|comprend|entend|devrait|pourrait|croit|sait|etait|va (?:me\b(?! cherch| trouv)|te|se|nous|pas)|veut|doit)\b(?![- ](?:t[- ])?on\b))/;
+const A_ELLE = EN ? /\b(?:you|your|please|thanks?)\b/ : /\b(?:tu|toi|te|t'\w+|ton|ta|tes|peux|pourrais|merci|s'il te plait)\b/;
 export function adresse(text, nom) {
   const n = plat(nom).replace(/ /g, "");
   if (!n) return null;
-  const estNom = (w) => w === n || (!VRAIS_MOTS.has(w) && ((n.length >= 4 && Math.abs(w.length - n.length) < 2 && ecart(w, n) <= 1) || w === "h" + n || w === n + "e" || w === n + "se" || w === n + "s" || (n === "iris" && /^(iri[sz]+e?s?|yri[sz]|hiri[sz]+|irish|irisse|iries)$/.test(w))));
+  const leNom = (w) => w === n || (!VRAIS_MOTS.has(w) && ((n.length >= 4 && Math.abs(w.length - n.length) < 2 && ecart(w, n) <= 1) || w === "h" + n || w === n + "e" || w === n + "se" || w === n + "s" || (n === "iris" && /^(iri[sz]+e?s?|yri[sz]|hiri[sz]+|irish|irisse|iries)$/.test(w))));
   // Plus loin de son nom, mais aucun mot français : admis en tout début de phrase seulement (l'écoute légère, en jeu, les écrit souvent)
   const presque = (w) => n === "iris" && /^(?:a[iy]ri(?:e|s|es)?|eer(?:ie|y)|er(?:ie|y|is|ys)|[iy]r[eoy]s?|yoris|hyris)$/.test(w);
   // Mots d'origine (accents, ponctuation gardés) et leur forme simplifiée, alignés
   const mots = String(text).split(/\s+/).map((brut) => ({ brut, n: plat(brut).replace(/ /g, "") })).filter((x) => x.n);
+  const estNom = (w, i) => leNom(w) && !elision(mots[i].brut) && !parleDElle(i), simple = (a) => a.map((x) => x.brut).join(" ").normalize("NFC").replace(/(?<!\p{L})à(?!\p{L})/giu, "_").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’`´]/g, "'").toLowerCase().replace(/^[^a-z_]+/, ""); // « à » reste à part de « a »
+  const parleDElle = (i) => {
+    const avant = mots[i - 1], apres = simple(mots.slice(i + 1)), virgule = /[,;:.!?…]$/.test(mots[i].brut);
+    if (avant && !/[,;:.!?…]$/.test(avant.brut) && DEVANT_ELLE.has(avant.n) && !(EN && avant.n === "and" && i === 1)) return true;
+    return D_ELLE.test(apres) || (!virgule && D_ELLE_SANS_VIRGULE.test(apres));
+  };
   const colle = (a) => a.map((x) => x.brut).join(" ").replace(/^[\s,.!?:;…-]+|[\s,.!?:;…-]+$/g, "").trim();
   // Au début (après « dis », « hé »…) : le plus courant
   for (let i = 0; i < Math.min(mots.length, 4); i++) {
-    if (estNom(mots[i].n) || presque(mots[i].n)) return colle(DIS_BONJOUR.test(mots.slice(0, i).map((x) => x.n).join(" ")) ? [...mots.slice(0, i), ...mots.slice(i + 1)] : mots.slice(i + 1));
+    if (estNom(mots[i].n, i) || (presque(mots[i].n) && !parleDElle(i))) return colle(DIS_BONJOUR.test(mots.slice(0, i).map((x) => x.n).join(" ")) ? [...mots.slice(0, i), ...mots.slice(i + 1)] : mots.slice(i + 1));
     if (!APPEL.has(mots[i].n)) break;
   }
   // À la fin : « sors le train, Iris »
-  if (mots.length > 1 && estNom(mots[mots.length - 1].n)) return colle(mots.slice(0, -1));
-  // Dans une phrase courte : « bon Iris tu peux sortir le train »
-  if (mots.length <= 8 && n.length >= 4) for (let i = 0; i < mots.length; i++) if (estNom(mots[i].n)) return colle([...mots.slice(0, i).filter((x) => !APPEL.has(x.n)), ...mots.slice(i + 1)]);
+  if (mots.length > 1 && estNom(mots[mots.length - 1].n, mots.length - 1)) return colle(mots.slice(0, -1));
+  // Dans une phrase courte : « bon Iris tu peux sortir le train ». Une virgule, un « tu » ou un ordre : « je mets Iris en route » n'est pas pour elle
+  const pourElle = (i) => /[,;:.!?…]$/.test(mots[i].brut) || (i > 0 && /[,;:.!?…]$/.test(mots[i - 1].brut)) || A_ELLE.test(simple(mots)) || EN || new RegExp(`^(?:${IMPER}|dis|dites|joue)\\b`).test(aplatit(mots.map((x) => x.brut).join(" ")));
+  if (mots.length <= 8 && n.length >= 4) for (let i = 0; i < mots.length; i++) if (estNom(mots[i].n, i) && pourElle(i)) return colle([...mots.slice(0, i).filter((x) => !APPEL.has(x.n)), ...mots.slice(i + 1)]);
   return null;
 }
 
@@ -454,9 +484,6 @@ export function salue(u, brut) {
 export function creerOrdres(I) {
   const { S, H } = I, tire = (a) => a[Math.floor(Math.random() * a.length)];
   const etiquette = (id, label) => { const o = ORDRE.get(id); return o ? { id, label: o.l } : { id: "", label: label || id }; };
-  let spotify = false; // compte relié
-  H.spotify.info().then((i) => { spotify = i.status === "connected"; }).catch(() => {});
-  H.spotify.onStatus((i) => { spotify = i.status === "connected"; });
 
   // Elle a posé une question : ta réponse est attendue, avec ou sans son nom. fait(phrase) → vrai si c'en était une
   let attente = { fin: 0, fait: null };
@@ -537,7 +564,7 @@ export function creerOrdres(I) {
     if (!r || r.status !== "OK") return refus(r, dire);
     dire((await jusqua((x) => x.s !== "TRAVELING", I.attente == null ? 5000 : I.attente)) ? tire(["Jump cut. We're in the middle of nowhere.", "It's cut. This is where we drop out."]) : "I asked for it, but the jump goes on.");
   }
-  // Le même atterrissage que la touche AUTOLAND de BORD (core/vaisseau.js) : elle dit s'il descend, s'il est trop haut, ou s'il refuse
+  // Le même atterrissage que la touche AUTOLAND de COCKPIT (core/vaisseau.js) : elle dit s'il descend, s'il est trop haut, ou s'il refuse
   async function autoland() {
     const dire = I.parole();
     if (!S("flight.autoland", "")) return dire("I need the game's key for that, in the settings.");
@@ -558,27 +585,26 @@ export function creerOrdres(I) {
     if (!k && /Up$/.test(c.key)) return I.parole()(tire(PAS_ENCORE));
     return appuie(k, "pw." + c.key, c.ok);
   };
-  // Précédent / pause / suivant : par Spotify s'il est relié, sinon par les touches multimédia de Windows
+  // La musique à la voix passe par Windows, jamais par le compte Spotify : ses conditions l'interdisent depuis le 7 janvier 2027.
+  // Si Windows ne connaît aucun lecteur, ou ne répond pas : sa touche multimédia
+  const lecteur = (quoi) => H.mix.lecteur(quoi).catch(() => null);
   async function aLaTouche(c, t = "") {
     if (!c.key.startsWith("=")) return appuie(S(c.abs ? c.key : "foot." + c.key, ""), c.key, c.ok, c.ms);
-    const windows = () => appuie(c.key.slice(1), c.key, c.ok);
     const a = { "=media_next": "next", "=media_prev": "prev" }[c.key] || (/\b(?:pause|coupe|arrete|stoppe)/.test(t) ? "pause" : /\b(?:mets|re?lance|reprends|remets)/.test(t) ? "play" : "toggle");
     if (a === "pause" || a === "play") return lecture(a === "pause");
-    if (!spotify) return windows();
-    const dire = I.parole(), r = await H.spotify.cmd(a);
-    return r && r.ok === false ? windows() : dire(I.ack(c.key, c.ok));
+    const dire = I.parole(), r = await lecteur(a);
+    return r && r.fait ? dire(I.ack(c.key, c.ok)) : appuie(c.key.slice(1), c.key, c.ok);
   }
-  // Pause ou lecture, jamais l'inverse. Spotify refuse une pause déjà faite, et la touche de Windows relancerait alors la
-  // musique : on regarde donc d'abord s'il joue. Un épisode de la radio en cours : la pause l'arrête et laisse le silence.
+  // Pause ou lecture, jamais l'inverse : la touche de Windows, elle, relancerait une musique déjà en pause. Un épisode de la
+  // radio en cours : la pause l'arrête et laisse le silence.
   async function lecture(pause) {
     const cle = pause ? "musique.pause" : "musique.lecture", ok = pause ? ["Paused."] : ["And we're back."];
-    if (I.RADIO.enCours()) { if (!pause) return I.RADIO.passer(); const dire = I.parole(); I.RADIO.taire(); return dire(I.ack(cle, ok)); }
-    if (!spotify) return appuie("media_play", cle, ok);
-    const dire = I.parole(), s = await H.spotify.state().catch(() => null), su = s && s.ok !== false;
-    if (su && pause && !s.playing) return dire(tire(["It's already paused.", "Already paused, {c}.", "Nothing's playing."].map(I.remplis)));
-    if (su && !pause && s.playing) return dire(tire(["It's already playing.", "The music's already on, {c}."].map(I.remplis)));
-    const r = await H.spotify.cmd(pause ? "pause" : "play");
-    return r && r.ok === false ? appuie("media_play", cle, ok) : dire(I.ack(cle, ok));
+    if (I.RADIO.enCours()) { if (!pause) return I.RADIO.passer(true); const dire = I.parole(); I.RADIO.taire(); return dire(I.ack(cle, ok)); }
+    const dire = I.parole(), r = await lecteur(pause ? "pause" : "play");
+    if (r && r.fait) return dire(I.ack(cle, ok));
+    if (pause && r && r.ok) return dire(tire((r.etat === "rien" ? ["Nothing's playing."] : ["It's already paused.", "Already paused, {c}.", "Nothing's playing."]).map(I.remplis)));
+    if (r && r.ok && r.etat === "joue") return dire(tire(["It's already playing.", "The music's already on, {c}."].map(I.remplis)));
+    return appuie("media_play", cle, ok);
   }
   // Frein à main (touche « Spacebrake » gardée enfoncée par Helm) : une phrase = serrer, ou desserrer
   async function frein(oui) {
@@ -636,7 +662,7 @@ export function creerOrdres(I) {
     if (m.quoi === "base") return dire((await I.CAMERA.base()) ? "Base view." : I.refuse(), { sinon: ["Done.", "There you go."] });
     if (!I.CAMERA.prete()) return dire("I need the game's key for that, in the settings.");
     if (!m.n) {
-      attends((t) => { if (AUCUN.test(t)) { I.dire("D'accord."); return true; } const n = I.CAMERA.numero(t); if (!n) return false; camera({ ...m, n }); return true; });
+      attends((t) => { if (AUCUN.test(t)) { I.dire("All right."); return true; } const n = I.CAMERA.numero(t); if (!n) return false; camera({ ...m, n }); return true; });
       return dire("Which position? One to nine.", { keep: true, sinon: ["Which one?"] });
     }
     if (!(await (m.quoi === "garde" ? I.CAMERA.garde(m.n) : I.CAMERA.rappelle(m.n)))) return dire(I.refuse());
@@ -651,7 +677,7 @@ export function creerOrdres(I) {
   function minuteur(m) {
     const r = I.MINUTEUR.fait(m) || {}, dit = typeof r === "string" ? r : r.dit;
     if (r.choix) attends((t) => {
-      if (AUCUN.test(t)) { I.dire("D'accord."); return true; }
+      if (AUCUN.test(t)) { I.dire("All right."); return true; }
       if (TOUS.test(t)) { minuteur({ ...m, nom: "", tous: true }); return true; }
       const mots = plat(t).split(" "), i = RANG.findIndex((x) => x.test(t)), x = r.choix.find((n) => plat(n).split(" ").some((k) => k.length > 2 && !/^(?:minuteur|minute|timer)$/.test(k) && mots.some((a) => a === k || (k.length > 4 && ecart(a, k) <= 1)))) || r.choix[i];
       if (!x) return false;
@@ -674,7 +700,7 @@ export function creerOrdres(I) {
   async function son(m) {
     const dire = I.parole();
     if (!m.cible) {
-      attends((t) => { if (AUCUN.test(t)) { I.dire("D'accord."); return true; } const c = QUEL_SON[t.replace(VIDE_SON, "")]; if (!c) return false; son({ ...m, cible: c }); return true; });
+      attends((t) => { if (AUCUN.test(t)) { I.dire("All right."); return true; } const c = QUEL_SON[t.replace(VIDE_SON, "")]; if (!c) return false; son({ ...m, cible: c }); return true; });
       return dire("Which sound? The game, the music, Discord, the radio, my voice, or the whole PC?", { keep: true, sinon: ["Which one?"] });
     }
     const r = await I.son(m.cible, m);
@@ -690,7 +716,7 @@ export function creerOrdres(I) {
     courses: () => courses({ quoi: "liste" }), "courses.suite": () => courses({ quoi: "suite" }),
     cargo: () => cargo({ quoi: "quoi" }), "cargo.ou": () => cargo({ quoi: "ou" }), "cargo.apres": () => cargo({ quoi: "apres" }), "cargo.arret": () => cargo({ quoi: "arret" }), "cargo.reste": () => cargo({ quoi: "reste" }), "cargo.fini": () => cargo({ quoi: "fini" }),
     "minuteur.on": () => minuteur({ quoi: "lance" }), "minuteur.combien": () => minuteur({ quoi: "combien" }), "minuteur.off": () => minuteur({ quoi: "stop" }),
-    "voix.off": () => I.voix(false), "voix.on": () => I.voix(true), dodo: () => I.dodo(),
+    "voix.off": () => I.voix(false), "voix.on": () => I.voix(true), dodo: () => I.dodo(), "tete.on": () => I.tete(true), "tete.off": () => I.tete(false),
     "son.plus": () => son({ cible: "", de: 10 }), "son.moins": () => son({ cible: "", de: -10 }),
     "saut.coupe": coupeSaut, autoland, "frein.on": () => frein(true), "frein.off": () => frein(false), frein: () => frein(!I.freinSerre()),
     "ext.on": async () => { if (I.EXT.etat.on) return I.dire("It's already open. They can hear you, and me too."); await I.EXT.demarre(); },
@@ -730,7 +756,7 @@ export function creerOrdres(I) {
     return I.ACHAT.repond(texte).then(({ dit, r, vide }) => {
       if (r && r.objets && r.objets.length) I.ACHAT.ouvre(r, r.objets[0] && r.mots.length ? r.objets[0].nom : r.sorte);
       if (/(?:Lequel |Which one)\?$/.test(dit) || vide) attends((t, brut) => {
-        if (AUCUN.test(t)) { I.dire("D'accord."); return true; }
+        if (AUCUN.test(t)) { I.dire("All right."); return true; }
         const i = RANG.findIndex((x) => x.test(t)), o = !vide && r && r.objets && r.objets[i];
         achat(o ? texte + " " + o.nom : ((vide ? "" : texte) + " " + brut).trim());
         return true;
@@ -749,13 +775,10 @@ export function creerOrdres(I) {
     setTimeout(() => I.emet("ore-where", { id: o.id }), 400);
     I.dire(I.ouMiner(o));
   }
-  async function episode(quoi) { const dire = I.parole(), r = await I.RADIO.maintenant(quoi); if (!r.ok) dire(r.msg + "."); }
+  async function episode(quoi) { const dire = I.parole(), r = await I.RADIO.maintenant(quoi, true); if (!r.ok) dire(r.msg + "."); }
   async function inverse([, a, b]) { const dire = I.parole(), r = await H.keys.console(`pp_resortdevices joystick ${a} ${b}`); dire(r && r.ok === false ? r.msg : `Joysticks ${a} and ${b} swapped.`); }
-  async function joue(nom) {
-    if (!spotify) return I.dire("Spotify isn't connected: go to the settings, My apps.");
-    const dire = I.parole(), r = await H.spotify.playByName(nom);
-    dire(r.ok ? tire([`I'm playing ${r.name}.`, `${r.name}, here we go.`, `Playlist ${r.name}.`]) : r.msg + ".");
-  }
+  // Une playlist ne se lance plus à la voix (conditions de Spotify) : elle ouvre la fenêtre, et ton doigt choisit
+  const playlist = () => { HELM.spotify(); I.dire(tire(["Playlists start with a tap. I'm opening them for you.", "Pick it with a tap, {c}. They're right here."].map(I.remplis))); };
 
   // « C'est quoi le prêt de mon Orion ? », « combien vaut mon hangar ? » : elle répond, et l'écran suit
   function hangar(m) {
@@ -784,13 +807,17 @@ export function creerOrdres(I) {
       if ((essai || I.RADIO.enCours()) && RADIO_OFF.test(a)) return { coupe: true };
       const m = S("modules.spotify") !== false && S("modules.radio") !== false && RADIO_ON.exec(u);
       return m ? { quoi: (EPISODES.find(([x]) => x.test(m[1])) || [, ""])[1] } : null;
-    }, fait: (m) => (m.coupe ? I.RADIO.passer() : episode(m.quoi)), dit: () => etiquette("The radio") },
+    }, fait: (m) => (m.coupe ? I.RADIO.passer(true) : episode(m.quoi)), dit: () => etiquette("The radio") },
     { id: "mienne", voit: mienne(true), ...deMoi }, // ta phrase à toi, mot pour mot : elle passe avant la garde
     // « Coupe ta voix » : elle obéit toujours, et ses réponses s'affichent (core/iris-muet.js). Avant Discord et le minuteur
     { id: "voix", toujours: true, ms: 0, voit: ({ brut }) => muet(brut), fait: (m) => I.voix(!m.coupe, m.min || 0), dit: (m) => etiquette("helm:voix." + (m.coupe ? "off" : "on")) },
     // « Iris, dodo » : elle se désactive, et plus rien de dit ne la réveille
     { id: "dodo", toujours: true, ms: 0, voit: ({ u }) => DODO.test(u), fait: () => I.dodo(), dit: () => etiquette("helm:dodo") },
+    // « Iris, tête haute » : son œil apparaît par-dessus le jeu, à la place réglée
+    { id: "tete", voit: ({ brut }) => teteHaute(brut), fait: (k) => HELM["tete." + k](), dit: (k) => etiquette("helm:tete." + k) },
 
+    // « Montre-moi l'étiquette », « le truc de Mara », « qui était Elias ? » (core/iris-lettre.js) : avant les pages et la carte, qui ont les mêmes verbes
+    { id: "lettre", toujours: true, ms: 0, voit: ({ brut }) => I.LETTRE.comprend(brut), fait: (m) => I.LETTRE.fait(m), dit: () => etiquette("A question about her") },
     { id: "clips", voit: ({ u, a }) => { const c = CLIPS.find(([k, x]) => x.test(k === "clip.off" ? a : u)); return c ? { k: c[0], sec: secondesDites(u) } : null; }, fait: ({ k, sec }) => (k === "clip" ? clip(sec) : HELM[k]()), dit: ({ k }) => etiquette("helm:" + k) },
     { id: "externe", voit: ({ u, a }) => S("modules.discord") !== false && S("modules.externe") !== false && (EXTERNE.find(([k, x]) => x.test(k.endsWith("off") ? a : u)) || null), fait: ([k]) => HELM[k](), dit: ([k]) => etiquette("helm:" + k) },
     { id: "discord", voit: ({ u, a }) => S("modules.discord") !== false && (SUR_DISCORD.find(([k, x]) => x.test(k.endsWith("on") ? u : a)) || null), fait: ([k]) => HELM[k](), dit: ([k]) => etiquette("helm:" + k) },
@@ -798,10 +825,11 @@ export function creerOrdres(I) {
     // « Position 3 », « sauvegarde cette vue en position 2 » : avant les pages et les repères de la carte
     { id: "camera", voit: ({ brut, u }) => (CAMERAS.test(u) ? { quoi: "ouvre" } : I.CAMERA.comprend(brut)), fait: (m) => (m.quoi === "ouvre" ? HELM.cameras() : camera(m)), dit: (m) => etiquette(m.quoi === "ouvre" ? "helm:cameras" : m.quoi === "garde" ? "Save a camera position" : "helm:camera." + (m.n || "base")) },
     { id: "radada", voit: ({ u, a }) => (RADA_OFF.test(a) ? "off" : RADA_ON.test(u) ? "on" : null), fait: (k) => rada(k === "on"), dit: (k) => etiquette("helm:radada." + k) },
+    { id: "routes", toujours: true, ms: 3000, voit: ({ t }) => ROUTE.test(t) && !/\b(?:ne |n'|pas\b|arrete|annule)/.test(t) && "logistique.routes", fait: ouvre, dit: () => etiquette("helm:go.logistique.routes") },
     // « Affiche l'énergie », « montre les plans » : une page de Helm, avant les commandes du jeu qui ont les mêmes mots
     { id: "page", ms: 3000, oubli: true, voit: ({ u }) => { const k = page(u.replace(/^(?:allez|bon|ok|tiens)[ ,]+/, "")), m = SANS_MODULE[k.replace(/^reglages\./, "")]; return k && !(m && S("modules." + m) === false) && !(k === "hangar" && OUVRE_LE.test(u)) ? k : null; }, fait: ouvre, dit: (k) => etiquette("helm:go." + k, "Change screen") },
     // « Montre-moi Daymar », « mets un repère ici » : avant la carte du jeu, qui a les mêmes mots
-    { id: "carte", ms: 3000, voit: ({ brut }) => I.CARTE.comprend(brut), fait: carte, dit: (m) => etiquette(m.quoi === "repere" ? "Place a marker on Helm's map" : m.quoi === "vers" ? "Give the heading to a place" : "Show a place on Helm's map") },
+    { id: "carte", ms: 3000, voit: ({ brut }) => I.CARTE.comprend(brut), fait: carte, dit: (m) => etiquette(m.quoi === "repere" ? "Place a marker on Helm's map" : m.quoi === "vers" ? "Give the heading to a place" : m.quoi === "fini" ? "Stop tracking a marker" : m.quoi === "ici" ? "Say where you are" : "Show a place on Helm's map") },
     // Avant le stock, qui dit aussi « ajoute douze SCU »
     { id: "soute", ms: 3000, voit: ({ brut }) => I.SOUTE.comprend(brut), fait: regleCargo, dit: () => etiquette("Prepare the cargo route") },
     // Avant tes courses et ta mission : une tournée en cours, « on va où » parle d'elle
@@ -818,6 +846,8 @@ export function creerOrdres(I) {
     { id: "verifie", toujours: true, voit: ({ t, u }) => VERIFIE.test(u) || (VERIFIE.test(t) && !/\b(?:ne |n'|pas\b|arrete)/.test(t)), fait: () => I.verifie(), dit: () => etiquette("helm:depart") },
     { id: "oxygene", toujours: true, ms: 3000, voit: ({ brut }) => I.OXY.comprend(brut), fait: () => I.dire(I.OXY.repond(), { keep: true }), dit: () => etiquette("A question about your oxygen") },
     { id: "bonjour", toujours: true, voit: ({ u, brut }) => salue(u, brut), fait: (m) => I.salue(m), dit: () => etiquette("Say hello") },
+    // « Joyeux Noël, Iris », « bonne année » (data/iris-saisons.js)
+    { id: "voeu", toujours: true, voit: ({ brut }) => saisonDite(plat(brut)), fait: (q) => I.voeu(q), dit: () => etiquette("A wish, a holiday") },
     // « Tu sais ce que je faisais avant ? » : ton passé à toi, d'après ta fiche, sans IA (core/iris-passe.js)
     { id: "passe", toujours: true, voit: ({ brut }) => monPasse(brut), fait: (q) => I.passe(q), dit: () => etiquette("A question about your past") },
   // « Que veut dire ton nom ? », « c'est toi qu'on recherche ? » : elle répond à côté, sans IA (core/iris-nom.js). Rebaptisée, rien de tout ça
@@ -837,7 +867,7 @@ export function creerOrdres(I) {
     { id: "minerai", voit: ({ u }) => { const l = CHERCHE.test(u) ? minerais(u) : []; return l.length ? l : null; }, fait: (l, d) => guette(l, d.t), dit: () => etiquette("Look for an ore") },
     { id: "joysticks", voit: ({ u }) => { const m = JOYSTICKS.exec(u); return m && m[1] !== m[2] ? m : null; }, fait: inverse, dit: () => etiquette("Swap two joysticks") },
     { id: "spotify", voit: ({ u }) => S("modules.spotify") !== false && SPOTIFY.test(u), fait: () => { HELM.spotify(); I.dire(tire(["Spotify.", "Here's your music."])); }, dit: () => etiquette("helm:spotify") },
-    { id: "liste", voit: ({ brut }) => S("modules.spotify") !== false && musique(brut), fait: joue, dit: () => etiquette("Play a playlist") },
+    { id: "liste", voit: ({ brut }) => S("modules.spotify") !== false && musique(brut), fait: playlist, dit: () => etiquette("Choose a playlist") },
 
     { id: "morceau", voit: ({ u }) => { const m = /^(?:la |le |l')?(?:(suivante?)|(precedente?|d'avant))$/.exec(u); return m && TOUCHES.find((c) => c.key === (m[1] ? "=media_next" : "=media_prev")); }, fait: (c, d) => aLaTouche(c, d.t), dit: (c) => etiquette("touche:" + c.key) },
     { id: "lecture", voit: ({ u }) => S("modules.spotify") !== false && LECTURE.exec(u), fait: (m) => lecture(!!m[1]), dit: () => etiquette("touche:=media_play") },
@@ -847,6 +877,8 @@ export function creerOrdres(I) {
       const s = STOCK.find((x) => x.re.test(u));
       return s && (DU_STOCK.test(u) || (/\d/.test(u) && minerais(u).some((o) => o.id !== "Gold" && o.id !== "Iron"))) ? s : null;
     }, fait: (s, d) => { I.fiche(s.mode, d.brut); I.dire(tire(["I'm preparing the card for you, check it and confirm.", "Card ready, all you have to do is confirm.", "There, check it before you confirm."])); }, dit: () => etiquette("Prepare a stock card") },
+    // La lettre attend un mot : aucun ordre ne correspond, c'est ta réponse
+    { id: "mot", toujours: true, ms: 0, voit: ({ brut, essai }) => !essai && I.LETTRE.mot(brut), fait: (m) => I.LETTRE.fait(m), dit: () => etiquette("Your answer to her question") },
     { id: "proche", voit: (d) => !d.bloque && mienne(false)(d), ...deMoi }, // ta phrase, à une lettre près
     // « Montre-moi des marques » : rien d'autre ne convient, et ça sonne comme Daymar
     { id: "cartebis", ms: 3000, voit: ({ brut }) => I.CARTE.comprend(brut, true), fait: carte, dit: (m) => etiquette(m.quoi === "vers" ? "Give the heading to a place" : "Show a place on Helm's map") },
@@ -865,12 +897,15 @@ export function creerOrdres(I) {
     return false;
   }
   const seTaire = (d) => STOP.test(d.t) && !muet(d.brut); // « Iris, chut » : muette, et pas seulement la phrase en cours
+  // « Coupe tout le son sauf la musique » : elle couperait justement la musique. Rien ne part
+  const excepte = (d) => MOINS.test(d.t) && /\b(?:sauf|excepte|hormis|a part)\b/.test(d.t);
   function trouve(d) {
     if (!d.t || seTaire(d)) return null;
+    const sauf = excepte(d);
     if (attendue() && !attente.apres && nbMots(d.t) <= 4 && !UN_ORDRE.test(d.t) && reponse(d)) return { r: ROUTES.find((x) => x.id === "lequel"), m: null };
     const voix = d.essai || S("assistant.voiceCommands", true);
     for (const r of ROUTES) {
-      if (!voix && !r.toujours) continue;
+      if ((!voix && !r.toujours) || (sauf && ENCHAINE.has(r.id))) continue;
       const m = r.voit(d);
       if (m) return { r, m: m === true ? null : m };
     }
@@ -926,7 +961,7 @@ export function creerOrdres(I) {
       let e = lis(lit(brut));
       if (!e) { const y = deuxieme(lit(brut)); if (!y) return false; e = { ...y, reste: [] }; }
       const { d, x, reste } = e;
-      if (x.r.ms !== 0) I.montre(`“${brut}”`, { ms: x.r.ms || 4000 });
+      if (x.r.ms !== 0) I.montre(`“${brut}”`, { ms: x.r.ms || 4000, parle: true });
       if (!x.r.oubli) I.retient(brut);
       lance({ d, x });
       demandeReste(reste);
@@ -949,7 +984,7 @@ export function creerOrdres(I) {
     // « baisse », « enlève »… seulement ce qui se coupe : elle ne peut pas répondre l'inverse de ce que tu demandes.
     pourIA(brut) {
       const d = lit(brut);
-      if (d.bloque) return [];
+      if (d.bloque || excepte(d)) return [];
       const moins = MOINS.test(d.t);
       return ORDRES.filter((o) => ACTIONS.has(o.id) && !o.exact && (!moins || SE_COUPE.has(o.id))).map((o, i) => ({ id: "c" + i, desc: o.l.toLowerCase(), run: ACTIONS.get(o.id) }));
     },

@@ -93,6 +93,9 @@ export function ouvreVoix(pourEux) {
   return () => { if (!fait) { fait = true; ouvertes--; regle(); } };
 }
 export const noeudRadio = () => (g ? g.radio : null);
+export const noeudVoix = () => (g ? g.voix : null);
+let garde = () => false; // la chanson de ton anniversaire (core/anniversaire.js) va jusqu'au bout
+export function gardee(f) { garde = f; }
 
 // Ton micro : celui des réglages, et aucun autre
 function prendsMicro() {
@@ -125,7 +128,8 @@ function libere(x) {
   for (const n of [x.mic, x.voix, x.radio, x.node]) { try { if (n) n.disconnect(); } catch {} }
 }
 
-export async function demarre() {
+// fete : pour ton anniversaire, sans message ni mot d'arrivée. Faux si Discord n'a pas pris le micro de Helm
+export async function demarre({ fete = false } = {}) {
   if (g || enRoute) return etat.on;
   enRoute = true;
   const x = {};
@@ -152,6 +156,7 @@ export async function demarre() {
     regle();
     if (S("externe.entend", true) !== false) oreille.ouvre((t, qui) => auditeur && auditeur(t, qui));
     const r = await H.externe.start({ cable: c.micro, entend: S("externe.entend", true) !== false });
+    if (fete) { if (r && r.ok === false) { await arrete(true); return false; } return true; }
     if (r && r.ok === false) { etat.detail = r.msg; toast(`${r.msg}. Choose “${c.micro}” as your microphone in Discord`, "warn"); }
     else toast("EXTERNAL is on: Helm sets up Discord, and will put everything back when you turn it off", "ok");
     if (annonce && S("externe.annonce", true) !== false) setTimeout(() => etat.on && annonce(), 900);
@@ -176,7 +181,7 @@ export async function arrete(muet = false) {
   if (avait && !muet && !(r && r.ok === false)) toast("EXTERNAL is off: Discord is back to how it was", "");
   publie();
 }
-export const bascule = () => (etat.on ? arrete() : demarre());
+export const bascule = () => (etat.on ? (garde() ? undefined : arrete()) : demarre());
 
 // Musique de Spotify vers Discord. Toi, tu l'entends toujours pareil : c'est une copie qui part.
 // Coupée à chaque activation de la communication externe : il faut la demander à chaque fois.

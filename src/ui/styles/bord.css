@@ -1,5 +1,5 @@
 /* Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt */
-/* Écran BORD : le vaisseau à gauche, les pages au milieu, leurs touches à droite, les principales en bas.
+/* Écran COCKPIT : le vaisseau à gauche, les pages au milieu, leurs touches à droite, les principales en bas.
    Mesuré sur la dalle 1920 × 720 : textes de 1,1 rem au moins, touches de jeu de 60 px au moins. */
 
 /* ---------------------------------------------------------------- en-tête : nom du vaisseau et pages */
@@ -91,7 +91,7 @@ html[lang="en"] .cx .key[data-lf="1"]::before { content: "CUT IT"; }
 .vo-c.pressing { border-color: var(--acc); }
 .key.brk.on { border-color: var(--bad); background: rgba(248, 113, 113, 0.2); } .key.brk.on .k-ico { color: var(--bad); } .key.brk.on .k-lamp { background: var(--bad); box-shadow: 0 0 0.6rem rgba(248, 113, 113, 0.8); }
 .vo-mini { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 0.5rem; margin-top: 0.7rem; } .vo-mini span { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3rem; text-align: center; font-size: 1.1rem; font-weight: 600; color: var(--dim); }
-.vo-mini i { background: linear-gradient(180deg, var(--bar1), var(--bar2)); border-radius: 3px; min-height: 2px; transition: height 0.3s; } .vo-mini .off { color: var(--bad); } .vo-mini .off i { background: rgba(148, 163, 184, 0.35); }
+.vo-mini i { background: linear-gradient(180deg, var(--bar1), var(--bar2)); border-radius: 3px; min-height: 2px; transition: height 0.3s; } .vo-mini:has(span:nth-child(8)) { gap: 0.3rem; } .vo-mini:has(span:nth-child(8)) span { letter-spacing: -0.045em; } .vo-mini .off { color: var(--bad); } .vo-mini .off i { background: rgba(148, 163, 184, 0.35); }
 
 /* ---------------------------------------------------------------- ÉNERGIE */
 .pg .pw2-plant { flex: none; min-height: 4.2rem; padding: 0.2rem 1rem; } .pg .pw2-plant > .ico { width: 2rem; height: 2rem; } .pg .pw2-plant b { font-size: 1.7rem; }
@@ -161,7 +161,7 @@ html[lang="en"] .cx .key[data-lf="1"]::before { content: "CUT IT"; }
 .ap-m .p { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 0.5rem; } .ap-m .pill { font-size: 1.15rem; justify-content: center; text-align: center; white-space: nowrap; }
 .ap-k { --cols: 3; } .ap-k .key { height: 5.4rem; } .ap-seul { display: block; font-size: 1.05rem; font-weight: 500; } .ap-k .k-refuel .k-lbl { font-size: 1.05rem; }
 /* VOL et QUANTUM : jusqu'à sept rangées, l'icône passe à gauche */
-.v-rang .key { flex-direction: row; justify-content: flex-start; gap: 0.5rem; padding: 0.2rem 0.3rem 0.45rem 0.6rem; } .v-rang .key .k-ico .ico { width: 1.5rem; height: 1.5rem; } .v-rang .key:not(.w2) .k-lbl { font-size: 1.15rem; text-align: left; white-space: nowrap; } .v-rang .key .k-lbl { line-height: 1.25; padding-top: 0.2em; } .v-rang .k-lamp { bottom: 0.2rem; } .v-rang .k-et { margin-top: 0; line-height: 1; } .v-rang .key.w2 { justify-content: center; } .v-rang .brk .k-lbl, .v-rang .ap-lente .k-lbl { letter-spacing: 0; } .v-rang .key.ap-lente:not(.w2) .k-lbl { white-space: normal; line-height: 1.1; flex: 0 1 auto; min-width: 0; }
+.v-rang .key { flex-direction: row; justify-content: flex-start; gap: 0.5rem; padding: 0.2rem 0.3rem 0.45rem 0.6rem; } .v-rang .key .k-ico .ico { width: 1.5rem; height: 1.5rem; } .v-rang .key:not(.w2) .k-lbl { font-size: 1.15rem; text-align: left; white-space: nowrap; } .v-rang .key .k-lbl { line-height: 1.25; padding-top: 0.2em; } .v-rang .k-lamp { bottom: 0.2rem; } .v-rang .k-et { margin-top: 0; line-height: 1; } .v-rang .key.w2 { justify-content: center; } .v-rang .brk .k-lbl, .v-rang .ap-lente .k-lbl { letter-spacing: 0; } .v-rang .key.brk { gap: 0.3rem; padding-left: 0.42rem; } .v-rang .key.ap-lente:not(.w2) .k-lbl { white-space: normal; line-height: 1.1; flex: 0 1 auto; min-width: 0; }
 .k-refuel { border-color: rgba(var(--acc-rgb), 0.45); }
 
 /* ---------------------------------------------------------------- SCAN */

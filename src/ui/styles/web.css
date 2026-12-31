@@ -14,7 +14,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #bar { grid-row: 1; grid-column: 1; padding: 0 0.6rem 0 1.2rem; }
 #stage { grid-row: 2; grid-column: 1; }
 /* La place est là : onglets, filtres et petits boutons à 4 rem (environ 8,5 mm sur une tablette de 11 pouces) */
-.seg button, .chip, .btn.small, .bp-types .chip, .fab-top .chip, .fab-top .btn, .set-seg button { min-height: 4rem; }
+.seg button, .chip, .btn.small, .bp-types .chip, .fab-top .chip, .fab-top .btn, .set-seg button, .cf-tout .chip, .cf-plan, .cf-c button { min-height: 4.2rem; }
 #bar button::after { content: none; } .ct-tab, .b-min, .rq-b, .b-spot, .b-brake { height: 4.2rem; } .rq-b { min-width: 4.4rem; } .bs-b { width: 4rem; height: 4rem; }
 .bd-row .k-lbl, .key .k-lbl { white-space: normal; line-height: 1.2; letter-spacing: 0; } /* deux lignes plutôt qu'un nom coupé */
 .ap-k .key { min-height: 5.4rem; }
@@ -28,7 +28,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #rail .logo { display: none; }
 .rail-items { flex-direction: row; gap: 0.5rem; }
 .rail-item { flex: 1; flex-direction: row; gap: 0.8rem; min-height: 0; max-height: none; }
-.rail-item span { font-size: 1.4rem; }
+.rail-item span { font-size: 1.4rem; } .rail-item .ico.nef { width: 5rem; height: 3.2rem; margin: 0; }
 .rail-item.active::before { left: 22%; right: 22%; top: -0.4rem; bottom: auto; width: auto; height: 0.25rem; border-radius: 0 0 4px 4px; }
 .rail-bottom { flex-direction: row; flex: none; }
 .rail-bottom .rail-item { flex: none; min-height: 0; padding: 0 1.8rem; }

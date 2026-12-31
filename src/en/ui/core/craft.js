@@ -4,9 +4,11 @@
 // « bp.reuni » { ressource: quantité que tu dis avoir }.
 import { mem, norm } from "./util.js";
 
+const H = window.helm;
+
 export const MAX = 999;
 // La sorte d'un objet, en français
-const TYPE_FR = { "Weapon Gun": "Ship weapon", "Weapon Personal": "Weapon", WeaponPersonal: "Weapon", "Weapon Attachment": "Attachment", WeaponAttachment: "Attachment", Char_Armor_Torso: "Torso", Char_Armor_Arms: "Arms", Char_Armor_Legs: "Legs", Char_Armor_Helmet: "Helmet", Char_Armor_Backpack: "Backpack", Char_Armor_Undersuit: "Undersuit", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive", Missile: "Missile", MiningModifier: "Mining module", Gadget: "Gadget", Food: "Food", Drink: "Drink", "Arms (Armor)": "Arms (armor)", "Backpack (Armor)": "Backpack (armor)", "Helmet (Armor)": "Helmet (armor)", "Legs (Armor)": "Legs (armor)", "Torso (Armor)": "Torso (armor)", "Core (Armor)": "Torso (armor)", "Undersuit (Armor)": "Undersuit", Undersuit: "Undersuit", Container: "Container", "Docking Collar": "Docking collar", "FPS Weapon": "Weapon", Jacket: "Jacket", Legs: "Pants", Shirt: "Top", Hat: "Hat", Shoes: "Shoes", Gloves: "Gloves", Misc: "Misc", Cargo: "Cargo", "Mining Modifier": "Mining module", "Power Plant": "Power plant", "Quantum Drive": "Quantum drive", Turret: "Turret", "Missile Rack": "Lance-missiles", Medical: "Medical", Tool: "Tool", Ammo: "Ammo" };
+const TYPE_FR = { "Weapon Gun": "Ship weapon", "Weapon Personal": "Weapon", WeaponPersonal: "Weapon", "Weapon Attachment": "Attachment", WeaponAttachment: "Attachment", Char_Armor_Torso: "Torso", Char_Armor_Arms: "Arms", Char_Armor_Legs: "Legs", Char_Armor_Helmet: "Helmet", Char_Armor_Backpack: "Backpack", Char_Armor_Undersuit: "Undersuit", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive", Missile: "Missile", MiningModifier: "Mining module", Gadget: "Gadget", Food: "Food", Drink: "Drink", "Arms (Armor)": "Arms (armor)", "Backpack (Armor)": "Backpack (armor)", "Helmet (Armor)": "Helmet (armor)", "Legs (Armor)": "Legs (armor)", "Torso (Armor)": "Torso (armor)", "Core (Armor)": "Torso (armor)", "Undersuit (Armor)": "Undersuit", Undersuit: "Undersuit", Container: "Container", "Docking Collar": "Docking collar", "FPS Weapon": "Weapon", Jacket: "Jacket", Legs: "Pants", Shirt: "Top", Hat: "Hat", Shoes: "Shoes", Gloves: "Gloves", Misc: "Misc", Cargo: "Cargo", "Mining Modifier": "Mining module", "Power Plant": "Power plant", "Quantum Drive": "Quantum drive", Turret: "Turret", "Missile Rack": "Missile rack", Medical: "Medical", Tool: "Tool", Ammo: "Ammo" };
 export const sorte = (t) => TYPE_FR[t] || TYPE_FR[String(t).replace(/\s/g, "")] || String(t).replace(/_/g, " ");
 export const plan = () => (mem.get("bp.plan", []) || []).filter((x) => x && x.id && x.n > 0).map((x) => ({ ...x }));
 const garde = (l) => mem.set("bp.plan", l.slice(0, 60));
@@ -37,7 +39,13 @@ export function duree(s) {
 export const nombre = (n) => (+n.toFixed(3)).toLocaleString("en-GB", { maximumFractionDigits: n < 10 ? 3 : 2 });
 
 // L'ancienne orthographe du Quantainium compte pour la même ressource. Le minerai brut, lui, n'est pas la ressource raffinée
-const cle = (n) => norm(n).replace(/quantan/g, "quantain").replace(/[^a-z0-9]+/g, " ").trim();
+export const cle = (n) => norm(n).replace(/quantan/g, "quantain").replace(/[^a-z0-9]+/g, " ").trim();
+// Un blueprint venu de FleetYards arrive sans ses quantités : sa recette les donne. Vrai s'il y en avait à compléter
+export async function complete(l) {
+  const p = new Set(plan().map((x) => x.id)), b = l.filter((x) => p.has(x.id) && x.i.some((y) => y.scu == null && y.q == null));
+  for (const x of b) { const r = await H.bp.recette(x.id).catch(() => null); if (r && r.ok) x.i = r.i; }
+  return b.length > 0;
+}
 // Total des ressources du plan → [{ n, u: "scu" | "q", t, pour, stock, as, reste, coche }], ce qui manque d'abord.
 // l : la liste des plans du jeu ; stock : les ressources de STOCK, en cSCU
 export function besoins(l, stock = []) {

@@ -384,7 +384,7 @@ procedure Fiche(I: Integer; var Nom, Texte: String; var Dl, Disque: Integer);
 begin
   Dl := 0; Disque := 0; Nom := ''; Texte := '';
   case I of
-    0: begin Nom := 'helm'; Disque := {#MoHelm}; Texte := Dit('Les écrans PC, BORD, LOGISTIQUE et TOUCHES, le lien avec le jeu et les réglages. Toujours installé.', 'The PC, COCKPIT, LOGISTICS and KEYBINDS screens, the link with the game and the settings. Always installed.') + #13#10#13#10 + Dit('Dedans : les voix de référence d''Iris et des stations, ses réactions jouées et les sons ({#VoixMo} Mo).', 'Inside: the reference voices of Iris and the stations, her acted reactions and the sounds ({#VoixMo} MB).'); end;
+    0: begin Nom := 'helm'; Disque := {#MoHelm}; Texte := Dit('Les écrans PC, COCKPIT, LOGISTIQUE et TOUCHES, le lien avec le jeu et les réglages. Toujours installé.', 'The PC, COCKPIT, LOGISTICS and KEYBINDS screens, the link with the game and the settings. Always installed.') + #13#10#13#10 + Dit('Dedans : les voix de référence d''Iris et des stations, ses réactions jouées et les sons ({#VoixMo} Mo).', 'Inside: the reference voices of Iris and the stations, her acted reactions and the sounds ({#VoixMo} MB).'); end;
     1: begin Nom := 'iris'; Texte := Dit('Elle commente ton vol, te prévient et répond. Seule, elle parle avec la voix de Windows et ses phrases écrites. À droite, il y a sa vraie voix, ses oreilles et la conversation.', 'She comments on your flight, warns you and answers. On her own, she speaks with the Windows voice and her written lines. On the right: her real voice, her ears and conversation.') + #13#10#13#10 + Dit('Éteinte, elle est coupée. Tu peux la rallumer dans Réglages.', 'Switched off, she is silent. You can turn her back on in Settings.'); end;
     2: begin Nom := 'iris\voix'; Dl := 5530; Disque := {#MoVoix}; Texte := Dit('La vraie voix d''Iris et des stations (Qwen3-TTS), calculée sur ton PC, sans connexion. Demande une carte NVIDIA.', 'The real voice of Iris and the stations (Qwen3-TTS), generated on your PC, offline. Needs an NVIDIA card.') + #13#10#13#10 + Dit('Les phrases déjà dites sont gardées : jusqu''à 600 Mo de plus.', 'Lines already spoken are kept: up to 600 MB more.'); end;
     3: begin Nom := 'iris\voix\phrases'; Dl := DitMo({#MoPhrases}, {#MoPhrasesEn}); Disque := Dl; Texte := Dit('{#NbPhrases} phrases d''Iris, des stations et de la voix système, déjà enregistrées. Elles partent tout de suite, et la carte graphique reste au jeu. Téléchargées ici, pendant l''installation.', '{#NbPhrasesEn} lines from Iris, the stations and the system voice, already recorded. They play at once, and the graphics card is left to the game. Downloaded here, during the installation.') + #13#10#13#10 + Dit('Sans ce module, ton PC les fabrique lui-même, une par une, quand il est libre.', 'Without this module, your PC makes them itself, one by one, when it is free.'); end;
@@ -645,7 +645,7 @@ var K: Integer; J: String;
 begin
   K := GetArrayLength(DVue); SetArrayLength(DVue, K + 1); SetArrayLength(DMot, K + 1); SetArrayLength(DPiste, K + 1); SetArrayLength(DPlein, K + 1); SetArrayLength(DNum, K + 1);
   J := Jeu; if J = '200' then J := '150';
-  DVue[K] := Image(Dans, 'vue-1-' + J, 0, 0, 666, 250); DMot[K] := Mot(Dans, 0, 260, 0, Dit('BORD : ton vaisseau, son énergie et ses systèmes.', 'COCKPIT: your ship, its power and its systems.'), 10, C_DOUX, False); DNum[K] := 1;
+  DVue[K] := Image(Dans, 'vue-1-' + J, 0, 0, 666, 250); DMot[K] := Mot(Dans, 0, 260, 0, Dit('COCKPIT : ton vaisseau, son énergie et ses systèmes.', 'COCKPIT: your ship, its power and its systems.'), 10, C_DOUX, False); DNum[K] := 1;
   DPiste[K] := Panneau(Dans, C_LIGNE, 0, 304, 666, 6); DPlein[K] := Panneau(DPiste[K], C_ACCENT, 0, 0, 0, 6);
 end;
 procedure Avance(K, Mille: Integer);
@@ -657,7 +657,7 @@ begin
     J := Jeu; if J = '200' then J := '150';
     DNum[K] := N; Charge(DVue[K], 'vue-' + IntToStr(N) + '-' + J);
     case N of
-      1: DMot[K].Caption := Dit('BORD : ton vaisseau, son énergie et ses systèmes.', 'COCKPIT: your ship, its power and its systems.');
+      1: DMot[K].Caption := Dit('COCKPIT : ton vaisseau, son énergie et ses systèmes.', 'COCKPIT: your ship, its power and its systems.');
       2: DMot[K].Caption := Dit('CARTE : où tu es, tes repères et le cap à suivre.', 'MAP: where you are, your markers and the heading to follow.');
       3: DMot[K].Caption := Dit('CARGO : ta tournée, et où poser chaque caisse.', 'CARGO: your route, and where each box goes.');
       4: DMot[K].Caption := Dit('PC : tes températures, le jeu et tes manettes.', 'PC: your temperatures, the game and your controllers.');

@@ -81,10 +81,11 @@ const { souffle, recite } = require("./services/souffle");
 const { MaVoix } = require("./services/mavoix");
 const { AppAudio } = require("./services/appaudio");
 const { Clips } = require("./services/clips");
+const { Rapport } = require("./services/rapport");
+const { reglagesDits } = require("./services/rapport-reglages");
 const { FleetYards } = require("./services/fleetyards");
 const { Hangar, SITES: SITES_HANGAR } = require("./services/hangar");
 const { Equipement } = require("./services/equipement");
-const { Curseur } = require("./services/curseur");
 const { KeySender, labelCombo, parseCombo, touches } = require("./services/keys");
 const { PerfMonitor } = require("./services/perf");
 const { AppLauncher, SUIVIS } = require("./services/apps");
@@ -205,7 +206,7 @@ function createWindow() {
   win.once("show", veilleDessin);
   // … et le retirer avant de fermer : Windows ne le fait pas seul pour un bouton ajouté ainsi
   win.on("close", releaseTaskbar);
-  win.on("closed", () => { if (S.hud) S.hud.stop(); if (S.hudvol) S.hudvol.stop(); if (S.hudcap) S.hudcap.stop(); }); // sinon sa fenêtre cachée garderait Helm ouvert
+  win.on("closed", () => { if (S.hud) S.hud.stop(); if (S.hudvol) S.hudvol.stop(); if (S.hudcap) S.hudcap.stop(); if (S.hudoeil) S.hudoeil.stop(); }); // sinon sa fenêtre cachée garderait Helm ouvert
   // Écrans réorganisés (jeu en plein écran exclusif qui change la résolution, écran rebranché) :
   // Helm se recale sur son écran tactile
   if (!windowed) {
@@ -254,7 +255,6 @@ function createWindow() {
     const l = `[page] ${message} (${path.basename(String(source || ""))}:${line})`;
     if (level >= 3) console.error(l); else if (level === 2) console.warn(l); else console.log(l);
   });
-  win.webContents.on("input-event", (e, i) => { if (S.curseur && /^touch/.test(i.type)) S.curseur.entree(i.type); });
   win.webContents.on("render-process-gone", (e, d) => console.error(`[page] la page de Helm s'est arrêtée: ${d.reason} (code ${d.exitCode})`));
   let figee = 0;
   win.webContents.on("unresponsive", () => { figee = Date.now(); console.warn("[page] la page ne répond plus"); });
@@ -348,10 +348,17 @@ app.whenReady().then(async () => {
 
   // --- services
   S.keys = new KeySender({ demo: DEMO, settings });
-  S.curseur = new Curseur({ keys: S.keys, actif: () => settings.get("display.souris") === true, fenetre: () => win });
-  quand(/^display\.souris$/, () => S.curseur.regle());
   S.perf = new PerfMonitor({ demo: DEMO, suivis: SUIVIS });
   S.perf.start();
+  // Rapport de diagnostic : rien n'est lu tant que le joueur ne lance pas la mesure (RÉGLAGES › Helm)
+  S.rapport = new Rapport({
+    perf: S.perf, dossier: path.join(userData, "rapports"), version: app.getVersion(), demo: DEMO, metriques: () => app.getAppMetrics(),
+    ecrans: () => screen.getAllDisplays().map((d) => `${Math.round(d.bounds.width * d.scaleFactor)} × ${Math.round(d.bounds.height * d.scaleFactor)}`),
+    reglages: () => reglagesDits({ settings, etats: { ia: S.ai.status(), voix: S.nv.status(), ecoute: S.stt.status() }, capteurs: ((S.perf.last || {}).sensors || {}).source, installe: app.isPackaged }),
+    logs: journal.dossier(), noms: () => [settings.get("assistant.pseudo"), settings.get("assistant.pseudoSay"), ...((S.tablette && S.tablette.appareils) || []).map((a) => a.nom)],
+  });
+  S.rapport.on("etat", (e) => versPage("rapport:etat", e));
+  S.rapport.on("fini", (r) => versPage("rapport:fini", r));
   // Une seule voix de synthèse pour tout (Iris, tours de contrôle, stations) : Qwen3-TTS, sur ce PC
   S.nv = new QwenVoice(userData, { packaged: app.isPackaged });
   // « Laisser la carte graphique au jeu » (Réglages › Voix)
@@ -394,6 +401,8 @@ let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les 
     clearTimeout(temoin); temoin = 0; console.log("[externe] musique de Spotify: le son arrive");
   });
   S.brain = new Brain(settings);
+  // L'IA en ligne du joueur. HELM_LIGNE_ESSAI : un faux service, pour les essais, en démonstration seulement
+  S.ligne = new (require("./services/ia-ligne").IaLigne)({ settings, ouvre: (u) => (DEMO && process.env.HELM_LIGNE_ESSAI ? send("ligne:essai", u) : shell.openExternal(u)), essai: DEMO ? process.env.HELM_LIGNE_ESSAI : "", change: (e) => send("ligne:change", e) });
   S.histoire = new (require("./services/histoire").Histoire)(userData);
   S.ai = new LocalAI(userData);
   S.apps = new AppLauncher({ settings, perf: S.perf, demo: DEMO });
@@ -403,11 +412,13 @@ let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les 
   S.binds.watch(() => { send("binds:changed", S.binds.info()); if (S.patch) S.patch.suis(); });
   // Jeu installé sur un autre disque : trouvé après coup, sans retarder Helm
   jeu.cherche(settings).then((trouve) => { if (trouve) { S.binds.photoAuto(); S.binds.watch(); send("binds:changed", S.binds.info()); } }).catch((e) => console.warn("[jeu]", e.message));
-  S.bp = new (require("./services/blueprints").Blueprints)(userData);
-  S.rep = new (require("./services/reputations").Reputations)({ userData });
   S.prix = new (require("./services/prix").Prix)(userData);
   S.equipement = new Equipement(userData, { fleet: S.fleet, prix: S.prix });
-  S.energie = new (require("./services/energie").Energie)(S.equipement, S.fleet);
+  const secours = new (require("./services/secours").Secours)(S.equipement); // FleetYards, quand le wiki est en panne
+  S.rep = new (require("./services/reputations").Reputations)({ userData, secours });
+  // Le même nom de rang peut valoir deux seuils dans une faction : on ne dit alors rien
+  S.bp = new (require("./services/blueprints").Blueprints)(userData, { secours, rang: (faction, nom) => { const l = [...new Set(((S.rep.charge() || {}).ech || []).filter((e) => e.n === faction).flatMap((e) => e.r.filter((r) => r.n === nom).map((r) => r.min)))]; return l.length === 1 ? l[0] : null; } });
+  S.energie = new (require("./services/energie").Energie)(S.equipement, S.fleet, secours);
   S.soute = new (require("./services/soute").Soute)(S.equipement, S.fleet, S.energie, () => S.donnees.soutes());
   setTimeout(() => setRomains(S.prix.romains()), 8000); // « Torrent III » se lit « Torrent trois »
   S.spotify = new (require("./services/spotify").Spotify)({ settings, shell, demo: DEMO });
@@ -438,7 +449,7 @@ let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les 
   S.inventaire = new (require("./services/inventaire").Inventaire)({ userData, settings, prix: S.prix, gamelog: S.gamelog, regles: () => S.donnees.regles(), demo: DEMO });
   S.inventaire.on("change", () => send("journal:change"));
   S.inventaire.on("achat", (a) => send("journal:achat", a));
-  S.inventaire.on("mission", (m) => send("rep:mission", S.rep.complete(m)));
+  S.inventaire.on("mission", async (m) => { await S.rep.apprend(m.t).catch(() => {}); send("rep:mission", S.rep.complete(m)); });
   S.inventaire.on("rang", (r) => send("rep:rang", r));
   S.inventaire.start();
   S.fret = new (require("./services/fret").Fret)({ userData, settings, gamelog: S.gamelog, regles: () => S.donnees.regles(), demo: DEMO });
@@ -528,7 +539,7 @@ let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les 
   S.dev.on("result", (r) => send("dev:result", r));
   // Star Citizen lancé / fermé : l'écoute d'Iris change de moteur (processeur en jeu)
   // (un module coupé n'est pas réveillé par le jeu : l'écoute le retient elle-même)
-  S.perf.on("procs", () => { const sc = S.perf.running("StarCitizen"); S.telemetry.jeuVu(); if (S.curseur) S.curseur.jeu(sc); S.stt.setGame(sc); if (actif("voice")) S.nv.setGame(sc, settings.get("voice.mode") === "neural" && settings.get("assistant.enabled") !== false); });
+  S.perf.on("procs", () => { const sc = S.perf.running("StarCitizen"); S.telemetry.jeuVu(); S.stt.setGame(sc); if (actif("voice")) S.nv.setGame(sc, settings.get("voice.mode") === "neural" && settings.get("assistant.enabled") !== false); });
   // Suivi de la tête intégré : la page calcule, ce service publie pour le jeu (protocole TrackIR).
   S.ht = new HeadTrack({ settings, demo: DEMO });
   S.ht.on("status", (s) => send("ht:status", s));
@@ -582,14 +593,15 @@ let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les 
   S.wake.on("error", (e) => console.warn("[iris] écoute permanente :", e));
   const applyWake = () => {
     // Avec Whisper, c'est la page qui écoute (micro au choix) ; la reconnaissance Windows reste en secours
-    if (settings.get("assistant.enabled") !== false && settings.get("assistant.wake") !== false && !S.stt.live && !FAUX_MICRO) S.wake.start(settings.get("assistant.name") || "Iris");
+    const la = !/^(?:vide|trouvee)$/.test(S.db.memAll()["iris.place"] || ""); // pas encore retrouvée (ui/core/absente.js) : personne n'écoute
+    if (la && settings.get("assistant.enabled") !== false && settings.get("assistant.wake") !== false && !S.stt.live && !FAUX_MICRO) S.wake.start(settings.get("assistant.name") || "Iris");
     else S.wake.stop();
   };
-  setTimeout(applyWake, 3000);
+  setTimeout(applyWake, 3000); S.regleEcoute = applyWake;
   quand(/^assistant\.(wake|enabled|name)$/, applyWake);
   setTimeout(() => {
     const pending = S.ai.installPending();
-    if (actif("ai") && (settings.get("assistant.useBrain") !== false || pending)) S.ai.boot();
+    if (actif("ai") && (pending || (settings.get("assistant.useBrain") !== false && !S.brain.loin()))) S.ai.boot(); // sur une autre machine : rien à charger ici
     // Whisper fait partie de l'IA locale : installé avec elle, démarré avec Helm
     // Whisper est installé d'office (module « écoute ») : pas de bouton, il s'installe tout seul s'il manque,
     // puis l'écoute rapide pour le jeu (processeur)
@@ -689,6 +701,12 @@ let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les 
   S.ajour = new (require("./services/ajour").AJour)({ donnees: S.donnees, paquets: [[S.radio, "radio episodes"], [S.phrases, "Iris's lines"]] });
   S.ajour.on("etat", (e) => send("ajour:etat", e));
   S.ajour.lance();
+  // La version de Helm elle-même : proposée au démarrage, jamais installée toute seule. En développement, HELM_VERSIONS : un fichier à la place de GitHub
+  const essaiV = !app.isPackaged && process.env.HELM_VERSIONS;
+  S.version = new (require("./services/version").Version)({ version: require(path.join(ROOT, "package.json")).version, dossier: path.join(userData, "maj"), installe: app.isPackaged,
+    actif: () => (!DEMO || !!essaiV) && settings.get("maj.helm") !== false, ...(essaiV ? { liste: async () => JSON.parse(fs.readFileSync(essaiV, "utf8")) } : {}) });
+  S.version.on("etat", (e) => send("version:etat", e));
+  S.version.lance();
   S.carte.start();
   quand(/^radio\.enabled$/, () => { if (!S.radio.status().installed) S.radio.tour().catch(() => {}); });
   let awakeId = null;
@@ -703,7 +721,8 @@ let clipsRepart = () => {}; // la page se recharge ou s'arrête (posé avec les 
   S.hud = new Hud({ settings, ecran: ecranEssai && { id: 0, bounds: { x: ecranEssai[0], y: ecranEssai[1], width: ecranEssai[2], height: ecranEssai[3] } } });
   S.hudvol = new HudVol({ settings, hud: S.hud }); // l'approche en tête haute
   S.hudcap = new HudVol({ settings, hud: S.hud, quoi: "cap" }); // le cap vers un repère
-quand(/^hud\./, () => { S.hud.applique(); S.hudvol.applique(); S.hudcap.applique(); });
+  S.hudoeil = new HudVol({ settings, hud: S.hud, quoi: "oeil" }); // l'œil d'Iris, et ses sous-titres
+quand(/^hud\./, () => { S.hud.applique(); S.hudvol.applique(); S.hudcap.applique(); S.hudoeil.applique(); });
 
   registerIpc();
 
@@ -872,7 +891,7 @@ function registerIpc() {
   handle("spotify:state", () => S.spotify.state());
   handle("spotify:lists", (force) => S.spotify.lists(!!force));
   handle("spotify:cmd", (a, arg) => S.spotify.cmd(String(a), arg));
-  handle("spotify:playByName", (n) => S.spotify.playByName(String(n || "")));
+  handle("spotify:ouvre", (uri) => S.spotify.ouvre(String(uri || "")));
   handle("enreg:status", () => S.phrases.status());
   handle("enreg:verifier", () => S.phrases.verifier());
   handle("enreg:installer", () => S.phrases.installer());
@@ -891,6 +910,10 @@ function registerIpc() {
   handle("spotify:store", () => S.apps.spotifyStore());
   handle("spotify:portal", () => shell.openExternal("https://developer.spotify.com/dashboard"));
   handle("bp:list", (force) => S.bp.list(!!force));
+  handle("version:attend", async () => { if (S.version.cours) await S.version.cours; return S.version.etat(); });
+  handle("version:verifier", () => S.version.verifier());
+  handle("version:telecharge", () => S.version.telecharge());
+  handle("version:ouvre", async () => { const ok = await S.version.ouvre(); if (ok) setTimeout(() => app.quit(), 600); return ok; });
   handle("jeu:maj", () => S.maj.etat());
   handle("jeu:vue", () => S.maj.vue());
   handle("jeu:plans", () => S.maj.plans());
@@ -899,6 +922,7 @@ function registerIpc() {
   // « Où acheter, où vendre » : tables d'UEX gardées sur ce PC, recherche locale. Ni la question ni la position ne partent.
   handle("prix:status", () => S.prix.status());
   handle("prix:pretes", async (force) => { const avant = S.prix.status().at, ok = await S.prix.pretes(!!force); if (S.prix.status().at !== avant) setRomains(S.prix.romains()); return ok; });
+  const { routes } = require("./services/routes");
   const noms = (l, n = 8) => (Array.isArray(l) ? l.slice(0, n).map((x) => String(x).slice(0, 80)) : []);
   handle("prix:cherche", (q, ici, vente) => S.prix.cherche(String(q || "").slice(0, 200), noms(ici), !!vente));
   handle("prix:partout", async (q, ici) => ((await S.prix.pretes()) ? S.prix.partout(String(q || "").slice(0, 200), noms(ici)) : { ok: false }));
@@ -908,6 +932,12 @@ function registerIpc() {
   handle("prix:trajet", async (l, ici) => {
     if (!(await S.prix.pretes())) return { ok: false, msg: "prices unavailable, UEX isn't responding" };
     return S.prix.trajet((Array.isArray(l) ? l.slice(0, 40) : []).filter((x) => x && typeof x === "object").map((x) => ({ n: String(x.n || "").slice(0, 80), q: Number(x.q) || 1, vivres: !!x.vivres, k: Number(x.k) || 0 })), noms(ici));
+  });
+  handle("prix:routes", async (o, ici) => {
+    if (!(await S.prix.pretes())) return { ok: false, msg: "prices unavailable, UEX isn't responding" };
+    const x = o && typeof o === "object" ? o : {};
+    const m = x.qt && Number(x.qt.v) > 0 ? { v: Number(x.qt.v), s: Math.max(0, Number(x.qt.s) || 0) } : null;
+    return routes(S.prix, { scu: Math.min(100000, Number(x.scu) || 0), qt: m, tri: x.tri === "gain" ? "gain" : "min", boucle: !!x.boucle, budget: x.budget == null ? null : Number(x.budget) || 0, pres: !!x.pres, illegal: !!x.illegal, depuis: String(x.depuis || "").slice(0, 80), systeme: String(x.systeme || "").slice(0, 40) }, noms(ici));
   });
   handle("prix:distances", async (noms, ici) => ((await S.prix.pretes()) ? S.prix.distances((Array.isArray(noms) ? noms : []).slice(0, 80).map((x) => String(x).slice(0, 80)), (Array.isArray(ici) ? ici : []).slice(0, 8).map((x) => String(x).slice(0, 80))) : { ok: false }));
   handle("prix:places", async () => ((await S.prix.pretes()) ? S.prix.places() : []));
@@ -925,6 +955,7 @@ function registerIpc() {
   handle("donnees:lit", () => S.donnees.lit());
   handle("donnees:etat", () => S.donnees.etat());
   handle("donnees:maj", () => { S.donnees.rafraichis(true).catch(() => {}); return S.donnees.etat(); });
+  handle("bp:recette", (id) => S.bp.recette(String(id)));
   handle("bp:detail", (id) => S.bp.detail(String(id)).catch((e) => ({ error: e.message })));
   handle("rep:etat", (force) => S.rep.etat(S.inventaire.d, !!force).catch((e) => ({ error: e.message })));
   handle("app:openData", () => shell.openPath(app.getPath("userData")));
@@ -939,7 +970,9 @@ function registerIpc() {
   // Wiki des développeurs (page faite par build/wiki.mjs), dans le navigateur du PC
   // Les sites cités dans les mentions légales : cette liste, rien d'autre. Le contact est l'invitation du serveur Discord de Helm
 // (« contact » dans package.json, repris par l'installeur) ; vide, le bouton n'est pas montré
-const CONTACT = String(require(path.join(ROOT, "package.json")).contact || ""), SITES = { contact: CONTACT, uex: "https://uexcorp.space", api: "https://api.star-citizen.wiki", wiki: "https://starcitizen.tools", fleetyards: "https://fleetyards.net", rsi: "https://robertsspaceindustries.com" };
+const CONTACT = String(require(path.join(ROOT, "package.json")).contact || ""), SITES = { contact: CONTACT, uex: "https://uexcorp.space", api: "https://api.star-citizen.wiki", wiki: "https://starcitizen.tools", fleetyards: "https://fleetyards.net", rsi: "https://robertsspaceindustries.com",
+  // L'IA en ligne du joueur : où faire sa clé, et où poser une limite de dépense
+  iaMistral: "https://console.mistral.ai/api-keys", iaMistralLimite: "https://admin.mistral.ai/organization/spending-limits", iaClaude: "https://platform.claude.com/keys/api-keys", iaClaudeLimite: "https://platform.claude.com/spending/billing", iaOpenrouterLimite: "https://openrouter.ai/settings/keys", iaChatgptLimite: "https://chatgpt.com/#settings/Usage", iaOllama: "https://ollama.com/download" };
 handle("app:site", (k) => (Object.hasOwn(SITES, k) && /^https:\/\//.test(SITES[k]) ? shell.openExternal(SITES[k]).then(() => ({ ok: true })) : { ok: false }));
 // La marque de la carte graphique, pour le guide des 60 images (NVIDIA d'abord : à côté d'une puce AMD ou Intel, c'est elle qui joue)
 handle("app:carte", async () => { const l = ((await app.getGPUInfo("basic").catch(() => null)) || {}).gpuDevice || [], a = (n) => l.some((g) => g.vendorId === n); return { marque: a(0x10de) ? "nvidia" : a(0x1002) ? "amd" : "" }; });
@@ -969,13 +1002,16 @@ handle("hud:vol:etat", () => S.hudvol.etat());
   ipcMain.on("hud:cap", (_e, d) => S.hudcap.montre(d && typeof d === "object" ? d : null));
   ipcMain.on("hud:cap:suit", (_e, p) => S.hudcap.suit(p));
   handle("hud:cap:etat", () => S.hudcap.etat());
+ipcMain.on("hud:oeil", (_e, d) => S.hudoeil.montre(d && typeof d === "object" ? d : null));
+ipcMain.on("hud:oeil:suit", (_e, p) => S.hudoeil.suit(p));
+handle("hud:oeil:etat", () => S.hudoeil.etat());
 
   // --- clips vidéo
   handle("clips:source", (quoi) => S.clips.source(quoi === "ecran" ? "ecran" : "jeu"));
   // On filme, ou plus : le son du jeu suit. L'écran seulement : la tête haute de Helm, d'habitude absente des captures, y est
   const filme = (on, quoi, son) => {
     if (on && son && (!DEMO || process.env.HELM_CLIPS_SON)) S.sonJeu.start(); else S.sonJeu.stop();
-    for (const h of [S.hud, S.hudvol, S.hudcap]) h.expose(!!on && quoi === "ecran");
+    for (const h of [S.hud, S.hudvol, S.hudcap, S.hudoeil]) h.expose(!!on && quoi === "ecran");
     return { ok: true };
   };
   handle("clips:filme", filme);
@@ -986,6 +1022,8 @@ handle("hud:vol:etat", () => S.hudvol.etat());
   handle("clips:arrete", () => S.clips.arrete());
   handle("clips:etat", () => S.clips.etat());
   handle("clips:ouvre", async (n) => { const f = S.clips.fichier(String(n)); if (!f || !fs.existsSync(f)) return { ok: false, msg: "This clip is gone" }; const e = await shell.openPath(f); return e ? { ok: false, msg: e } : { ok: true }; });
+  // Son dossier, la vidéo déjà choisie dedans
+  handle("clips:montre", (n) => { const f = S.clips.fichier(String(n)); if (!f || !fs.existsSync(f)) return { ok: false, msg: "This clip is gone" }; shell.showItemInFolder(f); return { ok: true }; });
   handle("clips:dossier", async () => {
     const r = await dialog.showOpenDialog(win, { title: "Where to store your clips", defaultPath: S.clips.dossier(), properties: ["openDirectory", "createDirectory"] });
     return r.canceled || !r.filePaths[0] ? ANNULE : S.clips.choisit(r.filePaths[0]);
@@ -1002,13 +1040,26 @@ handle("hud:vol:etat", () => S.hudvol.etat());
     fs.writeFileSync(r.filePath, JSON.stringify(settings.exportProfile(), null, 2));
     return { ok: true, file: r.filePath };
   });
+  // Rapport de diagnostic : une copie part là où le joueur le dit, nulle part ailleurs
+  handle("rapport:etat", () => S.rapport.etat());
+  handle("rapport:demarre", () => S.rapport.demarre());
+  handle("rapport:arrete", () => S.rapport.arrete());
+  handle("rapport:vu", (nom) => S.rapport.vu(nom));
+  handle("rapport:ouvre", () => shell.openPath(S.rapport.fichier()).then((e) => (e ? { ok: false, msg: e } : { ok: true })));
+  handle("rapport:enregistre", async () => {
+    const jour = new Date(S.rapport.etat().dernier || Date.now()).toLocaleDateString("sv-SE");
+    const r = await dialog.showSaveDialog(win, { title: "Save the report", defaultPath: `helm-rapport-${jour}.html`, filters: [{ name: "Web page", extensions: ["html"] }] });
+    if (r.canceled || !r.filePath) return ANNULE;
+    fs.copyFileSync(S.rapport.fichier(), r.filePath);
+    return { ok: true };
+  });
   handle("settings:import", async () => {
     const f = await choisirFichier("Import a Helm profile", "Helm profile", ["json"]);
     return f ? { ok: true, settings: settings.importProfile(JSON.parse(fs.readFileSync(f, "utf8"))) } : ANNULE;
   });
   // Mémoire de l'interface (table ui_memory) : lue d'un coup au chargement de la page, écrite au fil de l'eau
   ipcMain.on("mem:all", (e) => { try { e.returnValue = S.db.memAll(); } catch { e.returnValue = {}; } });
-  ipcMain.on("mem:set", (_e, k, v) => { try { if (typeof k !== "string") return; S.db.memSet(k, v); if (S.tablette && PARTAGE.has(k)) S.tablette.evenement("mem:autre", { k, v }); } catch (err) { console.warn("[mem]", err.message); } });
+  ipcMain.on("mem:set", (_e, k, v) => { try { if (typeof k !== "string") return; S.db.memSet(k, v); if (k === "iris.place" && S.regleEcoute) S.regleEcoute(); if (S.tablette && PARTAGE.has(k)) S.tablette.evenement("mem:autre", { k, v }); } catch (err) { console.warn("[mem]", err.message); } });
   ipcMain.on("mem:import", (_e, obj) => { try { if (obj && typeof obj === "object") S.db.memImport(obj); } catch (err) { console.warn("[mem]", err.message); } });
   // Mémoire d'Iris (table iris_memory, 4 jours)
   handle("iris:history", () => S.db.irisSince());
@@ -1036,7 +1087,8 @@ handle("hud:vol:etat", () => S.hudvol.etat());
   handle("potes:del", (id) => S.db.poteDel(id));
   handle("potes:faitAdd", (id, t) => S.db.faitAdd(id, t));
   handle("potes:faitDel", (id) => S.db.faitDel(id));
-  // Communication externe : seulement sur appui (ou ordre) du joueur, jamais au démarrage
+  // Communication externe : sur appui (ou ordre) du joueur, jamais au démarrage. Seule exception, s'il l'a permise : le jour de son
+  // anniversaire, une demi-minute (ui/core/anniversaire.js)
   const noterPotes = (v) => { if (!externe || !v || !v.channel) return; for (const m of v.members) if (m.id !== v.moi) { try { S.db.poteVu(m.id, m.name); } catch {} } };
   S.discord.on("voice", (() => { let k = ""; return (v) => { const n = externe && v.channel ? v.channel.id + v.members.map((m) => m.id).join() : ""; if (n !== k) { k = n; noterPotes(v); } }; })());
   handle("ext:start", async ({ cable = "", entend = true } = {}) => {
@@ -1080,7 +1132,7 @@ handle("session:vols", (a, b) => S.db.ssVols(Number(a) || 0, Number(b) || 0));
   handle("keys:brake", (on) => S.keys.brake(!!on));
   handle("keys:brakeState", () => S.keys.latched);
   S.keys.on("latch", (r) => send("keys:brake", r));
-  handle("keys:guette", (on) => S.keys.guette(on === true));
+  handle("keys:guette", (on, ping) => S.keys.guette(on === true, typeof ping === "string" ? ping.slice(0, 40) : ""));
   S.keys.on("touche", () => send("keys:touche"));
   handle("keys:check", (combo) => { try { parseCombo(combo); return { ok: true, label: labelCombo(combo) }; } catch (e) { return { ok: false, msg: e.message }; } });
 
@@ -1092,6 +1144,7 @@ handle("session:vols", (a, b) => S.db.ssVols(Number(a) || 0, Number(b) || 0));
   handle("mix:preparer", () => S.mix.preparer());
   handle("mix:set", (name, vol, garde) => S.mix.set(String(name), Number(vol), !!garde));
   handle("mix:mute", (name, on) => S.mix.mute(String(name), !!on));
+  handle("mix:lecteur", (quoi) => (S.spotify.demo ? S.spotify.lecteurDemo(String(quoi)) : S.mix.lecteur(String(quoi))));
   handle("mix:mic", (vol) => S.mix.mic(Number(vol)));
   handle("mix:micMute", (on) => S.mix.micMute(!!on));
   handle("dev:last", () => S.dev.last);
@@ -1183,6 +1236,21 @@ handle("session:vols", (a, b) => S.db.ssVols(Number(a) || 0, Number(b) || 0));
   handle("as:cancel", () => { listening = null; S.ear.cancel(); return { ok: true }; });
   handle("as:brain", (force) => S.brain.status(!!force));
   handle("ai:status", () => S.ai.status());
+  // L'IA en ligne du joueur (services/ia-ligne.js). Aucune de ces portes n'est ouverte aux tablettes
+  handle("ligne:etat", () => S.ligne.etat());
+  handle("ligne:accord", (qui, plafond) => S.ligne.accord(String(qui), plafond));
+  handle("ligne:plafond", (n) => S.ligne.regle(n));
+  handle("ligne:pose", (qui, cle) => S.ligne.pose(String(qui), cle));
+  handle("ligne:connecte", (qui) => (qui === "openrouter" ? S.ligne.connecteOpenrouter() : S.ligne.connecte()).catch((e) => ({ ok: false, msg: e.message })));
+  handle("ligne:annule", () => S.ligne.annule());
+  handle("ligne:oublie", (qui) => S.ligne.oublie(String(qui)));
+  handle("ligne:demande", (quoi, o) => S.ligne.demande(String(quoi), o || {}));
+  // Une autre machine, ou retour sur ce PC : l'IA est cherchée au bon endroit tout de suite
+  quand(/^assistant\.ia(Ou|Machine)$/, () => {
+    S.brain.stop(); S.brain.checkedAt = 0; S.brain.online = false; S.ligne.stop();
+    if (!S.brain.loin() && actif("ai") && settings.get("assistant.useBrain") !== false) S.ai.boot();
+    send("ai:status", S.ai.status());
+  });
   handle("ai:install", () => { S.ai.install(); if (actif("ear") && !S.stt.installed()) S.stt.install(); return S.ai.status(); });
   handle("stt:status", () => S.stt.status());
   // Phrase captée par l'écoute de la page → Whisper → texte (le son n'est jamais écrit sur le disque)
@@ -1212,8 +1280,8 @@ handle("session:vols", (a, b) => S.db.ssVols(Number(a) || 0, Number(b) || 0));
   handle("stt:install", () => { S.stt.install(); return S.stt.status(); });
   handle("stt:installFast", () => { S.stt.installFast(); return S.stt.status(); });
   handle("as:chat", (messages, opts) => S.brain.chat(messages, opts || {}));
-  ipcMain.on("as:chatStop", (_e, id) => (id == null ? S.brain.couper() : S.brain.stop(id))); // sans n° : « stop », tout s'éteint
-  ipcMain.on("as:prechauffe", (e, voix) => { if (S.nv.econome) return; if (!voix) S.brain.prechauffe(); if (actif("voice") && settings.get("voice.mode") === "neural") S.nv.prechauffe(); });
+  ipcMain.on("as:chatStop", (_e, id) => { S.ligne.stop(id); if (id == null) S.brain.couper(); else S.brain.stop(id); }); // sans n° : « stop », tout s'éteint
+  ipcMain.on("as:prechauffe", (e, voix) => { if (!voix && !S.ligne.pret() && (S.brain.loin() || !S.nv.econome)) S.brain.prechauffe(); if (S.nv.econome) return; if (actif("voice") && settings.get("voice.mode") === "neural") S.nv.prechauffe(); });
 
   // --- stock
   handle("stock:info", () => S.stock.info());
@@ -1268,6 +1336,7 @@ handle("hangar:refuser", (slug) => S.hangar.refuser(String(slug || "").slice(0, 
   handle("hangar:energie", (slug, change) => S.energie.lit(String(slug || ""), (Array.isArray(change) ? change : []).slice(0, 40).map((x) => ({ k: String((x && x.k) || ""), o: String((x && x.o) || "").slice(0, 80), n: String((x && x.n) || "").slice(0, 80) })))); // colonnes d'énergie et écrans du cockpit
   handle("hangar:emplacements", (slug) => S.equipement.emplacements(String(slug || "")));
   handle("hangar:pieces", () => S.equipement.pieces());
+  handle("hangar:chiffres", (slug) => S.equipement.chiffres(String(slug || "")));
   handle("hangar:boutiques", (noms, ici) => S.equipement.boutiques((Array.isArray(noms) ? noms : []).slice(0, 300).map((x) => String(x).slice(0, 80)), (Array.isArray(ici) ? ici : []).slice(0, 8).map((x) => String(x).slice(0, 80))));
   handle("hangar:site", (k) => (SITES_HANGAR[k] ? shell.openExternal(SITES_HANGAR[k]).then(() => ({ ok: true })) : { ok: false }));
   handle("scan:snapshot", (kind) => S.scan.snapshot(kind ? String(kind) : null));
@@ -1331,7 +1400,7 @@ async function stopServices() {
   // Un enregistrement en cours : la page rend ce qu'elle tient encore, et le fichier est terminé proprement
   try { if (S.clips) { await S.clips.finit(() => versPage("clips:touche", "fin")); await S.clips.stop(); } } catch {}
   try { if (S.apps) await S.apps.hwinfoStop(); } catch {}
-  for (const k of ["tablette", "hud", "hudvol", "hudcap", "barre", "telemetry", "discord", "scan", "keys", "perf", "stock", "nv", "ear", "wake", "stt", "moi", "sonMusique", "sonDiscord", "sonJeu", "ai", "ht", "gamelog", "maj", "spotify", "radio", "phrases", "mix"]) { try { if (S[k]) (S[k].stopAll || S[k].stop).call(S[k]); } catch {} }
+  for (const k of ["rapport", "tablette", "hud", "hudvol", "hudcap", "hudoeil", "barre", "telemetry", "discord", "scan", "keys", "perf", "stock", "nv", "ear", "wake", "stt", "moi", "sonMusique", "sonDiscord", "sonJeu", "ai", "ht", "gamelog", "maj", "spotify", "radio", "phrases", "mix"]) { try { if (S[k]) (S[k].stopAll || S[k].stop).call(S[k]); } catch {} }
   try { if (S.mock && S.mock.forceShutdown) S.mock.forceShutdown(); } catch {}
   try { if (S.db) { S.db.irisLog("session", "Helm closed"); S.db.close(); } } catch {}
   console.log("[helm] fermé");

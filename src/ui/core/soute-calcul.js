@@ -11,6 +11,23 @@ const entre = ([s, w, l, h], g) => s <= g.max && h <= g.h && ((w <= g.w && l <= 
 export const possibles = (G) => TAILLES.filter((t) => G.some((g) => entre(t, g))).map(([s]) => s);
 // 47 SCU, en caisses de 16 au plus → [16, 16, 8, 4, 2, 1]
 export function caisses(scu, max, ok = null) { const l = []; for (const [s] of TAILLES) while (s <= max && scu >= s && (!ok || ok.includes(s))) { l.push(s); scu -= s; } return l; }
+// Ta propre marchandise, où tu choisis tes caisses : les grosses là où elles entrent, les petites dans ce qui reste, pour tout prendre d'un coup.
+// D'abord la soute pavée au plus gros, puis ce qu'il en faut : 46 SCU dans un Cutlass → [16, 16, 2, 2, 2, 2, 2, 2, 1, 1]
+function pave(w, l, h, max) {
+  for (const [s, a, b, c] of TAILLES) if (s <= max && c <= h) {
+    let mieux = null;
+    for (const [x, y] of a === b ? [[a, b]] : [[a, b], [b, a]]) if (x <= w && y <= l) {
+      const i = Math.floor(w / x), j = Math.floor(l / y), k = Math.floor(h / c), p = [...Array(i * j * k).fill(s), ...pave(w - i * x, l, h, max), ...pave(i * x, l - j * y, h, max), ...pave(i * x, j * y, h - k * c, max)];
+      if (!mieux || p.length < mieux.length) mieux = p;
+    }
+    if (mieux) return mieux;
+  }
+  return [];
+}
+export function melange(scu, G, max) {
+  const l = []; for (const s of G.flatMap((g) => (g.max ? pave(g.w, g.l, g.h, Math.min(g.max, max)) : [])).sort((a, b) => b - a)) if (scu >= s) { l.push(s); scu -= s; }
+  return [...l, ...caisses(scu, 4)].sort((a, b) => b - a);
+}
 // Des caisses comptées à la main : { 32: 15, 16: 1 } ↔ « 15x32 1x16 » ↔ [32, 32…, 16]
 export const compte = (l) => { const m = {}; for (const s of l) m[s] = (m[s] || 0) + 1; return m; };
 export const ecris = (m) => TAILLES.filter(([s]) => m[s] > 0).map(([s]) => `${m[s]}x${s}`).join(" ");
@@ -111,7 +128,7 @@ function coupe(lots, place, etroit) {
     return out.map((boites) => ({ ...l, boites, scu: boites.reduce((a, s) => a + s, 0) }));
   });
 }
-// lots : [{ de, vers, scu, max, fixe, abord }] (fixe : ses caisses, comptées à la main), bord : les caisses déjà posées. budget : le temps de calcul, en millisecondes.
+// lots : [{ de, vers, scu, max, plaf, fixe, abord }] (max : la taille choisie, plaf : la plus grosse que le comptoir vend, fixe : ses caisses, comptées à la main), bord : les caisses déjà posées. budget : le temps de calcul, en millisecondes.
 // → { lots (coupés au besoin), arrets, etapes, gm, bouge, cap }, ou { non : "trop" | "place" }. null : arrêté en route
 // cap : la plus grosse caisse retenue pour les livraisons dont tu n'as pas donné la taille. De grosses caisses qui demandent des
 // voyages en plus (une seule soute les accepte) : la taille d'en dessous est essayée
@@ -124,10 +141,16 @@ export async function tournee(lots, o) {
     if (!peu) { const c = coupe(lots.map((l) => ({ ...l, boites: caisses(l.scu, 8) })), tout, []), R = c.length > LOTS_MAX ? [] : routes(c, o.gm, o.depuis, tout); peu = R.length ? Math.min(...R.map((x) => x.arrets.length)) : 99; }
     if (mieux.arrets.length <= peu + 1) break;
   }
+  if (r.non !== "trop" && (!mieux || mieux.arrets.length > peu || mieux.cap < ok[0]) && lots.some(aMoi)) {
+    const m = await essaie(lots, { budget: 600, bord: [], suite: () => true, ...o }, ok, ok[0], true); if (!m) return m;
+    const nb = (x) => x.lots.reduce((n, l) => n + l.boites.length, 0), d = mieux && !m.non ? m.arrets.length - mieux.arrets.length : 0;
+    if (!m.non && (!mieux || d < 0 || (!d && nb(m) < nb(mieux)))) return { ...m, cap: ok[0], mix: true };
+  }
   return mieux || r;
 }
-async function essaie(lots, { G, gm, depuis, bord, budget, suite }, ok, cap) {
-  const tout = volume(G), L = lots.map((l) => ({ ...l, boites: l.abord ? [] : l.fixe || caisses(l.scu, l.max || cap, ok) }));
+export const aMoi = (l) => !l.id && !l.abord && !l.max && !l.fixe; // achetée au comptoir : tu en choisis les caisses, un contrat les impose
+async function essaie(lots, { G, gm, depuis, bord, budget, suite }, ok, cap, mix = false) {
+  const tout = volume(G), L = lots.map((l) => ({ ...l, boites: l.abord ? [] : l.fixe || (mix && aMoi(l) ? melange(l.scu, G, Math.min(cap, l.plaf || 32)) : caisses(l.scu, l.max || Math.min(cap, l.plaf || 32), ok)) }));
   if (L.length > LOTS_MAX || L.reduce((a, l) => a + l.boites.length, 0) > CAISSES_MAX) return { non: "trop" };
   if (!tout) return { non: "place" };
   const fin = performance.now() + budget, etroit = TAILLES.map((t) => ({ s: t[0], place: G.reduce((a, g) => a + (entre(t, g) ? g.w * g.l * g.h : 0), 0) })).filter((z) => z.place && z.place < tout);

@@ -5,9 +5,9 @@
 // marque), adaptée à un écran de bord : tout reste sombre. Les cinq autres (perso: false) sont une interprétation.
 // Aucun logo, aucune police, aucune image du jeu.
 //   h, s, l  teinte, saturation et clarté des fonds (l = 1 : la clarté du thème d'origine)
-//   acc      couleur vive de l'écran BORD ; les autres écrans gardent la leur, elle sert de repère
+//   acc      couleur vive de l'écran COCKPIT ; les autres écrans gardent la leur, elle sert de repère
 //   lis      le liseré de la marque : bords du menu et de la barre, motif du fond
-//   nomc     couleur du nom du constructeur sur BORD (sans elle : le liseré)
+//   nomc     couleur du nom du constructeur sur COCKPIT (sans elle : le liseré)
 //   r        arrondi des cartes et des touches, en rem
 //   motif    dessin du fond (voir MOTIFS dans core/theme.js) ; bande: true, bandes de danger en haut de l'écran
 // Vert, jaune et rouge veulent dire « bon », « attention » et « danger » : un thème ne les change pas, et sa couleur

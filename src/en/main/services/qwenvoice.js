@@ -77,6 +77,18 @@ function sentences(t) {
 
 const CARTE = "graphics card left to the game"; // le même mot que dans ui/core/voice.js
 
+// En anglais, la voix lit mal une année (« 2951 » devenait « 295 ») : elle la reçoit en lettres, en deux moitiés. Une quantité ne change pas
+const DIZ = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"], UN = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const deux = (n) => (n < 20 ? UN[n] : DIZ[Math.floor(n / 10)] + (n % 10 ? "-" + UN[n % 10] : ""));
+const annees = (t) => (!EN ? t : t.replace(/\b((?:in|since|of|to|from|around|by|until|before|after|and|year)\s+)(2[3-9])(\d\d)\b(?!\s*(?:SCU|a?UEC|credits|%|percent|k?m\b|meters|kilometers|rounds|units))/gi, (_, a, b, c) => a + deux(+b) + " " + (+c === 0 ? "hundred" : +c < 10 ? "oh " + UN[+c] : deux(+c))));
+
+// Un numéro d'écoute (ui/core/detresse.js) n'est pas une quantité : « 0800 32 123 » devenait « huit cent trente-deux mille… ».
+// Seulement après « appelle le » ou « call » : « 116 123 crédits » se lit toujours comme un nombre
+const ECOUTE = EN
+  ? { "31 14": "three one, one four", "0800 32 123": "oh eight hundred, three two, one two three", 143: "one four three", "9 8 8": "nine eight eight", "116 123": "one one six, one two three", "13 11 14": "thirteen, eleven, fourteen" }
+  : { "0800 32 123": "oh eight hundred, three two, one two three", "116 123": "cent seize, cent vingt-trois", "13 11 14": "thirteen, eleven, fourteen" };
+const ecoute = (t) => t.replace(/\b((?:appelle|appelez) le |call (?:or text )?)(\d[\d ]*\d)(?=[.,])/gi, (m, a, n) => a + (ECOUTE[n] || n));
+
 class QwenVoice extends EventEmitter {
   // packaged : Helm installé (en essai depuis les sources, l'ancienne voix du Helm installé est laissée)
   constructor(userData, { packaged = false } = {}) {
@@ -146,7 +158,7 @@ class QwenVoice extends EventEmitter {
     if (w.startsWith("atc")) { const id = w.slice(4); return VOICES[id] ? id : "marc"; }
     return "iris";
   }
-  clean(text) { return pronounce(String(text || "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim()).slice(0, 500); }
+  clean(text) { return pronounce(ecoute(annees(String(text || ""))).replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim()).slice(0, 500); }
   // « rev » d'une voix (voix.json) : changée quand la voix est refaite, ses anciennes phrases en cache sont ignorées
   fileOf(voice, text) { const rev = (VOICES[voice] || {}).rev; return path.join(this.cacheDir, crypto.createHash("sha1").update(`${TAG}${EN ? "|en" : ""}|${voice}${rev ? "#" + rev : ""}|${text}`).digest("hex").slice(0, 24) + ".ogg"); }
   partsOf(text, who) { const voice = this.voiceId(who), clean = this.clean(text); return clean ? sentences(clean).map((s) => ({ voice, text: s })) : []; }
@@ -263,7 +275,7 @@ class QwenVoice extends EventEmitter {
     if (this.loaded && this.proc) return Promise.resolve();
     if (this.loading) return this.loading;
     this.loading = new Promise((ok, ko) => {
-      const env = { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONNOUSERSITE: "1", HELM_LANGUE: EN ? "Français" : "French" };
+      const env = { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONNOUSERSITE: "1", HELM_LANGUE: EN ? "English" : "French" };
       delete env.PYTHONPATH; delete env.PYTHONHOME;
       const p = spawn(this.py, ["-I", "-u", SERVER, this.model, HERE, this.cacheDir], { cwd: HERE, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env });
       this.proc = p; this.errTail = "";

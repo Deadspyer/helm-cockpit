@@ -19,7 +19,7 @@ const soigne = (s) => (/^[^\\^$]*$/.test(s) ? s.replace(/(\}|\d|^)[ \u00a0]%/g, 
 function fichiers(d = SRC, out = []) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name), r = slash(path.relative(SRC, p));
-    if (e.isDirectory()) { if (!/^(en|aide|wiki)$/.test(r) && e.name !== "vendor") fichiers(p, out); } else if (/^main\/(langue|depart)\.js$|(?:iris|histoire)-anglais\.js$|main\/services\/(pronounce|souffle)\.js$/.test(r)) continue; else if (/\.(js|html)$/.test(e.name) || /^main\/donnees\/.*\.json$/.test(r)) out.push(r);
+    if (e.isDirectory()) { if (!/^(en|aide|wiki)$/.test(r) && e.name !== "vendor") fichiers(p, out); } else if (/^main\/(langue|depart)\.js$|(?:iris|histoire)-anglais\.js$|main\/services\/(pronounce|souffle)\.js$|^ui\/data\/lettre\.js$/.test(r)) continue; else if (/\.(js|html)$/.test(e.name) || /^main\/donnees\/.*\.json$/.test(r)) out.push(r);
   }
   return out;
 }
@@ -30,7 +30,7 @@ function lisible(s) {
   if (/\(\?[:=!<]|\\[bwpds]/.test(s)) return false; // une regex : ce que tu dis à Iris passe par le français (core/iris-anglais.js)
   const t = lu(s); if (!/[a-zà-ÿ]{2}/i.test(t)) return false;
   if (/^[\w./:#@*-]+$/.test(t) && !/^[A-Z][a-z]{2,}$|^[A-Z]{3,}$/.test(t)) return false; // un identifiant, un chemin
-  if (/^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(t) || /^(rgba?|url|var|calc|translate|scale|rotate|M\d)/.test(t)) return false;
+  if (/^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(t) || /^(rgba?|url|var|calc|translate|scale|rotate|M\d|inset:|precision highp|attribute vec)/.test(t)) return false;
   if (/[-.#[]/.test(t) && !/[.!?…]$/.test(t) && !/[À-ÿ’']/.test(t) && t.split(/[ ,>+~]+/).filter(Boolean).every((x) => /^[.#]?[a-z][\w-]*(?:[.:#[]\S*)?$/.test(x))) return false; // un sélecteur, des classes
   return /[À-ÿœŒ]/.test(t) || /[a-zà-ÿ’']{2,}[ ,.:]+[a-zà-ÿ’']{2,}/i.test(t) || /^[A-Z][a-z]{2,}\b/.test(t) || /^[A-Z]{3,}\b/.test(t);
 }
@@ -107,6 +107,9 @@ if (quoi === "liste") {
     if (quoi === "verifie") { if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== t) vieux++; continue; }
     if (r.endsWith(".js")) lis(t, "en/" + r); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); ecrits++;
   }
+  // Des mots lus par un autre programme : traduits, ils le cassent (« English » était devenu « Français » : plus de voix naturelle en anglais)
+  const INTACTS = [["main/services/qwenvoice.js", 'HELM_LANGUE: EN ? "English" : "French"']];
+  for (const [r, x] of INTACTS) if (!traduis(r, () => {}, []).includes(x)) { console.error(`${r} : « ${x} » doit rester tel quel dans la copie anglaise`); process.exit(1); }
   // Trois fichiers sans copie anglaise : leurs mots sont remplacés à la sortie (langue.donnees)
   for (const f of ["src/main/vendor/cargo-db.mjs", "mock/mock-server.js", "src/main/voix/voix.json"]) for (const [, x] of fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/"((?:[^"\\\n]|\\.)+)"/g)) { const v = D[path.basename(f) + "|" + x] ?? (Object.hasOwn(D, x) ? D[x] : null); if (v != null && v !== "=") MOTS[x] = v; }
   const m = JSON.stringify(MOTS, null, 1) + "\n", fm = path.join(EN, "donnees.json"); garde.add("donnees.json");

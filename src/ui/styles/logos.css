@@ -1,0 +1,16 @@
+/* Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt */
+/* Les logos (core/logos.js) : des formes pleines, gravées en creux. --v : la couleur vive, --fd : le fond derrière le logo */
+.lo { --v: var(--acc, currentColor); --fd: var(--panel, #0c131c); fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.lo .a { fill: currentColor; }
+.lo .b { fill: color-mix(in srgb, currentColor 58%, var(--fd)); }
+.lo .d { fill: color-mix(in srgb, currentColor 36%, var(--fd)); }
+.lo .e { fill: var(--fd); }
+.lo .c { stroke: var(--fd); stroke-width: 2.6; }
+.lo .t { stroke: currentColor; stroke-width: 3.3; }
+.lo .v { fill: var(--v); stroke: var(--fd); stroke-width: 1.6; paint-order: stroke; }
+.lo .w { stroke: var(--v); stroke-width: 3.6; }
+/* Un logo déjà peint de la couleur vive : ses détails passent au clair, sinon ils disparaissent */
+:is(.key.on, .card-h, .btn.primary) .lo { --v: var(--text, #fff); }
+.rail-item .lo { --v: var(--sp); --fd: var(--bg2); }
+.rail-quit .lo { --v: var(--text); --fd: #2a1519; }
+.b-spot .lo { --v: #1db954; } .s-dch .lo { --v: #8ea1ff; }

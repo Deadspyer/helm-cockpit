@@ -3,11 +3,13 @@
 // Le jeu ne donne ni rang ni points, seulement « Contract Complete: … » dans son journal. Source : l'API publique du Star Citizen
 // Wiki, relue une fois par semaine ou par services/donnees.js, gardée sur ce PC. Rien d'autre n'est envoyé.
 // Une faction peut avoir plusieurs échelles (Covalex : transport, courrier, contrats) : chacune a sa clé, « faction|échelle ».
+// Wiki en panne et rien de gardé : FleetYards prend le relais (services/secours.js), avec des clés « @Nom de la faction|échelle ». Les points
+// d'une mission ne sont alors demandés que pour celles que tu as réussies : « d.fy » dit où les trouver, d'après leur titre.
 const fs = require("fs");
 const path = require("path");
-const { json } = require("./outils");
+const { json } = require("./outils"), wiki = require("./wiki");
 
-const API = "https://api.star-citizen.wiki/api/", SEMAINE = 7 * 864e5, FORMAT = 1;
+const API = wiki.API, SEMAINE = 7 * 864e5, FORMAT = 1;
 const NOMS = { FactionReputation: "Contrats", Hauling: "Transport", Courier: "Courrier", Security: "Sécurité", Security_MercenaryGuild: "Sécurité", BountyHunter: "Primes", BountyHunter_BountyHuntersGuild: "Primes", Assassination: "Assassinats", HiredMuscle: "Gros bras", Technician: "Technique", Wikelo: "Troc" };
 const faux = (n) => !n || /placeholder|^undefined/i.test(n);
 const plat = (t) => String(t || "").toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9'[\]|]+/g, " ").trim();
@@ -87,13 +89,13 @@ function cherche(T, M, t) {
 }
 
 class Reputations {
-  constructor({ userData }) { this.fichier = path.join(userData, "fabrication", "reputations.json"); this.d = null; this.busy = null; this.motifs = null; this.vus = new Map(); }
+  constructor({ userData, secours = null }) { this.secours = secours; this.fichier = path.join(userData, "fabrication", "reputations.json"); this.d = null; this.busy = null; this.motifs = null; this.vus = new Map(); }
   charge() { if (!this.d) try { const d = JSON.parse(fs.readFileSync(this.fichier, "utf8")); if (d.v === FORMAT) this.met(d); } catch {} return this.d; }
   met(d) { this.d = d; this.motifs = motifs(d.titres); this.vus.clear(); }
   async lit(force = false) {
     const d = this.charge();
-    if (d && !force && Date.now() - d.at < SEMAINE) return d;
-    this.busy = this.busy || this.prend().finally(() => { this.busy = null; });
+    if (d && !force && Date.now() - d.at < SEMAINE && !(await wiki.aReprendre(d))) return d;
+    this.busy = this.busy || wiki.ouSecours(() => this.prend(), () => this.autre()).finally(() => { this.busy = null; });
     try { return await this.busy; } catch (e) { if (d && !force) return d; throw e; }
   }
   async refais() { return this.lit(true); }
@@ -105,9 +107,24 @@ class Reputations {
     const factions = await lot(liste.filter((f) => f.has_reputation && !faux(f.name)), async (f) => (await page("factions/" + encodeURIComponent(f.uuid))).data || f);
     const d = compile(factions, missions);
     if (d.ech.length < 10 || missions.length < 200) throw new Error("liste incomplète");
+    return this.ecrit(d);
+  }
+  ecrit(d) {
     fs.mkdirSync(path.dirname(this.fichier), { recursive: true }); fs.writeFileSync(this.fichier + ".tmp", JSON.stringify(d)); fs.renameSync(this.fichier + ".tmp", this.fichier);
     this.met(d);
     return d;
+  }
+  // La liste de FleetYards. Celle du wiki, même ancienne, en dit plus : elle reste
+  async autre() {
+    const d = this.charge(); if (!this.secours || (d && !d.fy)) throw new Error("la liste gardée suffit");
+    return this.ecrit({ v: FORMAT, at: Date.now(), version: "", titres: (d && d.titres) || {}, ...(await this.secours.reputations(NOMS, plat)) });
+  }
+  // Ce que rapporte une mission que FleetYards n'a pas encore détaillée : trois fiches au plus, une seule fois par titre
+  async apprend(titre) {
+    const d = this.charge(), t = plat(titre); if (!d || !d.fy || !t || gains(d.titres, this.motifs, titre)) return;
+    const l = d.fy[t] || (motifs(d.fy).find((x) => x.re.test(t)) || { t: null }).t, slugs = Array.isArray(l) ? l : l ? d.fy[l] : [];
+    const g = []; for (const s of slugs) { const o = await this.secours.gains(s), a = Object.fromEntries(Object.entries(o).filter(([k]) => d.ech.some((e) => e.k === k))); if (Object.keys(a).length) g.push(a); }
+    d.titres[t] = g; this.ecrit(d);
   }
   // missions : celles que le journal dit réussies, chacune avec ce qu'elle rapporte
   gains(titre) { if (!this.vus.has(titre)) this.vus.set(titre, gains(this.d.titres, this.motifs, titre)); return this.vus.get(titre); }
@@ -115,6 +132,7 @@ class Reputations {
   // rangs : ceux que le jeu aurait écrits lui-même
   async etat({ missions, rangs }, force = false) {
     const d = await this.lit(force);
+    if (d.fy) for (const t of [...new Set(missions.map((m) => m.t))].slice(0, 40)) await this.apprend(t).catch((e) => console.warn("[reputations]", e.message));
     return { at: d.at, version: d.version, ech: d.ech, missions: missions.map((m) => this.complete(m)), rangs: Object.values(rangs || {}) };
   }
 }

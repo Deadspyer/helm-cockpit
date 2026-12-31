@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Écran BORD. À gauche, le vaisseau et ses instruments, toujours là. En haut, une seule barre de pages.
+// Écran COCKPIT. À gauche, le vaisseau et ses instruments, toujours là. En haut, une seule barre de pages.
 // Au milieu, la page choisie (au doigt, ou d'après ce que tu fais) ; à droite, ses touches ; en bas, les principales.
 //   VOL, ÉNERGIE, BOUCLIERS, ARMES, SYSTÈMES, QUANTUM, APPROCHE, SCAN, MINAGE, (SALVAGE), À PIED
 // L'affichage suit la télémétrie ; seules tes touches envoient une commande (une touche = une commande).
@@ -756,7 +756,7 @@ async function tabTap(v) {
 // Activités : Minage, Salvage. Réglage de cet écran seulement.
 function actsSheet() {
   sheet({ title: "Activités affichées", ico: "layers", size: "sm", body: (el) => {
-    const draw = () => { const a = acts(); el.innerHTML = `<p class="note">Choisis les activités que tu pratiques : leurs onglets s'ajoutent à BORD.</p>` + [["mining", "Minage", "Onglet MINAGE (laser)", "mining"], ["salvage", "Salvage", "Onglet SALVAGE", "salvage"]].map(([k, l, d, i]) => `<button class="mxh${a[k] ? "" : " off"}" data-act="${k}"><span>${icon(i)} ${l} <small>${d}</small></span><span class="switch${a[k] ? " on" : ""}"><i></i></span></button>`).join(""); };
+    const draw = () => { const a = acts(); el.innerHTML = `<p class="note">Choisis les activités que tu pratiques : leurs onglets s'ajoutent à COCKPIT.</p>` + [["mining", "Minage", "Onglet MINAGE (laser)", "mining"], ["salvage", "Salvage", "Onglet SALVAGE", "salvage"]].map(([k, l, d, i]) => `<button class="mxh${a[k] ? "" : " off"}" data-act="${k}"><span>${icon(i)} ${l} <small>${d}</small></span><span class="switch${a[k] ? " on" : ""}"><i></i></span></button>`).join(""); };
     draw();
     onTap(el, "[data-act]", (b) => { const a = acts(); a[b.dataset.act] = !a[b.dataset.act]; mem.set("bord.acts", a); draw(); buildTabs(); setView(view); });
   } });

@@ -10,7 +10,7 @@ const { EventEmitter } = require("events");
 const jeu = require("./jeu");
 const { json } = require("./outils");
 
-const WIKI = "https://api.star-citizen.wiki/api/items/";
+const WIKI = require("./wiki").API + "items/";
 const MAX_ACHATS = 300, MAX_MISSIONS = 400, QUEUE_MS = 15 * 60e3;
 const HEURE = /^<(\d{4}-\d\d-\d\dT[\d:.]+Z)>/, VERSION = /sc-alpha-(\d+\.\d+)/;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));

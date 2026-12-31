@@ -1,7 +1,7 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Les pages du téléphone. Chacune a une partie à lire (infos), et de gros boutons que tel.js range à la taille de
 // l'écran. Un appui = une commande. Changer de page n'envoie jamais rien au jeu : ses modes ont leurs propres boutons.
-import { esc, setText, setClass, setHtml, setHidden, bus, mem, fmt, flash } from "../core/util.js";
+import { esc, setText, setClass, setHtml, setHidden, bus, mem, fmt, flash, pageSpotify } from "../core/util.js";
 import { icon } from "../core/icons.js";
 import { tap, onTap, hold, longPress } from "../core/touch.js";
 import { toast, refus, bar, setBar, numpad, choose } from "../core/ui.js";
@@ -230,7 +230,7 @@ const reglageDiscord = (k) => !!(store.voice && store.voice.settings && store.vo
 const discord = (nom, coupe, ico, icoCoupe, k) => { const el = bouton(nom, ico); tap(el, async () => refus(await H.discord.toggle(k), "Discord indisponible"));
   return { el, peint() { const c = reglageDiscord(k), on = store.voice && store.voice.status === "connected"; garde(el, "key " + (on ? "off" : "na") + (c ? " t-coupe" : "")); setHtml(el.querySelector(".k-ico"), icon(c ? icoCoupe : ico)); setText(el.querySelector(".k-lbl"), c ? coupe : nom); } }; };
 function infosMusique(el) {
-  setHtml(el.querySelector(".tz"), son ? `${son.image ? `<img src="${esc(son.image)}" alt="">` : `<span>${icon("music")}</span>`}<div><b>${esc(son.track)}</b><small>${esc(son.artist)}</small></div>` : `<span>${icon("music")}</span><div><b>${S("modules.spotify") === false ? "Discord" : "Rien ne joue"}</b><small>${S("modules.spotify") === false ? "" : "Lance ta musique dans Spotify, sur le PC."}</small></div>`);
+  setHtml(el.querySelector(".tz"), son ? `${son.image ? `<img src="${esc(son.image)}" alt="">` : `<span>${icon("music")}</span>`}<div><b>${esc(son.track)}</b><small>${esc(son.artist)}</small></div><a class="tz-l" href="${esc(pageSpotify(son.uri))}" target="_blank" rel="noopener" aria-label="Ouvrir Spotify"><img class="tz-mq" src="images/spotify-icone.svg" alt="Spotify"></a>` : `<span>${icon("music")}</span><div><b>${S("modules.spotify") === false ? "Discord" : "Rien ne joue"}</b><small>${S("modules.spotify") === false ? "" : "Lance ta musique dans Spotify, sur le PC."}</small></div>`);
   setBar(el.querySelector(".tz-p .bar"), son ? son.progress || 0 : null, "");
   const v = store.voice; setText(el.querySelector(".tz-d"), S("modules.discord") === false ? "" : !v || v.status !== "connected" ? "Discord : non relié" : v.channel ? "Discord : " + v.channel.name : "Discord : pas dans un salon");
 }
@@ -264,7 +264,7 @@ let plans = [], PL = null, CR = null;
 const DISTANCE = (v) => (v == null ? "—" : fmt.dist(v).replace(".", ","));
 
 // ------------------------------------------------------------------ les pages
-// vues : les pages de BORD que le jeu conseille et qui mènent ici. large : la partie à lire prend la place, les boutons se serrent
+// vues : les pages de COCKPIT que le jeu conseille et qui mènent ici. large : la partie à lire prend la place, les boutons se serrent
 export const PAGES = [
   { id: "vol", nom: "VOL", ico: "nav", vues: ["cruise"], infos: VOL, peint: infosVol,
     boutons: () => [modeMaitre(), train(), atc(), jeu("v_flightready", { state: (f) => (!power(f) ? "na" : V.allOn(power(f)) ? "on" : "off") }), frein(), phares(), nuit(), jeu("v_starmap"), jeu("mobiglas", { label: "MOBIGLAS", icon: "app" }),
@@ -333,6 +333,6 @@ export const PAGES = [
       }
       PL.montre();
     }, boutons: () => [] },
-  { id: "pc", nom: "PC", ico: "chip", infos: `<div class="ti-l tp">${tuile("cpu", "PROCESSEUR")}${tuile("cpul", "CHARGE")}${tuile("gpu", "CARTE GRAPHIQUE")}${tuile("gpul", "CHARGE")}</div><div class="tj-l">${jauge("ram", "MÉMOIRE VIVE")}${jauge("vram", "MÉMOIRE VIDÉO")}</div>`, large: true, peint: infosPc, boutons: () => [] },
+  { id: "pc", nom: "PC", ico: "tower", infos: `<div class="ti-l tp">${tuile("cpu", "PROCESSEUR")}${tuile("cpul", "CHARGE")}${tuile("gpu", "CARTE GRAPHIQUE")}${tuile("gpul", "CHARGE")}</div><div class="tj-l">${jauge("ram", "MÉMOIRE VIVE")}${jauge("vram", "MÉMOIRE VIDÉO")}</div>`, large: true, peint: infosPc, boutons: () => [] },
 ];
 export const pageOuverte = (id) => { page = id; };

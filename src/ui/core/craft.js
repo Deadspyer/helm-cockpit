@@ -4,9 +4,11 @@
 // « bp.reuni » { ressource: quantité que tu dis avoir }.
 import { mem, norm } from "./util.js";
 
+const H = window.helm;
+
 export const MAX = 999;
 // La sorte d'un objet, en français
-const TYPE_FR = { "Weapon Gun": "Arme de vaisseau", "Weapon Personal": "Arme", WeaponPersonal: "Arme", "Weapon Attachment": "Accessoire", WeaponAttachment: "Accessoire", Char_Armor_Torso: "Torse", Char_Armor_Arms: "Bras", Char_Armor_Legs: "Jambes", Char_Armor_Helmet: "Casque", Char_Armor_Backpack: "Sac", Char_Armor_Undersuit: "Combinaison", Shield: "Bouclier", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Moteur quantique", Missile: "Missile", MiningModifier: "Module de minage", Gadget: "Gadget", Food: "Nourriture", Drink: "Boisson", "Arms (Armor)": "Bras (armure)", "Backpack (Armor)": "Sac (armure)", "Helmet (Armor)": "Casque (armure)", "Legs (Armor)": "Jambes (armure)", "Torso (Armor)": "Torse (armure)", "Core (Armor)": "Torse (armure)", "Undersuit (Armor)": "Combinaison", Undersuit: "Combinaison", Container: "Conteneur", "Docking Collar": "Docking collar", "FPS Weapon": "Arme", Jacket: "Veste", Legs: "Pantalon", Shirt: "Haut", Hat: "Chapeau", Shoes: "Chaussures", Gloves: "Gants", Misc: "Divers", Cargo: "Cargo", "Mining Modifier": "Module de minage", "Power Plant": "Générateur", "Quantum Drive": "Moteur quantique", Turret: "Tourelle", "Missile Rack": "Lance-missiles", Medical: "Médical", Tool: "Outil", Ammo: "Munitions" };
+const TYPE_FR = { "Weapon Gun": "Arme de vaisseau", "Weapon Personal": "Arme", WeaponPersonal: "Arme", "Weapon Attachment": "Accessoire", WeaponAttachment: "Accessoire", Char_Armor_Torso: "Torse", Char_Armor_Arms: "Bras", Char_Armor_Legs: "Jambes", Char_Armor_Helmet: "Casque", Char_Armor_Backpack: "Sac", Char_Armor_Undersuit: "Combinaison", Shield: "Bouclier", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Moteur quantique", Missile: "Missile", MiningModifier: "Module de minage", Gadget: "Gadget", Food: "Nourriture", Drink: "Boisson", "Arms (Armor)": "Bras (armure)", "Backpack (Armor)": "Sac (armure)", "Helmet (Armor)": "Casque (armure)", "Legs (Armor)": "Jambes (armure)", "Torso (Armor)": "Torse (armure)", "Core (Armor)": "Torse (armure)", "Undersuit (Armor)": "Combinaison", Undersuit: "Combinaison", Container: "Conteneur", "Docking Collar": "Docking collar", "FPS Weapon": "Arme", Jacket: "Veste", Legs: "Pantalon", Shirt: "Haut", Hat: "Chapeau", Shoes: "Chaussures", Gloves: "Gants", Misc: "Divers", Cargo: "Cargo", "Mining Modifier": "Module de minage", "Power Plant": "Power plant", "Quantum Drive": "Moteur quantique", Turret: "Tourelle", "Missile Rack": "Lance-missiles", Medical: "Médical", Tool: "Outil", Ammo: "Munitions" };
 export const sorte = (t) => TYPE_FR[t] || TYPE_FR[String(t).replace(/\s/g, "")] || String(t).replace(/_/g, " ");
 export const plan = () => (mem.get("bp.plan", []) || []).filter((x) => x && x.id && x.n > 0).map((x) => ({ ...x }));
 const garde = (l) => mem.set("bp.plan", l.slice(0, 60));
@@ -37,7 +39,13 @@ export function duree(s) {
 export const nombre = (n) => (+n.toFixed(3)).toLocaleString("fr-FR", { maximumFractionDigits: n < 10 ? 3 : 2 });
 
 // L'ancienne orthographe du Quantainium compte pour la même ressource. Le minerai brut, lui, n'est pas la ressource raffinée
-const cle = (n) => norm(n).replace(/quantan/g, "quantain").replace(/[^a-z0-9]+/g, " ").trim();
+export const cle = (n) => norm(n).replace(/quantan/g, "quantain").replace(/[^a-z0-9]+/g, " ").trim();
+// Un blueprint venu de FleetYards arrive sans ses quantités : sa recette les donne. Vrai s'il y en avait à compléter
+export async function complete(l) {
+  const p = new Set(plan().map((x) => x.id)), b = l.filter((x) => p.has(x.id) && x.i.some((y) => y.scu == null && y.q == null));
+  for (const x of b) { const r = await H.bp.recette(x.id).catch(() => null); if (r && r.ok) x.i = r.i; }
+  return b.length > 0;
+}
 // Total des ressources du plan → [{ n, u: "scu" | "q", t, pour, stock, as, reste, coche }], ce qui manque d'abord.
 // l : la liste des plans du jeu ; stock : les ressources de STOCK, en cSCU
 export function besoins(l, stock = []) {

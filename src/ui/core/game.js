@@ -49,7 +49,7 @@ export async function fire(def, el) {
   // Mode réservé à SCM ou à NAV : le jeu le refuserait, on le dit tout de suite (une touche = une commande)
   const mm = def.needMm && store.frame && store.frame.vehicle && store.frame.vehicle.state && store.frame.vehicle.state.master_mode;
   if (mm && !mm.mode.endsWith(def.needMm)) {
-    toast(def.needMm === "SCM" ? `${def.label} : passe d'abord en SCM (interrupteur SCM | NAV de BORD)` : `${def.label} : passe d'abord en NAV`, "warn");
+    toast(def.needMm === "SCM" ? `${def.label} : passe d'abord en SCM (interrupteur SCM | NAV de COCKPIT)` : `${def.label} : passe d'abord en NAV`, "warn");
     flash(el, "refused");
     return { status: "MODE" };
   }

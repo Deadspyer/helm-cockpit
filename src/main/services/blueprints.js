@@ -3,17 +3,21 @@
 // Source : l'API publique et documentée du Star Citizen Wiki (api.star-citizen.wiki), données tirées
 // des fichiers du jeu par le wiki. Helm télécharge la liste une fois par semaine (9 pages) et le
 // détail d'un plan seulement quand tu l'ouvres ; tout est gardé sur ce PC. Rien d'autre n'est envoyé.
+// Quand le wiki est en panne, FleetYards prend le relais (services/secours.js) : ses blueprints ont les mêmes identifiants. Les recettes de
+// CRAFTING, avec leurs qualités, viennent toujours de lui.
 const fs = require("fs");
 const path = require("path");
-const { json } = require("./outils");
+const { json } = require("./outils"), wiki = require("./wiki"), F = require("./secours");
 
-const API = "https://api.star-citizen.wiki/api";
+const API = wiki.API.replace(/\/$/, "");
 const WEEK = 7 * 24 * 3600e3;
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Blueprints {
-  constructor(userData) {
+  // secours : FleetYards ; rang(faction, nom) : les points qu'il faut pour ce rang, ou null
+  constructor(userData, { secours = null, rang = () => null } = {}) {
+    Object.assign(this, { secours, rang });
     this.dir = path.join(userData, "fabrication");
     this.busy = null;
     this.details = this.load("details.json", {});
@@ -24,9 +28,9 @@ class Blueprints {
   // Liste compacte de tous les plans ; rafraîchie si elle a plus d'une semaine
   async list(force = false) {
     const c = this.load("blueprints.json", null);
-    if (c && !force && Date.now() - c.at < WEEK) return c;
+    if (c && !force && Date.now() - c.at < WEEK && !(await wiki.aReprendre(c))) return c;
     if (this.busy) return this.busy;
-    this.busy = this.fetchAll().then((d) => { this.save("blueprints.json", d); return d; })
+    this.busy = wiki.ouSecours(() => this.fetchAll(), () => this.autre(c)).then((d) => { this.save("blueprints.json", d); return d; })
       .catch((e) => (c ? { ...c, error: e.message } : { at: 0, list: [], error: e.message }))
       .finally(() => { this.busy = null; });
     return this.busy;
@@ -53,9 +57,40 @@ class Blueprints {
     return { at: Date.now(), version, list };
   }
 
+  // La liste de FleetYards. c : la dernière connue, pour ce que FleetYards n'y met pas (sorte, quantités)
+  async autre(c) {
+    if (!this.secours) throw new Error("pas de secours");
+    const avant = (c && c.list) || [], list = await this.secours.plans(avant), la = new Set(list.map((b) => b.id));
+    return { at: Date.now(), version: "", fy: true, list: list.concat(c && !c.fy ? avant.filter((b) => !la.has(b.id)) : []) };
+  }
+  // Un blueprint pour CRAFTING : ses parties, la qualité de chacune, et ce qu'elle change. Ses quantités complètent la liste si besoin
+  async recette(id) {
+    const c = this.load("blueprints.json", null), b = c && c.list.find((x) => x.id === id);
+    if (!b || !this.secours || !/^[\w-]{8,60}$/.test(id)) return { ok: false, msg: "blueprint inconnu" };
+    try {
+      const r = await this.secours.recette(b), i = F.ingredients(r);
+      if (b.i.some((x) => x.scu == null && x.q == null)) { b.i = i; this.save("blueprints.json", c); }
+      return { ok: true, id, s: r.s, p: r.p, arme: r.arme || null, i, at: r.at };
+    } catch (e) { return { ok: false, msg: e.message }; }
+  }
+
+  // Le jeu livre parfois une mission dont le nom n'est pas rempli (« <= UNINITIALIZED => ») : le donneur et le rang restent bons
+  nomme(d) { return { ...d, missions: d.missions.map((m) => (!m.title || /UNINITIALIZED|PLACEHOLDER/i.test(m.title) ? { ...m, title: "Mission sans nom" } : m)) }; }
   // Détail d'un plan : missions qui le donnent, avec la faction, le donneur et le rang demandé
   async detail(id) {
-    if (this.details[id] && this.details[id].v === 2 && Date.now() - this.details[id].at < WEEK) return this.details[id];
+    const g = this.details[id]; if (g && g.v === 2 && Date.now() - g.at < WEEK) return this.nomme(this.avecRangs(g));
+    return this.nomme(await wiki.ouSecours(() => this.duWiki(id), () => this.deFleetYards(id)));
+  }
+  // Les points de chaque rang viennent de services/reputations.js, lu parfois après
+  avecRangs(d) { return d.fy ? { ...d, missions: d.missions.map((m) => ({ ...m, rankRep: m.rank ? this.rang(m.faction, m.rank) : null })) } : d; }
+  // Gardé un jour seulement : le wiki dit aussi la chance et le donneur
+  async deFleetYards(id) {
+    const c = this.load("blueprints.json", null), b = c && c.list.find((x) => x.id === id); if (!b || !this.secours) throw new Error("blueprint inconnu");
+    const r = await this.secours.recette(b), d = { v: 2, fy: true, at: Date.now() - WEEK + 864e5, id, time: b.t, returns: [], missions: r.src.slice(0, 12).map((s) => ({ title: s.t || "Événement", chance: null, kind: "", faction: s.f, giver: "", rank: s.r, rankRep: null, systems: s.y })) };
+    this.details[id] = d; this.save("details.json", this.details);
+    return this.avecRangs(d);
+  }
+  async duWiki(id) {
     const r = await json(`${API}/blueprints/${encodeURIComponent(id)}`);
     const b = r.data || {};
     const missions = [];

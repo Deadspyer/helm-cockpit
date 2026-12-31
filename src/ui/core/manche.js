@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Position du manche qui pilote le vaisseau, pour l'hologramme de BORD. Lecture seule : rien n'est envoyé.
+// Position du manche qui pilote le vaisseau, pour l'hologramme de COCKPIT. Lecture seule : rien n'est envoyé.
 // Le profil de touches du jeu dit quel manche et quels axes font le roulis, le tangage et le lacet ;
 // ce manche est retrouvé parmi ceux branchés par ses numéros de fabricant et de produit.
 const H = window.helm;

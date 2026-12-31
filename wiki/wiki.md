@@ -65,7 +65,7 @@ Helm est une application Electron. Elle a deux moitiés qui ne se mélangent pas
 | `src/ui/core` | Les outils communs : état partagé, gestes, fenêtres, contexte de jeu, Iris, voix |
 | `src/ui/modules` | Un fichier par écran, chargé à sa première ouverture |
 | `src/ui/data` | Les textes d'Iris, les listes de commandes, les données de minage |
-| `src/ui/styles` | Quatre feuilles de style : socle, coque, écrans, BORD |
+| `src/ui/styles` | Quatre feuilles de style : socle, coque, écrans, COCKPIT |
 
 Il n'y a ni framework ni étape de compilation. Le navigateur charge directement les modules JavaScript du dossier. C'est ce qui permet le rechargement immédiat en développement.
 
@@ -77,8 +77,9 @@ Certaines choses ne se font pas bien depuis Node. Helm lance alors un petit prog
 |---|---|
 | `keys.ps1` | Envoie les touches comme un vrai clavier. Pendant une ligne de chat, retient celles du joueur, puis les rend au jeu |
 | `sys-reader.ps1` | Lit la carte graphique et les capteurs de HWiNFO ou d'Afterburner, et signale une copie faite avec le jeu devant |
+| `helm-cout.ps1` | Mesure ce que prennent Helm et les programmes qu'il a ouverts. Lit d'abord les modèles du matériel et leurs fréquences. Seulement pendant un rapport de diagnostic |
 | `ocr.ps1` | Photographie une petite zone de l'écran et y lit du texte, avec l'outil intégré à Windows |
-| `audio-mixer.ps1` | Règle les volumes de Windows |
+| `audio-mixer.ps1` | Règle les volumes de Windows, et commande la lecture |
 | `ft-writer.ps1` | Publie la position de la tête pour le jeu |
 | `barre-taches.ps1` | Cache la barre des tâches sur l'écran de Helm, et la rend à la fermeture |
 | `qwen-serveur.py` | Fabrique la voix d'Iris et des stations |
@@ -117,6 +118,8 @@ Il n'existe que dans le dossier des sources, en ligne de commande : l'applicatio
 Passer de la démo au jeu relance Helm. La nouvelle instance s'ouvre cachée, au même endroit. L'ancienne ne se retire qu'une fois la nouvelle affichée, pour qu'on ne voie pas de trou.
 
 ## À la fermeture
+
+`core/quitter.js` ouvre la même fenêtre depuis le menu et depuis RÉGLAGES. Iris a un mot à l'ouverture, et un autre si le joueur reste. S'il part, elle finit sa phrase, deux secondes et demie au plus, pendant que l'écran s'efface.
 
 `stopServices` arrête les services un par un, dans un `try` chacun : un service bloqué n'empêche pas les autres de s'arrêter. La touche du frein à main est relâchée, même si Helm plante (voir [Pièges connus](#pieges-connus)). HWiNFO, que Helm a ouvert, est fermé par sa tâche Windows « HWiNFO arret ».
 
@@ -208,12 +211,12 @@ export default {
 | Écran | Fichier | Contenu |
 |---|---|---|
 | PC | `modules/pc.js` | Processeur, carte graphique, mémoire, températures, volumes |
-| BORD | `modules/bord.js` | Le vaisseau à gauche, dix pages à droite |
+| COCKPIT | `modules/bord.js` | Le vaisseau à gauche, dix pages à droite |
 | LOGISTIQUE | `modules/logistique.js` | Les onglets et la recherche commune. Il ouvre les écrans ci-dessous |
 | … la recherche | `modules/logistique-prix.js` | Où acheter et où vendre, côte à côte (`partout`, dans `services/prix.js`) |
 | … STOCK, RAFFINERIE | `modules/stock.js`, `modules/objets.js` | Ressources notées, lieux, réservations, raffinerie, et objets lus dans le journal |
 | … COURSES | `modules/courses.js`, `core/courses.js` | La liste unique, le trajet, et les phrases « ajoute… à ma liste » |
-| … BLUEPRINTS | `modules/fab.js`, `modules/planif.js` | Blueprints, planification, missions |
+| … CRAFTING | `modules/fab.js`, `modules/planif.js`, `core/recette.js` | Recettes et qualités, ce qu'elles changent, planification, missions |
 | … RÉPUTATION | `modules/reputation.js`, `core/reputation.js` | Une ligne par échelle, un segment par rang, et ce que le suivant ouvre |
 | … CARGO | `modules/cargo.js`, `modules/livraison.js`, `core/cargo.js` | La tournée des missions de transport et des transports du joueur, et la soute en 3D. Pas sur la tablette |
 | HANGAR | `modules/hangar.js` | Les vaisseaux du compte RSI en 3D, leur valeur, leurs prêts. Module d'installation |
@@ -234,9 +237,9 @@ Discord, Spotify et les volumes s'ouvrent en fenêtre, par-dessus l'écran en co
 
 `core/context.js` déduit la situation de la télémétrie : à pied, aux commandes, en approche, en saut, en combat… Chaque situation correspond à un écran et à une vue.
 
-Helm ne change d'écran que si on ne l'a pas touché depuis 20 s. Sinon, un point clignote sur l'onglet conseillé. Un choix fait au doigt dans BORD tient 30 s.
+Helm ne change d'écran que si on ne l'a pas touché depuis 20 s. Sinon, un point clignote sur l'onglet conseillé. Un choix fait au doigt dans COCKPIT tient 30 s.
 
-En vol, BORD a deux états, et c'est le train qui décide : sorti, APPROCHE ; rentré, VOL. L'altitude ne compte pas. Les boutons communs gardent leur place d'une page à l'autre.
+En vol, COCKPIT a deux états, et c'est le train qui décide : sorti, APPROCHE ; rentré, VOL. L'altitude ne compte pas. Les boutons communs gardent leur place d'une page à l'autre.
 
 ## Le toucher
 
@@ -279,7 +282,7 @@ Le vert, le jaune et le rouge des alertes ne changent jamais. Réglages › Écr
 
 `modules/hologram.js` affiche le vaisseau avec three.js. Le modèle vient de FleetYards, téléchargé au changement de vaisseau puis gardé sur le PC. La correspondance entre le nom du jeu et la fiche FleetYards est faite par `match`, dans `services/fleetyards.js`.
 
-Rien n'est chargé tant que BORD n'est pas ouvert. Deux minutes après l'avoir quitté, les modèles sont libérés (`vide`), et la mémoire de la carte graphique est rendue au jeu. Au retour, le vaisseau piloté est rechargé depuis le PC.
+Rien n'est chargé tant que COCKPIT n'est pas ouvert. Deux minutes après l'avoir quitté, les modèles sont libérés (`vide`), et la mémoire de la carte graphique est rendue au jeu. Au retour, le vaisseau piloté est rechargé depuis le PC.
 
 En atmosphère, le vaisseau penche comme le manche. `core/manche.js` lit la position du manche sans rien envoyer.
 
@@ -290,7 +293,7 @@ Le chargement d'un modèle et son éclairage sont dans `modules/modele3d.js`, pa
 - **Le fichier.** `services/hangar.js` lit `shiplist.json`, exporté par le joueur avec l'extension Star Citizen Hangar XPLORer. Helm ne se connecte jamais au site RSI et n'utilise ni compte ni session. Seuls le nom, la marque, l'assurance, la date et le prix sont gardés, dans `hangar/hangar.json`.
 - **L'extension** est reconnue à son dossier dans le navigateur. Rien n'y est ouvert.
 - **Les fiches** (prix, prêts, tailles, images) viennent de FleetYards, par `matchNom` dans `services/fleetyards.js`.
-- **Les couleurs.** Les modèles de FleetYards n'en ont pas. `peinture`, dans `modules/modele3d.js`, projette sur la coque ses vues de dessus, de côté et de face (`helm://vues/<fiche>.dessus.webp`, `.cote`, `.face`), gardées sur le PC. Le côté droit est le miroir du gauche. Le dessous et l'arrière prennent la teinte voisine. Sans ces vues, ou hors ligne la première fois, le vaisseau reste en métal. BORD s'en sert aussi.
+- **Les couleurs.** Les modèles de FleetYards n'en ont pas. `peinture`, dans `modules/modele3d.js`, projette sur la coque ses vues de dessus, de côté et de face (`helm://vues/<fiche>.dessus.webp`, `.cote`, `.face`), gardées sur le PC. Le côté droit est le miroir du gauche. Le dessous et l'arrière prennent la teinte voisine. Sans ces vues, ou hors ligne la première fois, le vaisseau reste en métal. COCKPIT s'en sert aussi.
 - **La 3D** est dans `modules/hangar3d.js`. Une image n'est calculée que si quelque chose bouge. Au-delà de 170 Mo de modèles, les vaisseaux restent en silhouette. Deux minutes après avoir quitté l'écran, la mémoire de la carte graphique est rendue.
 - **Les vaisseaux achetés en jeu** sont dans `hangar/enjeu.json`, à part du fichier du site. Le journal note les achats en boutique, mais aucun achat de vaisseau n'a été trouvé dans 74 journaux de la 4.5 à la 5.0. Helm demande donc au joueur quand il vole dans un vaisseau inconnu.
 - **Les sessions** sont suivies par `core/session.js`, rangées dans la base de Helm et affichées par `modules/session.js`.
@@ -301,7 +304,8 @@ Le chargement d'un modèle et son éclairage sont dans `modules/modele3d.js`, pa
 - **Les emplacements et les pièces** viennent de FleetYards, par `services/equipement.js`, relus une fois par semaine au plus. Une pièce réservée à un vaisseau n'est proposée que sur lui.
 - **Les limites de FleetYards** : 5 000 demandes à l'API par heure, et à part 20 000 images et fichiers. Après une erreur 429, `va`, dans `services/fleetyards.js`, n'envoie plus rien avant l'heure donnée par `Retry-After`, ou par `X-RateLimit-Reset`. Ce qui est gardé sur le PC s'affiche toujours.
 - **Ce que le joueur note** (monté ou prévu) est dans `core/equip.js`. Le jeu ne donne pas cette information, et Helm n'envoie rien au jeu.
-- **Le minage** est partagé avec BORD › MINAGE : même mémoire (`minage.fits`), même calcul (`core/fracture-calc.js`).
+- **Les stats** : `chiffres(slug)`, dans `services/equipement.js`, lit la fiche du vaisseau (coque, vitesses, armure, pièces fixes) et les chiffres de ses pièces d'origine. `core/stats.js` additionne pour le vaisseau d'origine, monté et prévu. Une arme sans dégâts dans sa fiche est écartée. Les boucliers en trop ne comptent pas : le nombre actif vient de `services/energie.js`, sinon deux. EM et IR sont une somme par pièce, multipliée par l'armure : un ordre de grandeur.
+- **Le minage** est partagé avec COCKPIT › MINAGE : même mémoire (`minage.fits`), même calcul (`core/fracture-calc.js`).
 - **Le calcul** : dans un laser, les modules s'additionnent puis multiplient la tête. D'un laser à l'autre, les puissances s'additionnent et les bonus se multiplient, puis vient le gadget.
 - **Les conseils** sont dans `core/minage-auto.js`. `defauts` compare une tête à un laser neutre (et sa fracturation à la plus forte tête du vaisseau), `conseil` prend le module passif qui corrige le mieux le pire défaut, `pourquoi` écrit la raison.
 - **Le calcul automatique** (`calcule`) donne une note à chaque équipement selon un but (`BUTS`), et garde le meilleur. Une fenêtre plus étroite que la normale est pénalisée. Le résultat a été comparé à tous les équipements possibles d'un MOLE : c'est le même.
@@ -315,12 +319,14 @@ Trois vues qui s'emboîtent : le système, une planète et ses lunes, un astre d
 | Fichier | Rôle |
 |---|---|
 | `services/carte.js` | Les lieux du wiki, rangés par système, et chacun au sol en latitude et longitude |
+| `services/lieux-services.js` | Ce qu'on trouve dans chaque lieu, une lettre par service, d'après UEX et le wiki de Star Citizen. Repris une fois par semaine, ou quand le jeu change de version. `main/donnees/services.json` sert sans réseau |
+| `core/carte-services.js` | Les filtres de la CARTE : leurs noms, ceux qui sont choisis, et si un lieu passe. Rien n'est gardé d'une fois sur l'autre |
 | `services/carte-images.js` | La surface des planètes, sortie du jeu installé |
 | `main/donnees/carte.json`, `lieux.json` | Les mesures des astres (rayon, rotation, anneaux), et les lieux livrés avec Helm |
 | `main/donnees/soutes.json` | Où sont les portes de soute, vaisseau par vaisseau (`partout` : un plateau, des bras dehors), et la plus grosse caisse quand la fiche se trompe. Le même fichier, plus récent, posé dans `%APPDATA%\helm-panel\donnees`, le remplace |
 | `core/carte-calcul.js` | Jour et nuit, distance et cap, la ligne qu'on copie, la ligne de `/showlocation`. Aucun dessin |
-| `core/regle-vaisseau.js` | Les réglages de chaque modèle (énergie, écrans, page de BORD), dans `hangar.depart`. Suit le vaisseau piloté et son nom |
-| `services/energie.js` | Les colonnes d'énergie et les écrans d'un modèle, d'après `api.star-citizen.wiki` et le loadout. Gardés sur disque |
+| `core/regle-vaisseau.js` | Les réglages de chaque modèle (énergie, écrans, page de COCKPIT), dans `hangar.depart`. Suit le vaisseau piloté et son nom |
+| `services/energie.js` | Les colonnes d'énergie et les écrans d'un modèle, d'après `api.star-citizen.wiki` et le loadout, ou FleetYards quand le wiki ne répond pas, alors sans les écrans. Gardés sur disque |
 | `core/protocole.js` | Le bandeau : systèmes à l'allumage, énergie, écrans du cockpit, contrôle avant de partir. Un appui, une commande, ou une suite d'étapes. Après un FLIGHT READY du joueur, `pasChat()` masque le chat du jeu (`enchaine.chat`, touche `social.showKey`), une fois par connexion. Toutes les étapes enchaînées sont éteintes d'origine depuis la 0.6.26.1 ; un Helm déjà installé garde ce qu'il faisait (`enchaine.repris`) |
 | `core/suite.js` | Enchaîner des étapes sur un ordre du joueur, arrêtables, une seule suite à la fois. Réglage `enchaine`, coupé d'origine. Aucune donnée du jeu ne lance une suite |
 | `core/radada.js` | RADADA : les aides de vol à couper, et celles à rallumer |
@@ -381,7 +387,7 @@ La même page s'ouvre dans le navigateur d'une tablette. Une seule interface à 
 - **Un téléphone** reçoit une autre page : `ui/tel.js`, `modules/tel-pages.js` et `styles/tel.css`. Une page à la fois, comme un MFD. C'est `services/tablette.js` qui choisit, d'après le navigateur.
 - **Le sens** part avec chaque mesure de délai, et dès que l'appareil tourne. Les dessins sont dans `core/appareils.js`, faits pour Helm.
 - **Un navigateur trop vieux** est refusé avant d'envoyer le code, qui reste donc valable. La limite est Chrome 94 : `three.js` ne se lit pas avant. Android 5 va jusqu'à Chrome 95, Android 4 s'arrête à 81.
-- **Sans WebGL 2**, `moteur()` (`modules/modele3d.js`) rend un moteur vide : BORD et HANGAR fonctionnent, sans la 3D.
+- **Sans WebGL 2**, `moteur()` (`modules/modele3d.js`) rend un moteur vide : COCKPIT et HANGAR fonctionnent, sans la 3D.
 
 ## Par-dessus le jeu
 
@@ -440,11 +446,13 @@ Iris est une assistante avec un nom, un caractère, des jauges cachées et une m
 | `core/iris-stations.js` | Les échanges gardés pour chaque station, vaisseau et sens |
 | `core/rappels.js` | « Avant de partir » : la petite liste rappelée quand le jeu se ferme |
 | `build/passe.mjs` | Près de 500 essais : ton passé, sa voix, l'écoute |
+| `build/recette.mjs` | Trente essais : les sommes de CRAFTING, les qualités proposées, et les rangs au retour du wiki |
 | `data/ordres.js` | La liste des actions possibles à la voix |
 | `build/ordres.mjs` | Plus de 11 000 essais : ce qui doit partir, et ce qui ne doit pas. Avec `--en`, les ordres en anglais (`build/ordres-en.mjs`) |
 | `core/iris-anglais.js` | Une phrase anglaise devient la phrase française que le moteur connaît |
 | `data/iris-phrases.js` | Ses répliques par situation |
 | `data/iris-clins.js` | Ses clins d'œil aux films, séries et sketchs |
+| `data/iris-saisons.js` | Ce qu'elle dit selon la période de l'année : les fêtes, les saisons, le mois d'août, la rentrée |
 | `data/persona.js` | Ses répliques neutres, pour ses trois caractères |
 | `data/iris-tons.js` | Ses répliques selon ses jauges, au calme et par situation |
 | `data/iris-vaisseaux.js` | Ses répliques selon le vaisseau et son constructeur, quand le joueur s'assoit |
@@ -500,6 +508,25 @@ Cinq jauges de 0 à 100, gardées d'une session à l'autre. Elles bougent toutes
 
 `iris-jauges.js` ne dépend pas de l'interface : l'heure et le hasard lui sont donnés, donc une soirée entière s'essaie en accéléré. En démo, la console y accède par `HelmApp.iris.essaiJauges`.
 
+## Sa confiance
+
+Au début, Iris se méfie : elle répond aux demandes, sans plus, avec les phrases courtes de `data/iris-sobre.js`. `core/confiance.js` compte les heures de jeu passées avec elle et les choix faits dans son petit jeu. Ses jauges ne s'éveillent qu'ensuite, et les mots d'amour de `data/iris-amour.js` se gagnent.
+
+- Le joueur est prévenu dans RÉGLAGES › Iris : c'est un jeu, il change le comportement d'Iris, et ça se compte en heures de jeu. Les chiffres ne sont donnés nulle part, ici non plus.
+- La lettre (`core/lettre.js`) est rangée brouillée. La réponse du joueur sert de clé (`core/serrure.js`) : Helm reconnaît la bonne sans la contenir en clair, et la suite de l'histoire ne s'ouvre qu'avec le dernier mot.
+- Rien ne change pour les ordres ni pour les alertes.
+- REPARTIR DE ZÉRO efface la confiance et les choix, jamais ses souvenirs de vol.
+
+En démo, le simulateur fait passer les heures et les soirées. La démo a sa propre base : l'essai ne touche jamais à la vraie Iris.
+
+## L'anniversaire du joueur
+
+Le jour dit, si le joueur est dans un salon vocal Discord, `core/anniversaire.js` attend un moment calme et un micro ouvert, puis ouvre EXTERNE. Iris l'annonce, chante moins d'une minute, et Discord revient comme avant.
+
+- C'est la seule chose que « stop » ne coupe pas. Les alertes du vaisseau passent quand même.
+- Une fois par an, et jamais si le réglage est coupé, sous la date de naissance.
+- Paroles et musique sont à Helm.
+
 ## Ses deux mémoires
 
 | Mémoire | Durée | Contenu |
@@ -539,7 +566,7 @@ Tout est dans `core/iris-ordres.js`. Une seule table, `ROUTES`, sert à deux usa
 
 Avant de chercher, la fonction `garde` retire ce qui n'est pas un ordre : « ne sors pas le train », « je sors le train », « comment on passe en mode scan », « quand on arrive, ferme les portes ». Dans le doute, rien ne part.
 
-- **Son nom est obligatoire.** Une phrase dite sans lui est oubliée : c'est `entendu()`, dans `core/assistant.js`, qui trie. Toucher sa carte, ou dire son nom seul, revient au même.
+- **Son nom est obligatoire.** Une phrase dite sans lui est oubliée : c'est `entendu()`, dans `core/assistant.js`, qui trie. Dire son nom seul ouvre le micro pour la phrase suivante. Toucher son œil coupe sa voix ou la remet.
 - **Juste après sa réponse** (`assistant.followSec`, huit secondes), la conversation continue sans redire son nom. Aucun ordre ne peut en sortir : ni par la table, ni par l'IA. Un ordre dit sans son nom est oublié là aussi.
 - **Sa question** (bulle, « Lequel ? », « On cherche quoi ? ») attend une réponse, sans son nom.
 - **« Stop »** suffit seul quand elle parle, réfléchit ou qu'un épisode de la radio passe : se taire ne risque rien.
@@ -549,7 +576,7 @@ Avant de chercher, la fonction `garde` retire ce qui n'est pas un ordre : « ne 
 
 Si aucune formule ne correspond, l'IA locale peut choisir une seule commande dans une liste fermée (`pourIA`), ou aucune. L'éjection et l'autodestruction n'y sont pas. Si la garde a retiré un ordre, la liste est vide : l'IA ne peut pas le deviner à sa place.
 
-Pour « pause » et « lecture », Helm regarde d'abord si Spotify joue (`lecture()`) : Spotify refuse une pause déjà faite, et la touche de Windows, prise en secours, relancerait la musique.
+À la voix, la musique passe par Windows, jamais par le compte Spotify : ses conditions l'interdisent depuis le 7 janvier 2027. `lecteur()`, dans `services/mixer.js`, demande à Windows ce que fait le lecteur, puis envoie pause, lecture, suivant ou précédent. « Pause » et « lecture » ne font donc jamais l'inverse. Aucun titre n'est lu. Si Windows ne connaît aucun lecteur, sa touche multimédia prend le relais. Une playlist ne se lance qu'au doigt.
 
 Sans l'IA locale, une phrase qui n'est pas un ordre passe par `sansIA()`. Une question reçoit une phrase de `LISTEN.sansReponse` (« Je ne peux pas répondre à cette question »). Une remarque reçoit « C'est pas faux » ou une phrase de `LISTEN.parle`. `LISTEN.noBrain`, qui propose d'installer l'IA, ne sort que si le joueur ne l'a pas coupée lui-même.
 
@@ -563,7 +590,7 @@ Quand une demande part vers une station, Iris joue l'échange radio. La station 
 
 # Voix, écoute et IA
 
-Trois moteurs, tous sur le PC, tous facultatifs. Sans eux, Helm utilise la voix de Windows et les répliques écrites.
+Trois moteurs, tous sur le PC, tous facultatifs. Sans eux, Helm utilise la voix de Windows et les répliques écrites. Seule la conversation peut tourner ailleurs, si le joueur le choisit.
 
 | | Voix | Écoute | Conversation |
 |---|---|---|---|
@@ -638,6 +665,25 @@ Le modèle quitte la mémoire 90 secondes après usage.
 
 « Iris, stop » coupe aussi la réponse que l'IA est en train d'écrire, puis sort le modèle de la carte graphique (`Brain.couper`). Le voyant s'éteint. Pendant qu'Iris parle ou réfléchit, l'écoute ne laisse passer que « stop » et un ordre clair dit avec son nom : elle s'interrompt et le fait.
 
+### L'IA d'une autre machine, ou en ligne
+
+`assistant.iaOu` dit où elle tourne : `pc`, `machine` ou `ligne`. Partout, elle garde les deux mêmes rôles : comprendre un ordre mal compris, dans la liste fermée, et répondre quand aucune phrase écrite ne convient. La voix reste celle d'Iris, faite sur ce PC.
+
+| Choix | Fichier | Ce qui sort du PC |
+|---|---|---|
+| Ce PC | `services/brain.js` | Rien |
+| Autre machine | `services/ia-reseau.js`, puis `services/brain.js` | La phrase, et l'histoire du personnage. Une adresse du réseau local seulement : Ollama, ou un serveur compatible avec OpenAI, comme LM Studio |
+| En ligne | `services/ia-ligne.js`, `core/iris-ligne.js` | La phrase, le caractère d'Iris et son histoire |
+
+- **La télémétrie reste ici.** Position, vaisseau et état du vol ne partent ni sur le réseau, ni en ligne. En ligne, le pseudo, le passé du personnage et ce que dit Discord ne partent pas non plus.
+- **Rien avant l'avertissement** (`modules/ia-ailleurs.js`) : c'est payant, les mots partent sur Internet, c'est à ses risques. Son numéro est `VERSION` : s'il change, il est montré à nouveau.
+- **Le plafond par jour est tenu dans le processus principal** (`PALIERS`). La page ne peut pas le dépasser. Dix demandes par minute au plus, et 6 000 caractères par demande.
+- **ChatGPT et OpenRouter** : leur connexion officielle, dans le navigateur, avec un retour sur ce PC. **Mistral et Claude** : une clé. **Gemini** n'y est pas, Google refuse que son abonnement serve dans une autre appli.
+- **OpenRouter** : `PRIX_MAX` borne le prix du modèle. En payant, `data_collection: "deny"` écarte ceux qui gardent les phrases. En gratuit, non : l'avertissement le dit.
+- **Une panne** fait une pause, dite une seule fois. Iris reprend alors ses phrases écrites, ou l'IA de ce PC si elle est allumée.
+
+Pour essayer sans compte : `HELM_LIGNE_ESSAI=http://127.0.0.1:<port>`, en démonstration, envoie tout à un faux service.
+
 ## La radio Fréquence Orbite
 
 Entre deux chansons de Spotify, Helm met la musique en pause, passe un épisode, puis la relance. Ce n'est que du son : rien ne part au jeu ni dans Discord.
@@ -665,6 +711,7 @@ Helm garde tout dans `%APPDATA%\helm-panel`. Ce dossier survit aux mises à jour
 | `voix-ia`, `stt`, `ia` | Les moteurs de voix, d'écoute et de conversation |
 | `phrases`, `radio` | Les packs téléchargés : phrases enregistrées et épisodes |
 | `histoire.json` | Le personnage du joueur, et les phrases qu'Iris en a tirées |
+| `rapports` | Le dernier rapport de diagnostic, en une seule page |
 | `*-zone.json`, `*-zone-tourelle.json` | Les zones de l'écran à lire, une par place à bord |
 
 ## Une table par usage
@@ -683,6 +730,29 @@ Règle du projet : une donnée du jeu ne demande jamais une nouvelle version de 
 - **Ce qui est livré avec Helm** (`src/ui/data`, `src/main/donnees`) sert sans réseau, et tant que le wiki n'a pas rattrapé la version du jeu. Un relevé plus récent le remplace sur place, sans redémarrer (`core/donnees.js`).
 - **Le matériel de minage** garde ses valeurs vérifiées à la main : seules passent les différences entre le wiki d'aujourd'hui et celui de la version livrée (`ecarts`). Un nouveau vaisseau de minage est trouvé par ses lasers.
 - **La lecture du journal et des notifications** : les textes reconnus sont dans `main/donnees/journal.json` et `notifications.json`. Le même fichier, avec une `date` plus récente, posé dans `%APPDATA%\helm-panel\donnees`, les remplace. Un fichier abîmé est ignoré.
+
+### Quand le wiki ne répond pas
+
+Le wiki sert toujours en premier. `services/wiki.js` porte son adresse et regarde s'il répond, au plus une fois toutes les dix minutes. En panne, `services/secours.js` va chercher la même chose sur FleetYards et la rend dans la forme du wiki : le reste de Helm n'y voit pas de différence.
+
+- **Pris en relais** : les blueprints, les missions qui les donnent, les factions et leurs rangs, l'énergie des vaisseaux et des pièces.
+- **Pas pris en relais** : les lieux de la CARTE, dont les positions de Pyro ne concordent pas, les minerais et le matériel de minage. Ils gardent leurs dernières données.
+- **Ce qui manque alors** : la chance d'obtenir un blueprint, le donneur de la mission et les écrans du cockpit. Les points d'une mission sont lus une par une, à sa réussite.
+- **Le retour** : une liste venue de FleetYards porte `fy`. Elle est rendue au wiki dès qu'il répond, au plus tôt six heures après. Un rang réglé pendant la panne reprend sa place (`retrouve`, dans `core/reputation.js`).
+- **Les deux en panne** : la dernière liste reste affichée.
+- **À l'écran** : CRAFTING et RÉGLAGES › Helm disent d'où viennent les données. Pour un essai, `HELM_WIKI_ESSAI` donne une autre adresse au wiki.
+
+## CRAFTING
+
+La recette détaillée, avec l'effet de chaque qualité, vient de FleetYards, wiki en panne ou pas : lui seul la donne en entier. Elle est lue à l'ouverture d'un objet, puis gardée une semaine. `core/recette.js` fait les sommes.
+
+- **Une partie, une ressource, des plages.** Dans une plage de qualité, l'effet va en ligne droite d'un bout à l'autre. Hors des plages, la plus proche compte.
+- **Deux parties sur la même chose** : leurs pourcentages s'additionnent. −20 % et −20 % font −40 %.
+- **Des dégâts et une cadence** : ils se multiplient pour donner les dégâts par seconde.
+- **Mieux ou moins bien** : le sens est celui de la plage, de la pire qualité à la meilleure. Moins de recul s'affiche donc en vert.
+- **Sans qualité choisie**, une partie ne change rien : c'est l'objet de base.
+
+Vérifié le 30/12/2026 sur la FS-9 LMG, contre un autre outil de joueurs. `build/recette.mjs` refait les sommes sur une recette inventée.
 
 ## Les réputations
 
@@ -837,7 +907,7 @@ La licence du SDK de Star Citizen fixe des limites. Elles expliquent beaucoup de
 |---|---|
 | Le joueur contrôle chaque action | Tout passe par `fire()` ou `keys.js`, sur un geste ou une phrase |
 | Pas d'automatisation ni de macro | Toucher le troisième carré d'énergie n'envoie pas deux appuis |
-| Télémétrie réservée au joueur | Rien n'est envoyé en ligne, donc pas de voix ni d'IA en ligne |
+| Télémétrie réservée au joueur | Elle ne quitte jamais le PC. Une IA en ligne, si le joueur en relie une, ne reçoit ni position, ni vaisseau, ni état du vol |
 | Pas de données d'autres joueurs | Helm n'affiche jamais le nom d'un autre pilote |
 | Gratuit et non officiel | Aucun logo ni police du jeu, mention d'indépendance partout |
 
@@ -864,7 +934,7 @@ La licence du SDK demande que la télémétrie reste sur l'appareil du joueur et
 
 ## Les secrets
 
-La passphrase saisie à la main, le secret et le jeton Discord, et le jeton Spotify sont chiffrés par Windows (DPAPI). La page sait seulement s'ils sont renseignés. Ils ne sont ni affichés, ni écrits dans le journal, ni exportés avec un profil.
+La passphrase saisie à la main, le secret et le jeton Discord, le jeton Spotify, et les clés d'IA en ligne sont chiffrés par Windows (DPAPI). La page sait seulement s'ils sont renseignés. Ils ne sont ni affichés, ni écrits dans le journal, ni exportés avec un profil.
 
 ## Ce que Helm télécharge
 
@@ -887,7 +957,11 @@ Les capteurs, la lecture d'écran et la table de mixage tournent en priorité ba
 
 ## L'écran de veille
 
-`core/veille.js` décide quand il s'ouvre, `core/veille-scenes.js` dessine les dix scènes. Il ne s'ouvre jamais pendant que Star Citizen tourne. `services/perf.js` signale une fenêtre en plein écran : l'animation se fige alors, et la carte graphique ne travaille plus. L'image ou la vidéo du joueur passe par `helm://veille`, servie par `services/veille.js`, toujours sans le son.
+`core/veille.js` décide quand il s'ouvre, `core/veille-scenes.js` dessine les onze scènes. Il ne s'ouvre jamais pendant que Star Citizen tourne. `services/perf.js` signale une fenêtre en plein écran : l'animation se fige alors, et la carte graphique ne travaille plus. L'image ou la vidéo du joueur passe par `helm://veille`, servie par `services/veille.js`, toujours sans le son.
+
+## L'iris d'Iris
+
+`core/iris-oeil.js` le dessine sur la carte graphique, en petit dans la colonne de droite et en grand dans une scène de l'écran de veille. En petit, c'est une image fixe tant qu'elle se tait. Quand elle parle, il se redessine trente fois par seconde, d'après le son de sa voix (`suitVoix`, dans `core/voice.js`). Les voix des stations et des alertes ne le font pas bouger. Sans 3D sur le PC, le cœur reste à sa place.
 
 ## Dessiner moins
 
@@ -912,6 +986,18 @@ Les capteurs, la lecture d'écran et la table de mixage tournent en priorité ba
 - Les moteurs lourds ne sont pas dans l'installeur : Helm les télécharge si le module est choisi.
 - Seules les langues française et anglaise d'Electron sont gardées.
 - Les outils de développement ne sont pas copiés.
+
+## Mesurer ce que Helm prend
+
+`services/rapport.js` fait un rapport de diagnostic, à la demande du joueur seulement (RÉGLAGES, Helm). Rien ne tourne le reste du temps, et rien n'est lu avant son accord : `previens`, dans `core/rapport.js`, lui donne à chaque fois la liste de ce qui est relevé.
+
+- Toutes les cinq secondes, une heure au plus, `helm-cout.ps1` relève le processeur, la carte graphique et la mémoire de Helm et des programmes qu'il a ouverts. La charge du PC vient de `perf.js`.
+- La mesure ne se compte pas elle-même. Elle prend environ huit millisecondes de processeur par seconde sur un i9-14900K.
+- `services/rapport-avis.js` en tire un verdict et des conseils. Helm pèse peu sous 5 % du processeur et 8 % de la carte graphique, et lourd à partir de 12 % et 20 %. Une mémoire vidéo pleine dont Helm tient plus de 15 % compte aussi contre lui.
+- La chaleur se compare avant et pendant le jeu, si la mesure a démarré une minute avant lui. La carte graphique est signalée à 84 °C, le processeur à 95 °C. La température du processeur vient de HWiNFO, celle de la carte de NVIDIA.
+- La page dit aussi quel écran était affiché. Elle tient dans un seul fichier, bien en dessous des 10 Mo d'un message Discord.
+- `services/rapport-reglages.js` y ajoute les réglages : l'IA, la voix, l'écoute, les modules, puis ce qui a changé depuis l'installation. Seulement des cases, des nombres et des choix dans une liste fermée. Pour la liaison du jeu, Discord et Spotify, la page dit s'ils sont réglés, jamais avec quoi.
+- Le pseudo, les chemins de dossier et les paroles n'y sont jamais. La télémétrie non plus, images par seconde comprises : la licence du SDK la garde sur le PC du joueur.
 
 # Choix techniques
 
@@ -943,7 +1029,7 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | Choix | Pourquoi |
 |---|---|
 | **Des répliques écrites d'abord** | Elles sont instantanées, contrôlées et préparées d'avance par la voix. L'IA est réservée à la conversation |
-| **Une IA locale** | La licence garde la télémétrie sur le PC, et rien ne dépend d'un abonnement |
+| **Une IA locale d'origine** | La licence garde la télémétrie sur le PC, et rien ne dépend d'un abonnement. Celle d'un autre PC ou d'un compte en ligne est un choix du joueur |
 | **Une seule voix de synthèse** | Un seul moteur à installer et à entretenir. Les treize voix sont des échantillons du même modèle |
 | **Une liste fermée de commandes** | L'IA peut se tromper de phrase, jamais inventer une action |
 | **Une rancune limitée** | Elle boude pour rire. Un ordre est toujours exécuté et confirmé |
@@ -1006,6 +1092,10 @@ Pour chaque choix, ce qui a été retenu et pourquoi.
 | 0.6.31.0 | 30/12/2026 | L'aide et ce wiki en anglais |
 | 0.6.31.1 | 30/12/2026 | Limites de FleetYards respectées, ligne de crédit |
 | 0.6.31.2 | 30/12/2026 | « Made By The Community » sur l'écran de veille |
+| 0.6.32.0 | 30/12/2026 | Filtres de la CARTE, stats du vaisseau dans Loadout |
+| 0.6.33.0 | 30/12/2026 | CRAFTING dans LOGISTIQUE, FleetYards en secours du wiki |
+| 0.6.34.0 | 30/12/2026 | Le petit jeu d'Iris et sa confiance, l'anniversaire du joueur sur Discord, le rapport de diagnostic |
+| 0.6.35.0 | 31/12/2026 | Six nouveaux boucliers en 3D, l'Arrow sur COCKPIT sans vaisseau, la notification d'une vidéo ouvre son dossier, « Macros » |
 
 La version 5 tenait dans quelques gros fichiers. La 6 sépare chaque sujet, pour pouvoir en changer un sans toucher aux autres.
 
@@ -1086,13 +1176,12 @@ Avant d'écrire une petite fonction, regarde si elle existe :
 | Lieu du joueur, contrat suivi, état du vaisseau | `data/decks.js` |
 | Zone de lecture de l'écran | `core/zone.js`, et `services/zonesouris.js` pour la tracer à la souris sur l'écran du jeu |
 | Position de la tête à partir de trois points | `core/posit.js` |
-| Retour de la souris après un appui sur Helm | `services/curseur.js` |
 | Page qui ne répond plus, écrite au journal | `core/battement.js` et `main/index.js` |
 | Vocabulaire soufflé à Whisper, selon la situation | `services/souffle.js` |
 
 ## Vérifier avant de livrer
 
-1. `npm run check`, puis, dans `build` : `themes.mjs`, `ordres.mjs`, `histoire.mjs`, `passe.mjs` et `tete.mjs`. En anglais : `langue.cjs ecrit`, puis `ordres.mjs --en`.
+1. `npm run check`, puis, dans `build` : `themes.mjs`, `ordres.mjs`, `histoire.mjs`, `passe.mjs`, `recette.mjs` et `tete.mjs`. En anglais : `langue.cjs ecrit`, puis `ordres.mjs --en`.
 2. L'écran modifié, en démo, en 1920 × 720 puis en fenêtre, dans les deux langues.
 3. Aucun texte coupé, aucun bouton trop petit.
 4. Ce qui envoie une touche : à essayer en jeu, et à noter dans `SUIVI.md`.

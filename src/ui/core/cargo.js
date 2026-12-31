@@ -10,7 +10,7 @@ import { bus, mem, plat, WEB } from "./util.js";
 import { store } from "./store.js";
 import { lieux, lieuDe, contratDe } from "../data/decks.js";
 import * as R from "./regle-vaisseau.js";
-import { tournee, gene, possibles, caisses, lis } from "./soute-calcul.js";
+import { tournee, gene, possibles, caisses, lis, ecris, compte, aMoi } from "./soute-calcul.js";
 import { plan, versVaisseau, versGrille, endroit as place, appelle } from "./soute-plan.js";
 
 const H = window.helm;
@@ -91,8 +91,9 @@ export function souteT() {
 }
 export const vaisseau = () => soute && { ...soute, total: laSoute().total };
 export const tailles = () => { const l = soute ? possibles(laSoute().G) : []; return l.length ? l : [32, 24, 16, 8, 4, 2, 1]; }; // celles qui entrent dans ce vaisseau
-export const caisseMax = (x) => Math.min(x.max || (T && T.cap) || 32, tailles()[0]);
-export const caissesDe = (x) => (x.c ? lis(x.c) : caisses(x.scu, caisseMax(x), tailles()));
+export const caisseMax = (x) => Math.min(x.max || Math.min((T && T.cap) || 32, x.plaf || 32), tailles()[0]);
+const melangees = (x) => { const l = !x.c && !x.max && T && T.melange && T.melange[x.k] ? lis(T.melange[x.k]) : []; return l.reduce((a, s) => a + s, 0) === x.scu ? l : null; };
+export const caissesDe = (x) => (x.c ? lis(x.c) : melangees(x) || caisses(x.scu, caisseMax(x), tailles()));
 // Sa soute ne se lit pas : on garde celui d'avant, et l'écran dit pourquoi
 export async function choisisVaisseau(slug) { const avant = mien().vaisseau || ""; garde({ vaisseau: slug, bord: R.modeleIci() }); const r = await lisSoute(true); if (r && !r.ok) garde({ vaisseau: avant }); return r; }
 export const choisisPorte = (v, s = soute) => { if (s) garde({ porte: { ...mien().porte, [s.slug]: v } }); };
@@ -180,7 +181,7 @@ async function refais() {
   const deja = (k) => (livres[k] || 0) + abord.filter((l) => l.k === k).reduce((s, l) => s + l.scu, 0);
   // Comptées à la main : celles qui restent, sans les livrées ni celles qui sont à bord
   const comptees = (x) => { if (!x.c) return null; const l = lis(x.c); for (const s of [...(parties[x.k] || []), ...a.filter((c) => idx.includes(c.lot) && T.lots[c.lot].k === x.k).map((c) => c.s)]) if (l.includes(s)) l.splice(l.indexOf(s), 1); return l.reduce((n, s) => n + s, 0) === x.scu - deja(x.k) ? l : null; };
-  const lots = [...abord, ...tous.filter(prete).map((x) => ({ k: x.k, id: x.id, q: x.q, tout: x.scu, scu: x.scu - deja(x.k), de: x.de, vers: x.vers, max: x.max || 0, c: x.c || "", fixe: comptees(x) })).filter((x) => x.scu > 0)];
+  const lots = [...abord, ...tous.filter(prete).map((x) => ({ k: x.k, id: x.id, q: x.q, tout: x.scu, scu: x.scu - deja(x.k), de: x.de, vers: x.vers, max: x.max || 0, plaf: x.plaf || 0, c: x.c || "", fixe: comptees(x) })).filter((x) => x.scu > 0)];
   distances = false;
   if (!lots.length) { T = null; pas = -1; non = ""; mem.set("cargo.t", null); return bus.emit("cargo"); }
   calcul = true; non = ""; bus.emit("cargo");
@@ -202,7 +203,8 @@ async function refais() {
   // Au même lieu, une nuance par marchandise, dans l'ordre où elles arrivent : elle ne change pas non plus
   const nuances = {}; for (const n in teintes) nuances[n] = [...((!finie && T.nuances && T.nuances[n]) || [])];
   for (const l of r.lots) { const x = nuances[noms[l.vers]]; if (x && !x.includes(l.q)) x.push(l.q); }
-  T = { slug: soute.slug, nom: soute.nom, cle: ici.cle, mod: ici.mod, porte: ici.porte, sans: ici.sans, l: ici.l, teintes, nuances, at: Date.now(), lots: r.lots.map(({ boites, fixe, ...l }) => ({ ...l, vers: noms[l.vers], de: noms[l.de] })), arrets: r.arrets.map((x) => ({ ...x, ou: noms[x.ou], gm: D && D.ok && (lieux(store.frame).length || x !== r.arrets[0]) ? Math.round(x.gm) : null })), etapes: r.etapes, bouge: r.bouge, cap: r.cap, fait: 0, passe, livres, parties, bord };
+  const melange = {}; if (r.mix) for (const l of r.lots.filter(aMoi)) melange[l.k] = [...(melange[l.k] || []), ...l.boites]; for (const c in melange) melange[c] = ecris(compte(melange[c]));
+  T = { melange, slug: soute.slug, nom: soute.nom, cle: ici.cle, mod: ici.mod, porte: ici.porte, sans: ici.sans, l: ici.l, teintes, nuances, at: Date.now(), lots: r.lots.map(({ boites, fixe, ...l }) => ({ ...l, vers: noms[l.vers], de: noms[l.de] })), arrets: r.arrets.map((x) => ({ ...x, ou: noms[x.ou], gm: D && D.ok && (lieux(store.frame).length || x !== r.arrets[0]) ? Math.round(x.gm) : null })), etapes: r.etapes, bouge: r.bouge, cap: r.cap, fait: 0, passe, livres, parties, bord };
   pas = -1; note();
 }
 const note = () => { mem.set("cargo.t", T); bus.emit("cargo"); };

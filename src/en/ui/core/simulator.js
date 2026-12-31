@@ -15,7 +15,9 @@ export const GROUPS = [
   ["Life", [["pay", "Pay +25,000"], ["crime", "CrimeStat +1"], ["mission", "New mission"], ["objective", "Objective complete"], ["oxygen", "Low oxygen"], ["downed", "Downed"], ["dead", "Dead"]]],
   ["Outside", [["radiation", "Radiation"], ["badAir", "Unbreathable air"], ["cold", "Extreme cold"], ["heat", "Scorching heat"], ["bodyCold", "Freezing"], ["weather", "Nice weather"]]],
   ["Bloodstream", [["pen", "A pen"], ["drink", "A drink"], ["overdose", "Overdose"], ["sober", "Sober"], ["crimeClear", "CrimeStat cleared"], ["longQuantum", "Long jump"]]],
-  ["Iris", [["@ask", "A question"], ["@idle", "A remark"], ["@talk", "Talk to her"], ["@atc", "Station"], ["@depart", "Good to take off?"], ["@bug", "Bug joke"], ["@rire", "Something amuses her"]]],
+  ["Iris", [["@ask", "A question"], ["@idle", "A remark"], ["@talk", "Talk to her"], ["@atc", "Station"], ["@depart", "Good to take off?"], ["@bug", "Bug joke"], ["@rire", "Something amuses her"], ["@pl.perd", "Lose her"], ["@pl.arrive", "Reach the wreck"]]],
+  // Le temps en accéléré, pour l'histoire d'Iris (core/confiance.js). Aucun chiffre n'est montré
+  ["The letter", [["@lt.ouvre", "Open it"], ["@lt.soiree", "An evening later"], ["@lt.demain", "A day later"], ["@lt.heures", "Ten hours later"], ["@lt.retour", "Helm restarts"], ["@lt.zero", "Start from scratch"]]],
   ["Demo", [["@exit", "Leave the demo"]]],
 ];
 
@@ -25,7 +27,7 @@ export function situation(s) {
   return `${what} · ${s.place}${s.alt ? ` · ${s.alt} m` : ""}${s.q !== "IDLE" ? ` · quantum ${s.q.toLowerCase()}` : ""}`;
 }
 
-let panel, chip, timer = null;
+let panel, chip, timer = null, replie = () => {};
 
 export function startSimulator() {
   if (!store.info || !store.info.demo) return;
@@ -53,6 +55,7 @@ export function startSimulator() {
     clearInterval(timer);
     if (open) { refresh(); timer = setInterval(refresh, 1000); }
   };
+  replie = () => toggle(false);
   tap(chip, () => toggle(!panel.classList.contains("open")));
   tap(panel.querySelector(".sim-x"), () => toggle(false));
   panel.querySelectorAll(".sim-b").forEach((b) => tap(b, () => run(b.dataset.c)));
@@ -64,13 +67,15 @@ async function run(cmd) {
   if (cmd === "@exit") { await switchDemo(false); return; }
   if (cmd.startsWith("@")) {
     if (!iris) return;
+    if (cmd.startsWith("@pl.") && iris.essaiPlace) { replie(); iris.essaiPlace[cmd.slice(4)](); return; }
     if (cmd === "@ask") iris.ask();
-    else if (cmd === "@idle") iris.remark();
+    else if (cmd === "@idle") { if (!iris.remark()) toast("She's still wary: not one word too many", "warn"); }
     else if (cmd === "@talk") iris.talk();
     else if (cmd === "@atc") iris.atc();
     else if (cmd === "@depart") iris.depart();
     else if (cmd === "@bug") iris.bug();
     else if (cmd === "@rire") iris.rire();
+    else if (cmd.startsWith("@lt.") && iris.essaiLettre) { await iris.essaiLettre[cmd.slice(4)](); if (/soiree|demain|heures/.test(cmd)) toast("Done", "ok"); }
     return;
   }
   const r = await window.helm.demo.sim(cmd);

@@ -73,10 +73,10 @@ const nombre = (a, b) => (v) => typeof v === "number" && v >= a && v <= b;
 const liste = (n, max) => (v) => Array.isArray(v) && v.length <= n && v.every((x) => typeof x === "string" && x.length <= max);
 
 // Affichage : lecture seule, ou ce que la dalle permet déjà sans risque
-const LECTURES = ["telemetry:state", "telemetry:refreshActions", "keys:brakeState", "perf:snapshot", "pc:hwinfo", "dev:last", "dev:check", "mix:list", "bp:list", "bp:detail", "rep:etat", "prix:status", "prix:pretes", "prix:cherche", "prix:partout", "prix:noms", "prix:ressources", "prix:vaisseau", "prix:trajet", "prix:places", "journal:etat", "journal:regle", "donnees:lit", "donnees:etat",
+const LECTURES = ["telemetry:state", "telemetry:refreshActions", "keys:brakeState", "perf:snapshot", "pc:hwinfo", "dev:last", "dev:check", "mix:list", "bp:list", "bp:detail", "bp:recette", "rep:etat", "prix:status", "prix:pretes", "prix:cherche", "prix:partout", "prix:noms", "prix:ressources", "prix:vaisseau", "prix:trajet", "prix:places", "journal:etat", "journal:regle", "donnees:lit", "donnees:etat",
   "spotify:info", "spotify:state", "spotify:lists", "spotify:installed", "discord:get", "discord:guilds", "discord:channels", "refinery:all", "refinery:put", "refinery:del", "scan:active", "scan:readText",
   "stock:info", "stock:all", "stock:historique", "stock:lot", "stock:update", "stock:remove", "stock:inventaire", "stock:transfert", "stock:reserve", "stock:unreserve", "stock:validate", "stock:images",
-  "fy:model", "hangar:etat", "hangar:tout", "hangar:modele", "hangar:emplacements", "hangar:pieces", "hangar:boutiques", "hangar:modeles", "hangar:bilan", "hangar:acheter", "hangar:payer", "hangar:retirer", "hangar:refuser", "session:liste", "session:vols"];
+  "fy:model", "hangar:etat", "hangar:tout", "hangar:modele", "hangar:emplacements", "hangar:pieces", "hangar:chiffres", "hangar:boutiques", "hangar:modeles", "hangar:bilan", "hangar:acheter", "hangar:payer", "hangar:retirer", "hangar:refuser", "session:liste", "session:vols"];
 // Commandes : un appui sur la tablette. Refusées si elles arrivent en retard
 const COMMANDES = ["telemetry:trigger", "keys:combo", "keys:chat", "keys:console", "keys:brake", "discord:toggle", "discord:golive", "discord:join", "spotify:cmd", "mix:set", "mix:mute", "mix:mic", "mix:micMute", "ht:center"];
 const APPELS = new Set(["app:info", "settings:get", "settings:set", ...LECTURES, ...COMMANDES]);
@@ -92,7 +92,7 @@ const TOUCHES_DE = ["power", "shields", "missiles", "combat", "mining", "notif",
 const MUSIQUE = ["media_play", "media_next", "media_prev", "media_stop"];
 
 // Mémoire partagée avec le PC (tes équipements, tes plans…). Le reste (onglet ouvert, tri…) est propre à chaque écran
-const PARTAGE = new Set(["bord.acts", "power.sel", "power.ships", "power.lv", "wpn.groups", "autoland.sans", "ops.targets", "minage.fits", "minage.on", "minage.ship", "minuteurs", "minuteur.durees", "hangar.equip", "hangar.depart", "bp.own", "bp.hunt", "bp.got", "bp.avant", "bp.notes", "bp.plan", "bp.reuni", "rep", "rep.m", "courses", "courses.pris", "chat.cur", "chat.want"]);
+const PARTAGE = new Set(["bord.acts", "power.sel", "power.ships", "power.lv", "wpn.groups", "autoland.sans", "ops.targets", "minage.fits", "minage.on", "minage.ship", "minuteurs", "minuteur.durees", "hangar.equip", "hangar.depart", "bp.own", "bp.hunt", "bp.got", "bp.avant", "bp.notes", "bp.plan", "bp.reuni", "bp.qual", "rep", "rep.m", "courses", "courses.pris", "chat.cur", "chat.want"]);
 
 // Événements envoyés. Les images du jeu et les mesures du PC sautent un tour si la tablette ne suit pas
 const EVENEMENTS = new Set(["telemetry:frame", "telemetry:status", "telemetry:actions", "settings:changed", "keys:brake", "perf:sample", "gamelog:note", "spotify:status", "dev:result", "discord:voice", "stock:changed", "scan:reading", "scan:rock", "mem:autre", "refinery:autre", "journal:change", "journal:achat", "rep:mission", "donnees:change"]);

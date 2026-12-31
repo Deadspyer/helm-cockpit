@@ -12,7 +12,7 @@ const PHRASES = EN ? {
   autre: ["gear down", "play the music", "start the quantum jump", "request landing", "nav mode"],
 } : {
   vol: ["lance le saut quantique", "mode nav", "mode SCM", "mode quantum", "demande d'atterrissage", "sors le train", "mode combat", "boucliers à l'avant", "serre le frein", "mode Radada", "pose le vaisseau", "coupe le saut", "ouvre la Starmap", "active le VTOL"],
-  pose: ["demande de décollage", "démarre les systèmes", "rentre le train", "ferme les portes", "vérifie le vaisseau", "allume les phares", "coupe les moteurs", "demande la zone de chargement"],
+  pose: ["demande de décollage", "démarre les systèmes", "rentre le train", "ferme les portes", "vérifie le vaisseau", "allume les phares", "éteins les moteurs", "éteins le vaisseau", "coupe tout", "demande la zone de chargement"],
   minage: ["mode minage", "mode scan", "envoie un ping", "qu'est-ce qu'il me faut pour ce rocher", "lance le minuteur", "mode nav", "on cherche du Quantainium"],
   pied: ["donne-moi un MedPen", "sors le multitool", "range ton arme", "allume ta lampe", "mets ton casque", "ouvre le mobiGlas", "ouvre les portes", "demande de décollage"],
   autre: ["sors le train", "mets la musique", "lance le saut quantique", "demande d'atterrissage", "mode nav"],

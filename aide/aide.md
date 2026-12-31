@@ -42,13 +42,16 @@ Le jeu crée un mot de passe pour cette liaison. Helm le trouve tout seul : tu n
 
 ## Dans Helm
 
+**Bien démarrer** s'ouvre au premier lancement : la liaison avec le jeu, les boutons, la CARTE et son ping, l'énergie. Pour revoir ces pages : **RÉGLAGES**, **Helm**, **Bien démarrer**.
+
 1. Ouvre **RÉGLAGES**, puis **Écran et démarrage**, et choisis ton écran tactile.
 2. Au même endroit, active **Démarrer avec Windows** si tu veux l'avoir à chaque session.
 3. Toujours dans **RÉGLAGES**, ouvre **Star Citizen**, **TOUCHES**, puis **HELM**, et touche **REPRENDRE DU PROFIL**. Helm récupère les touches que tu as réglées dans le jeu.
 4. Si Discord ou Spotify sont installés avec Helm, une fenêtre propose de les relier.
+5. **Faisons connaissance** : la fiche de ton personnage s'ouvre toute seule. Remplis ce que tu veux, ou touche **PLUS TARD**. [À quoi elle sert](#parler-a-iris-ton-personnage).
 
 > [!info] Comment savoir que ça marche ?
-> En haut à gauche, le point passe au vert. Assieds-toi dans ton vaisseau, ouvre BORD et touche TRAIN : le train bouge, et le voyant suit.
+> En haut à gauche, le point passe au vert. Assieds-toi dans ton vaisseau, ouvre COCKPIT et touche TRAIN : le train bouge, et le voyant suit.
 
 # Les gestes
 
@@ -92,11 +95,11 @@ applis | Applis | Choisis les programmes qui ont leur curseur.
 
 Si une température ou la mémoire dépasse son seuil, une voix te prévient et un bandeau s'affiche. Les seuils se règlent dans **RÉGLAGES**, **Iris**, **ALERTES**.
 
-# BORD
+# COCKPIT
 
 L'écran du pilote. À gauche ton vaisseau, au milieu la page choisie, en bas les commandes qui servent tout le temps.
 
-:::image bord Ce qui ne bouge pas dans BORD
+:::image bord Ce qui ne bouge pas dans COCKPIT
 onglets | Les pages | Une par situation. VOL, ARMES, QUANTUM, SCAN, MINAGE et SALVAGE changent aussi le mode dans le jeu.
 activites | Activités affichées | Cache MINAGE ou SALVAGE si tu n'en fais pas.
 vaisseau | Ton vaisseau | Il penche comme le tien, même dans l'espace. Autour : boucliers, vitesse, cap, altitude, hydrogène à gauche et quantum à droite.
@@ -112,12 +115,12 @@ contrats | CONTRATS | Le contrat que tu suis, ses étapes et le temps qui reste.
 
 ## Les pages
 
-- [Voler](#bord-voler) : VOL, QUANTUM et APPROCHE.
-- [Énergie et combat](#bord-energie-et-combat) : ÉNERGIE, BOUCLIERS, ARMES et SYSTÈMES.
-- [Scanner et miner](#bord-scanner-et-miner) : SCAN, MINAGE et SALVAGE.
-- [À pied](#bord-a-pied) : ta santé et ton équipement.
+- [Voler](#cockpit-voler) : VOL, QUANTUM et APPROCHE.
+- [Énergie et combat](#cockpit-energie-et-combat) : ÉNERGIE, BOUCLIERS, ARMES et SYSTÈMES.
+- [Scanner et miner](#cockpit-scanner-et-miner) : SCAN, MINAGE et SALVAGE.
+- [À pied](#cockpit-a-pied) : ta santé et ton équipement.
 
-# BORD : voler
+# COCKPIT : voler
 
 ## VOL
 
@@ -177,7 +180,7 @@ saut | SAUT QUANTIQUE | Lance le saut. Pendant le voyage, il devient **COUPER LE
 
 ## APPROCHE
 
-BORD a deux états. **Train sorti : APPROCHE. Train rentré : VOL.** La page suit ton train toute seule, et les aides de vol restent au même endroit d'une page à l'autre.
+COCKPIT a deux états. **Train sorti : APPROCHE. Train rentré : VOL.** La page suit ton train toute seule, et les aides de vol restent au même endroit d'une page à l'autre.
 
 :::image approche La page APPROCHE
 scene | La descente | Ton vaisseau descend vers le sol. Vert, tout va bien. Orange, freine. Rouge, trop vite.
@@ -201,7 +204,7 @@ Elle s'allume, se place et se règle au même endroit : **RÉGLAGES**, **Star Ci
 > [!attention] Une limite
 > Le jeu ne donne que la distance juste sous le vaisseau. Helm ne voit pas un mur ni un autre vaisseau à côté de toi.
 
-# BORD : énergie et combat
+# COCKPIT : énergie et combat
 
 ## ÉNERGIE
 
@@ -254,7 +257,7 @@ composants | Composants | Verrouille tes pièces pour qu'on ne te les vole pas.
 
 **VERROUILLER** ne bloque que les autres joueurs : toi, tu ouvres toujours tes portes. Le jeu ne dit pas à Helm si elles sont verrouillées. L'écran montre donc le dernier ordre donné, pas ce que voit le jeu.
 
-# BORD : scanner et miner
+# COCKPIT : scanner et miner
 
 ## SCAN
 
@@ -304,7 +307,7 @@ Le Quantainium devient instable, puis il explose. Lance le minuteur dès que tu 
 
 La page SALVAGE choisit la tête de recyclage, règle l'écart des faisceaux, et lance la fracture ou la désintégration. Si tu ne la vois pas, touche **Activités affichées**, à droite des onglets.
 
-# BORD : à pied
+# COCKPIT : à pied
 
 Elle s'ouvre quand tu te lèves du siège, et laisse la place à VOL quand tu te rassieds.
 
@@ -322,7 +325,7 @@ emotes | Tes émotes | Cinq raccourcis. TOUTES ouvre la liste, et te laisse choi
 Ce que tu as, ce que tu dois acheter, ce que tu peux fabriquer, et qui te fait confiance. Tout est dans le même écran.
 
 :::image stock LOGISTIQUE, ouvert sur STOCK
-menu | Les six pages | STOCK, COURSES, CARGO, BLUEPRINTS, RAFFINERIE et RÉPUTATION. Le chiffre de COURSES dit ce qu'il reste à acheter.
+menu | Les sept pages | STOCK, COURSES, ROUTES, CARGO, CRAFTING, RAFFINERIE et RÉPUTATION. Le chiffre de COURSES dit ce qu'il reste à acheter.
 partout | La recherche | Un nom, et Helm te dit où l'acheter, où le vendre, si tu en as, et quel blueprint s'en sert.
 onglets | Les vues de STOCK | Par ressource, par lieu, tes objets, ce que tu comptes sortir, et ce qui a bougé.
 totaux | Le total | Tout ce que tu as noté, en SCU.
@@ -383,21 +386,51 @@ article | Un article | Touche-le quand tu l'as pris : il est rayé, et la suite 
 - En arrivant dans une station, Iris te rappelle ce que tu devais y acheter. Une fois fini, elle annonce la prochaine étape.
 - C'est toi qui règles la destination dans le jeu. Helm ne le fait jamais.
 
-## BLUEPRINTS
+## ROUTES
 
-:::image plans La page BLUEPRINTS
+Quoi acheter, où, et où le revendre pour gagner le plus avec ton vaisseau.
+
+:::image routes Les routes autour de toi
+mode | PROXIMITÉ ou GLOBAL | Les achats les plus proches de toi, refaits quand tu bouges, ou les meilleurs de tous les systèmes.
+reglages | Tes réglages | D'où tu pars, ton vaisseau et ton budget : ton solde, un montant, ou sans limite.
+tri | Le classement | Par gain à la minute, ou par gain tout court.
+retour | ALLER-RETOUR | Allumé, le retour compte aussi : ce que tu rapportes, et le temps de revenir.
+illegal | ILLÉGAL | Éteint, les marchandises interdites n'apparaissent pas.
+route | Une route | Une marchandise, le trajet, sa durée, ce qu'elle rapporte.
+fiche | Celle que tu regardes | Où acheter, où vendre, pour combien, et quoi rapporter au retour.
+preparer | PRÉPARER | Elle passe dans CARGO, qui range les caisses et compte les arrêts.
+:::
+
+- La durée est une estimation : le voyage avec le moteur quantique de ton vaisseau, se poser, charger et décharger caisse par caisse. Un combat ou une file d'attente n'y sont pas.
+- Avec ALLER-RETOUR, le gain et la durée sont ceux des deux trajets ensemble. Quand rien ne vaut la peine d'être rapporté, le retour se fait à vide, et son temps compte quand même.
+- Le nombre de SCU tient compte de ta soute, de ton budget, du stock du vendeur et de ce que l'acheteur prend encore.
+- Les prix sont relevés par les joueurs sur UEX : regarde leur âge avant de tout miser. Ta position et ton solde restent sur ce PC.
+
+## CRAFTING
+
+Tout ce que le jeu te laisse fabriquer : la recette, ce que change la qualité de tes ressources, et les missions qui donnent le blueprint.
+
+:::image plans La page CRAFTING
 vue | BLUEPRINTS et PLANIFIER | Les objets à fabriquer, ou ta liste de fabrication.
 mes | Mes blueprints et Favoris | Ceux que tu as, ceux que tu vises.
 types | Le type | Arme, bouclier, armure, module…
-plan | Un blueprint | Touche-le pour sa recette.
-fiche | La recette | Les matériaux, les quantités, le temps, et qui le donne.
+plan | Un blueprint | Touche-le pour sa recette. L'étoile le met dans tes favoris, la coche dit que tu l'as.
+tout | Les raccourcis | La meilleure qualité de ton stock, tout à 1000, ou l'objet de base.
+ressource | Une ressource | Sa quantité, la partie qu'elle fait et sur quoi elle joue. En jaune : ce qui te manque.
+qualite | Sa qualité | Touche un chiffre, ou le clavier pour en taper un autre. Ceux de ton stock sont en vert, avec ce qu'il t'en reste.
+donne | Ce que ça donne | L'objet de base barré, le tien à côté, et l'écart. Vert, c'est mieux. Rouge, c'est moins bien.
+missions | Les missions | Qui le donne, et le rang qu'il faut.
 :::
+
+- Une ressource sans qualité choisie ne change rien : tu vois l'objet de base.
+- Certaines ressources demandent une qualité minimale : les chiffres trop bas sont éteints.
+- Tes choix restent sur chaque objet, même après un redémarrage.
 
 **Mes blueprints**, puis **Retrouver mes blueprints** : Helm retrouve ceux que le jeu t'a déjà donnés. Cherche un minerai : tu vois tout ce qu'il permet de faire.
 
 ### Planifier
 
-1. Dans **PLANIFIER**, touche **AJOUTER UN OBJET**, ou **Planifier** sur une recette.
+1. Dans **PLANIFIER**, touche **AJOUTER UN OBJET**, ou **PLANIFIER** sur une recette.
 2. Choisis combien tu en veux.
 3. Helm additionne les ressources, retire ce que tu as dans STOCK, et dit où acheter ou miner le reste.
 
@@ -427,7 +460,7 @@ boutons | − RANG et + RANG | Descendre ou monter d'un rang, quand tu veux.
 - C'est une estimation. Si elle s'éloigne de ton mobiGlas, corrige-la d'un appui : le compte repart de là.
 - Une mission ratée ou abandonnée n'est pas comptée. Baisse ton rang à la main si le jeu te l'a baissé.
 - « C'était pour qui ? » : deux factions donnent une mission du même nom. Touche la bonne.
-- BLUEPRINTS s'en sert pour dire quelles missions te sont ouvertes.
+- CRAFTING s'en sert pour dire quelles missions te sont ouvertes.
 
 # LOGISTIQUE : cargo
 
@@ -545,18 +578,37 @@ Ouvre un vaisseau, puis **Loadout**. C'est ton carnet : le jeu ne dit pas à Hel
 :::image equipement La fenêtre Loadout
 places | Les emplacements | Touche-en un pour choisir une pièce, puis dis si elle est montée ou à acheter.
 bonus | BONUS | Vaisseau de minage : ce que tes lasers et tes modules changent vraiment.
+stats | STATS | Ce que vaut ton vaisseau avec ses pièces.
 acheter | À ACHETER | Ta liste de courses, avec la boutique, le prix et le total.
 auto | Calcul auto | Trois loadouts proposés : équilibré, casser gros, ou remplir vite.
 :::
 
 **Loadout d'origine** remet la fiche comme à l'achat. **Remettre le mien** annule. Rien ne change dans le jeu.
 
+## Les stats du vaisseau
+
+Dans **Loadout**, l'onglet **STATS** additionne tes pièces : dégâts par seconde, boucliers, énergie, moteur quantique et signatures. Dès qu'une pièce change, il met côte à côte le vaisseau **D'ORIGINE**, **MONTÉ** et **PRÉVU**. En vert, c'est mieux que d'origine. En rouge, c'est moins bien.
+
+:::image stats Les stats, avec un bouclier prévu
+onglet | STATS | Les chiffres du vaisseau.
+place | Un emplacement | Touche-le pour essayer une autre pièce.
+origine | D'ORIGINE | Le vaisseau tel qu'on l'achète.
+prevu | PRÉVU | Avec ce que tu as mis à acheter.
+:::
+
+Pour comparer avant d'acheter, touche un emplacement, puis une pièce : **TON VAISSEAU AVEC CETTE PIÈCE** montre seulement ce qui change, avant et après.
+
+- Les chiffres des pièces viennent de FleetYards, les totaux sont calculés par Helm. Rien n'est lu dans le jeu.
+- **EM** et **IR**, avec le signe ≈, sont un ordre de grandeur. En jeu, ta signature suit ta répartition d'énergie.
+- Un bouclier de secours n'est pas compté : le jeu n'en alimente que quelques-uns à la fois.
+- Les missiles ne sont pas dans les dégâts par seconde.
+
 ## Les réglages du vaisseau
 
 Ouvre un vaisseau, puis **Réglages du vaisseau** : son nom, ton énergie, les écrans de son cockpit et sa soute. **COPIER VERS…** les donne à un autre vaisseau, sauf le nom et la soute.
 
 - **SON NOM** : Helm et Iris l'emploient à la place du modèle. Si tu as deux vaisseaux du même modèle, le nom ne s'affiche que dans HANGAR : en vol, le jeu ne dit pas lequel des deux tu pilotes.
-- L'onglet **PAGE INITIALE** : la page de BORD que Helm ouvre quand ton vaisseau vient de démarrer.
+- L'onglet **PAGE INITIALE** : la page de COCKPIT que Helm ouvre quand ton vaisseau vient de démarrer.
 - L'onglet **SOUTE**, pour un vaisseau qui transporte : le module monté, comme sur le Galaxy, la porte par où tu charges, et les soutes où tu ne mets rien. LOGISTIQUE, **CARGO**, s'en sert.
 
 ### Son énergie
@@ -570,11 +622,11 @@ reste | RESTE | Ce qui n'est pas distribué, d'après la base du Star Citizen Wi
 jeu | COMME LE JEU | Oublie ton réglage.
 :::
 
-Une fois le vaisseau en ligne, un bandeau te guide : un appui, une touche du jeu. Plus tard, **MON RÉGLAGE**, dans **BORD**, **ÉNERGIE**, y revient de la même façon.
+Une fois le vaisseau en ligne, un bandeau te guide : un appui, une touche du jeu. Plus tard, **MON RÉGLAGE**, dans **COCKPIT**, **ÉNERGIE**, y revient de la même façon.
 
-Les colonnes en gris (radar, froid, vie, quantum) n'ont pas de touche dans le jeu : Helm n'envoie rien. Mets-y ce que tu lis dans le jeu, en SCM puis en NAV, et **RESTE** sera juste, ici et dans **BORD**.
+Les colonnes en gris (radar, froid, vie, quantum) n'ont pas de touche dans le jeu : Helm n'envoie rien. Mets-y ce que tu lis dans le jeu, en SCM puis en NAV, et **RESTE** sera juste, ici et dans **COCKPIT**.
 
-**COLONNES** règle la hauteur de chaque colonne, leur ordre, et les carrés que le jeu allume de lui-même quand tu sors le vaisseau, en SCM et en NAV. C'est là que revient **PAR DÉFAUT**, dans **BORD**.
+**COLONNES** règle la hauteur de chaque colonne, leur ordre, et les carrés que le jeu allume de lui-même quand tu sors le vaisseau, en SCM et en NAV. C'est là que revient **PAR DÉFAUT**, dans **COCKPIT**.
 
 **PUISSANCE TOTALE** est le chiffre de droite, en haut du panneau d'énergie du jeu. Helm le connaît d'après le power plant de ton loadout. S'il n'est pas bon, touche-le et donne le tien : il reste jusqu'à ce que tu montes un autre power plant.
 
@@ -598,11 +650,11 @@ Quand tu allumes un vaisseau, un bandeau montre les systèmes passer au vert, un
 
 ## Les étapes enchaînées
 
-Tu peux demander à Helm de tout faire à la suite. Allume **Enchaîner les étapes**, dans **RÉGLAGES**, **Star Citizen**, **JEU**. Un seul ordre de ta part lance alors :
+Tu peux demander à Helm de tout faire à la suite. Allume **Activer les macros**, dans **RÉGLAGES**, **Star Citizen**, **JEU**. Un seul ordre de ta part lance alors :
 
 - **« Protocole de démarrage »** : les systèmes, ton énergie, puis tes écrans. Pareil après ton **FLIGHT READY**, au doigt dans Helm. Allumé depuis le jeu, rien ne part : le bandeau écrit ce qui serait réglé, par exemple « Armes 1 · écrans 1 et 3 », et te propose **TOUT RÉGLER**.
 
-- **Le chat du jeu** : il se masque à la fin de ton FLIGHT READY, une seule fois par connexion. Éteint au départ : allume **Masquer le chat après FLIGHT READY**, au même endroit. Celui-là marche sans allumer **Enchaîner les étapes**. Il lui faut sa touche, dans **RÉGLAGES**, **Touches**, « Chat masqué dans le jeu ». Vaisseau allumé depuis le jeu, Helm n'y touche pas.
+- **Le chat du jeu** : il se masque à la fin de ton FLIGHT READY, une seule fois par connexion. Éteint au départ : allume **Masquage du chat**, au même endroit. Il fonctionne sans allumer les macros. Il lui faut sa touche, dans **RÉGLAGES**, **Touches**, « Chat masqué dans le jeu ». Vaisseau allumé depuis le jeu, Helm n'y touche pas.
 
 - **La demande d'atterrissage** : le train sort, et la vitesse lente se coupe. Sous 100 m, Helm te propose de la remettre. Il ne le fait pas sans ta réponse.
 
@@ -628,6 +680,7 @@ systemes | Les systèmes | Stanton, Pyro ou Nyx.
 planete | Une planète | Touche-la pour voir ses lunes, puis une lune pour la voir de près. Glisse le doigt pour tourner.
 saut | Un jump point | Une déchirure, à la couleur du système où elle mène. Touche-la pour y passer.
 cherche | La recherche | Une ville, une station, un avant-poste, une planète ou un de tes repères.
+filtres | FILTRES | Ne garder que les lieux où l'on peut faire ce que tu cherches.
 liste | La liste | Ce qu'il y a là où tu regardes. Touche un lieu : la carte y va.
 :::
 
@@ -650,6 +703,25 @@ retour | Revenir | À la planète, ou au système entier.
 - Les images des planètes sont lues dans ton jeu, une seule fois, et restent sur ce PC. En attendant, ou si le jeu n'est pas installé ici, Helm les dessine.
 - Le jour et la nuit sont calculés par Helm : le jeu ne les donne pas.
 - **ALLER** mesure depuis ta position exacte si tu l'as demandée, sinon depuis le lieu où tu es.
+
+## Les filtres
+
+Ne garder que les lieux où tu peux faire ce que tu cherches : prendre un freight elevator, sortir un vaisseau, vendre ta cargaison…
+
+:::image filtres Les filtres de la carte
+ouvre | FILTRES | Ouvre et ferme les filtres. Le chiffre dit combien sont allumés.
+touche | Un filtre | Touche-le pour l'allumer, encore une fois pour l'éteindre.
+nombre | Le nombre | Les lieux qui resteraient avec ce filtre en plus.
+tout | TOUT AFFICHER | Enlève tous les filtres.
+voir | VOIR LES LIEUX | Ferme les filtres et montre la liste.
+:::
+
+- Plusieurs filtres à la fois : le lieu doit tout avoir.
+- Ils valent pour la planète, la lune ou le système que tu regardes. Dans un système, chaque planète dit combien de lieux elle garde.
+- Ils s'enlèvent tout seuls quand tu fermes Helm.
+- Touche un lieu : une ligne, sous son nom, dit tout ce qu'on y trouve.
+
+D'où ça vient : d'UEX, et du wiki de Star Citizen pour les véhicules. Helm les reprend une fois par semaine, et quand le jeu change de version. **Sortir un vaisseau** est déduit : les villes, et les stations où l'on peut dormir. Si un lieu se trompe, c'est sans doute là.
 
 ## Les dessins de la carte
 
@@ -676,7 +748,8 @@ Le jeu ne donne sa position que par une ligne dans le chat, **/showlocation**. T
 
 - Une seule fois par appui. Helm ne le fait jamais de lui-même.
 - **À pied, la touche Tab** la demande aussi, sans regarder Helm. La touche garde son effet dans le jeu. Aux commandes ou chat ouvert, elle ne compte pas.
-- **Un bouton de ta manette** peut le faire partout. Il se choisit, comme la touche, dans **TOUCHES**, carte **Ma position**. Prends un bouton libre.
+- **Ton ping du jeu** la demande aussi, au clavier, à la manette ou au joystick, comme le bouton PING de Helm : un ping, une ligne dans le chat. Pour le couper : **RÉGLAGES**, **TOUCHES**, **HELM**, carte **Ma position**, **À chaque ping du jeu**.
+- **Un bouton de ta manette** peut le faire partout, sans ping. Il se choisit, comme la touche, dans **TOUCHES**, carte **Ma position**. Prends un bouton libre.
 - Si tu te sers du clavier à ce moment-là, tes touches ne s'écrivent pas dans le chat : Helm les retient, une seconde environ, puis les rend au jeu.
 - La réponse du jeu remplace ce que tu avais copié.
 - Aux commandes, Helm fait ensuite avancer ta position avec ton cap et ta vitesse : elle est alors notée « estimé ». À pied, elle ne bouge plus jusqu'à ta prochaine demande.
@@ -690,9 +763,22 @@ La rotation de Nyx I et de Fuego n'est pas encore connue. Reste au même endroit
 
 Choisis un repère ou un lieu au sol, puis **ALLER**. L'azimut, une flèche et la distance s'affichent en haut de l'écran du jeu.
 
-- Ça marche sur une planète ou une lune, au sol comme au-dessus. Pas dans l'espace.
-- À pied, le jeu ne dit pas à Helm où tu regardes. Il écrit donc l'azimut à viser, « VISE 035° », à comparer avec celui de ton casque. La flèche arrive à la deuxième position demandée, dans le sens où tu as marché.
+- Ça marche sur une planète ou une lune, au sol comme au-dessus. Dans l'espace, c'est un peu différent : voir juste après.
+- Aux commandes seulement. À pied, le jeu ne dit pas à Helm où tu regardes : rien ne s'affiche sur l'écran du jeu. L'azimut et la distance restent sur la CARTE, depuis ta dernière position lue.
 - **ARRÊTER** la retire. Sa place et sa taille se règlent dans **PAR-DESSUS LE JEU**.
+
+## Un repère dans l'espace
+
+Une épave, un point de rendez-vous, loin de toute planète : touche **ICI**, le repère garde l'endroit exact. Sa fiche dit à combien il est de la destination de saut la plus proche.
+
+- **Pour y retourner** : ouvre le repère, **ALLER**, et saute vers la destination que Helm te donne.
+- **À la sortie du quantum**, la distance se met à jour toute seule, à peu près. **Fais un ping** : Helm lit ta position exacte, et te dit où regarder, par exemple « à 8° de CRU L4, vers Daymar ».
+- **Avance quelques secondes tout droit, puis refais un ping** : avec deux positions, Helm connaît ta vraie route. « Dans l'axe » : continue. « Pas dans l'axe » : tourne vers ce qu'il indique, avance, et refais un ping.
+- **Sur l'écran du jeu**, une cible remplace le ruban. Son point s'allume quand ta route mène au repère.
+
+Le ping, c'est celui du jeu : au clavier, à la manette ou au joystick, que Helm lit dans ton profil, ou le bouton PING de Helm. S'il ne le trouve pas : **RÉGLAGES**, **TOUCHES**, **HELM**, carte **Ma position**, puis **DÉFINIR**. MA POSITION fait pareil.
+
+Dans l'espace, le jeu ne dit pas à Helm où pointe ton vaisseau. La cible ne bouge donc pas quand tu tournes : elle change à chaque ping. La distance à une planète est comptée depuis son centre.
 
 ## Ton trajet quantique
 
@@ -710,10 +796,11 @@ Une grotte, une épave, un bon coin à minerai : pose un repère, il reste sur l
 
 | Bouton | Ce qu'il fait |
 |---|---|
-| ICI | Un repère là où tu es. Helm demande d'abord ta position au jeu |
+| ICI | Un repère là où tu es, au sol ou dans l'espace. Helm demande d'abord ta position au jeu |
 | À LA MAIN | Tu écris la latitude et la longitude |
-| COLLER | Reprend un repère qu'un ami t'a envoyé |
-| Le crayon | Change son nom, sa couleur ou sa place. C'est là aussi qu'on le supprime |
+| COLLER | Reprend un repère qu'un ami t'a envoyé, ou la ligne que le jeu copie quand il donne ta position |
+| Le crayon | Change son nom, sa couleur ou sa place |
+| La corbeille | Le supprime. Helm te demande de maintenir le bouton |
 | Les deux feuilles | Copie le repère en une ligne, à coller dans Discord |
 
 Tes repères restent sur ce PC. Seul ce que tu copies en sort.
@@ -754,7 +841,7 @@ groupe | Un groupe | Le nombre dit combien sont réglées. Touche pour voir le d
 |---|---|
 | Star Citizen, JEU | La liaison avec le jeu, et l'affichage du vaisseau |
 | Star Citizen, TOUCHES | [Les touches](#touches) de Helm et du jeu |
-| Star Citizen, PAR-DESSUS LE JEU | Les messages et l'approche sur l'écran du jeu |
+| Star Citizen, PAR-DESSUS LE JEU | Les messages, l'œil d'Iris et l'approche sur l'écran du jeu |
 | Star Citizen, CLIPS | [Filmer ta partie](#clips-video), et où vont les vidéos |
 | Iris, ASSISTANTE | Son caractère, le micro, et ce qu'elle a le droit de faire |
 | Iris, VOIX | La voix, son volume et ses effets |
@@ -764,7 +851,7 @@ groupe | Un groupe | Le nombre dit combien sont réglées. Touche pour voir le d
 | Mes applications | Relier Discord et Spotify, et la radio |
 | Écran et démarrage | L'écran de Helm, sa taille, la langue, le thème, l'écran de veille, le démarrage avec Windows |
 | Tablette et téléphone | Helm sur un appareil de la maison |
-| Helm | Mettre à jour les données du jeu, exporter tes réglages, les logs, et cette aide |
+| Helm | Mettre à jour les données du jeu, exporter tes réglages, mesurer ce que Helm prend au PC, les logs, et cette aide |
 
 Un réglage n'est pas clair ? Active **Explications sous les réglages**, dans **Écran et démarrage**.
 
@@ -778,7 +865,11 @@ Les phrases enregistrées d'Iris et les épisodes de Fréquence Orbite ne sont p
 
 Prix, boutiques, blueprints, vaisseaux, minerais, carte : Helm les vérifie à chaque démarrage, puis chaque jour, et dès que le jeu change de version. Il ne reprend que ce qui a changé, et te le dit. Tu n'as rien à réinstaller.
 
+Ces données viennent surtout du wiki Star Citizen. S'il ne répond pas, FleetYards prend le relais pour les blueprints, les missions, les factions et l'énergie des vaisseaux. Le reste garde ses dernières données, et tout revient au wiki dès qu'il répond.
+
 Les voix d'Iris et les épisodes de Fréquence Orbite suivent le même chemin, si tu les as installés. Sans Internet, Helm démarre avec ce qu'il a déjà.
+
+**Une nouvelle version de Helm ?** Il regarde au démarrage la liste de ses versions sur GitHub. S'il y en a une plus récente, une fenêtre te dit ce qui change. **METTRE À JOUR** la télécharge, ferme Helm et ouvre l'installeur ; **PLUS TARD** la remet au démarrage suivant. Rien ne s'installe tout seul, et rien ne s'affiche si le jeu tourne. Pour chercher toi-même, ou pour ne plus être prévenu : **RÉGLAGES**, **Helm**.
 
 Après une mise à jour du jeu, Helm compare aussi tes touches et tes vaisseaux à ce qu'ils étaient. Des touches ont sauté ? Un bandeau te le dit, et **VOIR** donne la liste, avec le bouton que tu avais. Tes touches se comparent une fois que tu as relancé le jeu ; les fiches des vaisseaux suivent quelques jours après. Tu retrouves tout dans **RÉGLAGES**, **Helm**, **Ce qui a changé**.
 
@@ -790,6 +881,7 @@ Quand tu ne touches plus à Helm, des scènes animées prennent l'écran. Touche
 
 - Il ne s'affiche jamais pendant que Star Citizen tourne. Dans un autre jeu en plein écran, l'image se fige.
 - Il ne fait aucun bruit. Iris et Fréquence Orbite, elles, continuent.
+- Dans la scène **Iris te regarde**, son iris s'ouvre quand elle parle.
 - Dans **Écran et démarrage**, choisis les scènes, l'attente, ou mets ton image ou ta vidéo. **Rien** le coupe.
 
 @groupe Iris
@@ -804,36 +896,61 @@ Iris est ton assistante de bord. Elle réagit à ce qui t'arrive, répond à tes
 - **Au doigt** : touche son nom, dans la colonne de droite, puis parle.
 - **Pour la faire taire** : « Iris, stop ».
 
-Sans son nom, aucun ordre ne part. Tu peux discuter avec tes équipiers tranquillement.
+Sans son nom, aucun ordre ne part. Tu peux discuter avec tes équipiers tranquillement, et même parler d'elle : « les sous-titres d'Iris » n'est pas pour elle.
 
-Un point vert sur son nom veut dire qu'elle écoute. Tout reste sur ton PC : rien n'est enregistré ni envoyé.
+Son œil est dans la colonne de droite. Il s'anime quand elle parle.
+
+Un point vert à côté de son œil veut dire qu'elle écoute. Ta voix reste sur ton PC, et rien n'est enregistré. Tes mots n'en sortent que si tu lui as relié [une IA ailleurs](#parler-a-iris-ou-tourne-son-ia).
 
 ## Elle, moins ou plus
 
 | Tu veux | Fais |
 |---|---|
 | Qu'elle se taise une demi-heure | Touche CHUT quand elle parle |
-| Couper sa voix, garder ses bulles | Touche VOIX, à côté de son nom, ou dis « Iris, chut ». Elle obéit toujours. « Iris, parle » la remet. RÉGLAGES, Iris, ASSISTANTE : un bouton de ton joystick peut le faire aussi |
+| Couper sa voix, garder ses bulles | Un appui sur son œil, ou dis « Iris, chut ». Elle obéit toujours. Un autre appui, ou « Iris, parle », la remet. RÉGLAGES, Iris, ASSISTANTE : un bouton de ton joystick peut le faire aussi |
 | Qu'elle réponde plus vite | RÉGLAGES, Iris, VOIX : télécharge les Phrases enregistrées |
 | Rendre la carte graphique au jeu | RÉGLAGES, Iris, VOIX : Laisser la carte graphique au jeu. Avec les Phrases enregistrées, elle garde presque toute sa voix |
-| La désactiver | Appui long sur son nom, ou « Iris, dodo ». Pour la rallumer, appui long : endormie, elle n'entend plus rien |
+| La désactiver | Appui long sur son œil, ou « Iris, dodo ». Pour la rallumer, appui long : endormie, elle n'entend plus rien |
+| L'entendre sans ses bulles | RÉGLAGES, Iris, ASSISTANTE : Ses sous-titres. Ses questions s'affichent quand même |
+| Voir son portrait dans sa bulle, à la place de son œil | RÉGLAGES, Iris, ASSISTANTE : Dans sa bulle |
 | Changer son caractère | RÉGLAGES, Iris, ASSISTANTE : Tempérament |
 | Qu'elle n'obéisse qu'à toi | RÉGLAGES, Iris : apprends-lui ta voix, une minute de lecture |
+
+## Où tourne son IA
+
+Quand Iris n'a pas de phrase prête, une IA l'aide : elle comprend un ordre mal dit, ou trouve quoi te répondre. Rien de plus. La voix reste celle d'Iris, faite sur ton PC.
+
+Le choix est dans **RÉGLAGES**, **Iris**, **ASSISTANTE**, **Elle te répond librement**.
+
+| Où | Ce que ça donne |
+|---|---|
+| Ce PC | L'IA locale, sur ta carte graphique. Rien ne sort de la machine |
+| Autre machine | Un autre PC de la maison la fait tourner, avec Ollama ou LM Studio, et ta carte graphique reste au jeu. **COMMENT FAIRE** donne les étapes. Rien ne sort de ton réseau |
+| En ligne | Ton compte ChatGPT, Mistral, Claude ou OpenRouter |
+
+**En ligne, c'est payant, et à tes risques.** Avant de relier quoi que ce soit, Helm t'explique ce que ça coûte.
+
+- Tu choisis ton plafond : 30, 100, 300 ou 1000 demandes par jour. Au-delà, Iris reprend ses phrases à elle jusqu'à demain.
+- ChatGPT et OpenRouter se relient sur leur page, dans ton navigateur. Mistral et Claude demandent une clé, à faire sur leur site.
+- Ta phrase part chez eux, avec le caractère d'Iris et son histoire. Jamais ta position, ton vaisseau, ton pseudo, le passé de ton personnage, ni ce qui se dit dans Discord.
+- OpenRouter a aussi des modèles gratuits. Ils sont plus lents, limités à 50 demandes par jour, et ceux qui les prêtent peuvent garder tes phrases.
+- **DÉLIER** efface ta clé de ce PC. Pour l'annuler partout, supprime-la aussi sur leur site.
 
 ## Ton personnage
 
 Raconte à Iris qui tu es dans le jeu : elle s'en sert quand vous parlez, et elle y fait allusion quand le vol est calme.
 
-1. Ouvre **RÉGLAGES**, **Iris**, **ASSISTANTE**, puis **Toi**, et touche **Écrire le lore de mon personnage**.
+1. La fiche s'ouvre toute seule au premier démarrage, et au premier démarrage d'une nouvelle version si elle est encore vide. Trois fois au plus. Sinon : **RÉGLAGES**, **Iris**, **ASSISTANTE**, puis **Toi**, et **Écrire le lore de mon personnage**.
 2. Date et lieu de naissance, métier, armée, ce que tu aimes faire, et ton histoire avec tes mots. Remplis ce que tu veux. Ta vraie année de naissance devient celle du jeu : 1992 donne 2922. Le jour et le mois sont facultatifs.
 3. **VALIDER**, de préférence jeu fermé. L'IA de ton PC lit ton histoire, puis Iris enregistre la voix de chaque phrase. Compte quelques minutes. Tu ne verras pas ce qui en sort, c'est une surprise.
 
-- Il faut le module **IA locale** pour l'écrire. Une fois les voix enregistrées, tu peux l'éteindre : Iris dit ses phrases quand même.
+- Sans le module **IA locale**, Iris se sert de tes réponses, mais pas de ton histoire écrite. Une fois les voix enregistrées, tu peux l'éteindre : elle dit ses phrases quand même.
 - Star Citizen tourne ? Choisis **QUAND JE FERME LE JEU** : Helm s'y met tout seul à ce moment-là. Si tu relances le jeu au milieu, il s'arrête, et finit la fois suivante.
 - Une phrase te déplaît ? « Iris, ne dis plus ça ». Elle ne reviendra pas.
 - Tu peux la questionner : « Iris, je suis né où ? », « Iris, quel âge j'ai ? »
 - Ton histoire reste sur ce PC. Devant tes équipiers, quand EXTERNE est ouvert, Iris n'en parle que si tu l'as permis.
 - Tu changes son tempérament, ou « Tu es » ? Ouvre ton histoire et valide-la à nouveau.
+- Le jour de ton anniversaire, si tu es dans un salon vocal Discord, Iris ouvre EXTERNE, l'annonce à tes équipiers et te chante une chanson. Une seule fois, moins d'une minute, et « stop » n'y fera rien. Tu n'en veux pas ? Coupe-le avant, sous ta date de naissance.
 
 ## Ses anecdotes
 
@@ -847,6 +964,16 @@ En arrivant quelque part, ou pendant un long saut quantique, Iris raconte parfoi
 Au démarrage, Helm affiche « I.R.I.S. · prototype ». Demande-lui ce que veut dire son nom, si elle est en règle, ou si c'est elle qu'on recherche à la radio : elle a toujours une réponse, pas forcément la bonne.
 
 Si tu l'as rebaptisée, elle n'en parle plus.
+
+## Son petit jeu
+
+Iris cache un petit jeu : une lettre à déchiffrer, et des choix à faire. Il change vraiment son comportement avec toi, petit à petit : ça se compte en dizaines d'heures de jeu. Méfiante au début, elle peut finir par te faire confiance. Ou pas.
+
+- Tout part de l'étiquette collée sur sa carte, dans la colonne de droite. Touche-la, ou dis « Iris, montre-moi l'étiquette ».
+- La lettre se lit en plusieurs soirées de jeu. Tu cales ? Écoute ce qu'elle raconte quand le vol est calme.
+- Un choix est définitif. Pour tout refaire : **RÉGLAGES**, **Iris**, **ASSISTANTE**, **REPARTIR DE ZÉRO**. Elle garde ses souvenirs de vol.
+- Quoi que tu choisisses, elle exécute toujours tes ordres et te prévient toujours du danger.
+- Si tu l'as rebaptisée, l'étiquette disparaît, et le jeu avec.
 
 ## Tes missions
 
@@ -872,7 +999,7 @@ Chaque rappel se coupe à part : **RÉGLAGES**, **Iris**, **ALERTES**.
 
 ## Avant de partir
 
-Écris ta petite liste dans **RÉGLAGES**, **Star Citizen**, **JEU**, **Avant de partir** : ranger ton équipement, vendre, recharger un manche. Iris te la rappelle une fois, quand tu fermes le jeu.
+Écris ta petite liste dans **RÉGLAGES**, **Iris**, **ASSISTANTE**, **Avant de partir** : ranger ton équipement, vendre, recharger un manche. Iris te la rappelle une fois, quand tu fermes le jeu.
 
 # Les phrases qu'elle comprend
 
@@ -887,9 +1014,9 @@ Commence toujours par « Iris ». Tu peux dire la même chose avec d'autres mots
 | Dis | Ce qui se passe |
 |---|---|
 | « sors le train », « rentre le train » | Le train bouge |
-| « allume le vaisseau », « éteins le vaisseau » | Tout s'allume, ou tout s'éteint |
+| « allume le vaisseau », « éteins le vaisseau » | Tout s'allume, ou tout s'éteint. « coupe tout », « coupe les systèmes » et « coupe l'alimentation » éteignent aussi |
 | « coupe les moteurs », « rallume les moteurs » | Les moteurs seulement. Pareil pour les boucliers et les armes |
-| « mets mon réglage », « active mes réglages » | Ta répartition d'énergie pour ce vaisseau, en SCM ou en NAV. Comme **MON RÉGLAGE**, dans **BORD** |
+| « mets mon réglage », « active mes réglages » | Ta répartition d'énergie pour ce vaisseau, en SCM ou en NAV. Comme **MON RÉGLAGE**, dans **COCKPIT** |
 | « protocole de démarrage » | Éteint, le vaisseau s'allume. Allumé, elle vérifie tout. Avec les étapes enchaînées, elle règle aussi ton énergie et tes écrans |
 | « on est bon pour décoller ? » | Elle regarde ton plein, ta coque et tes systèmes, et les affiche en haut de l'écran |
 | « demande de décollage », « demande d'atterrissage » | La demande part à la station |
@@ -973,11 +1100,12 @@ S'il lui manque quelque chose, la fenêtre s'ouvre avec ce qu'elle a compris, et
 |---|---|
 | « montre-moi Daymar », « où est Lorville ? » | L'écran CARTE y va, et elle dit où c'est |
 | « donne-moi ma position », « montre-moi où je suis » | Helm la demande au jeu, et la CARTE y va |
+| « on est où ? », « c'est quoi ma position ? » | Elle te dit le lieu que donne le jeu, sans ouvrir la CARTE |
 | « mets un repère ici » | Il est posé au point exact. Si le jeu ne répond pas, la fenêtre s'ouvre et tu donnes la position |
 | « mets un repère ici, appelle-le la planque » | Pareil, avec son nom |
 | « montre-moi la planque » | Elle connaît tes repères |
-| « guide-moi vers Lorville », « cap sur la planque » | Le cap et la distance, si tu es sur la même planète, et la flèche sur l'écran du jeu |
-| « arrête le guidage » | La flèche s'en va |
+| « guide-moi vers Lorville », « active un suivi vers la planque » | Le cap et la distance, si tu es sur la même planète, et la flèche sur l'écran du jeu |
+| « arrête le suivi », « ne me guide plus » | La flèche s'en va |
 | « où je suis mort ? », « guide-moi vers mon corps » | Le pavillon noir sur la CARTE, ou le cap pour y retourner |
 
 « Ouvre la carte » reste la Starmap du jeu.
@@ -999,16 +1127,16 @@ S'il lui manque quelque chose, la fenêtre s'ouvre avec ce qu'elle a compris, et
 
 | Dis | Ce qui se passe |
 |---|---|
-| « pause », « lecture », « suivante », « précédente » | Spotify suit |
-| « joue-moi la playlist » et son nom | La playlist démarre |
+| « pause », « lecture », « suivante », « précédente » | La musique suit, par les commandes de Windows : pas besoin de relier ton compte |
+| « joue-moi la playlist » | La fenêtre Spotify s'ouvre. Touche celle que tu veux |
 | « mets Fréquence Orbite », « coupe la radio » | La radio de Helm |
 | « coupe mon micro », « remets mon micro » | Ton micro Discord |
 | « clip », « garde les deux dernières minutes » | Les [clips](#clips-video) de Helm gardent ce qui vient de se passer. S'ils sont éteints, « clip » demande à Discord de le faire |
 | « lance l'enregistrement », « arrête l'enregistrement » | Helm filme en direct |
 | « monte la musique », « baisse le jeu », « coupe Discord » | Le volume bouge. Pareil pour la radio, sa voix ou tout le PC |
 | « monte le son » | Elle demande lequel |
-| « affiche la logistique », « affiche le bord », « affiche le PC » | L'écran s'ouvre |
-| « affiche l'énergie », « affiche les blueprints », « affiche les manettes » | La page s'ouvre, où qu'elle soit dans Helm |
+| « affiche la logistique », « affiche le cockpit », « affiche le PC » | L'écran s'ouvre |
+| « affiche l'énergie », « affiche le crafting », « affiche les manettes » | La page s'ouvre, où qu'elle soit dans Helm |
 | « affiche l'écran carte », « affiche mes repères » | L'écran CARTE, ou la liste de tes repères |
 | « où acheter un Torrent trois ? » | La boutique la plus proche, et le prix |
 | « ne dis plus ça » | Sa dernière phrase ne revient plus |
@@ -1016,6 +1144,7 @@ S'il lui manque quelque chose, la fenêtre s'ouvre avec ce qu'elle a compris, et
 | « dodo » | Elle se désactive. Appui long sur son nom pour la réveiller |
 | « silence pendant dix minutes » | Pareil, puis sa voix revient toute seule |
 | « ma liste de courses » | Ce qu'il te reste à acheter, et par où commencer |
+| « affiche les routes commerciales », « quelle est la meilleure route commerciale ? » | La page ROUTES s'ouvre |
 | « ajoute trois MedPen à ma liste » | C'est noté |
 | « j'ai pris les MedPen » | C'est rayé |
 | « prochaine étape des courses » | La boutique suivante, au plus court |
@@ -1048,7 +1177,7 @@ Le bouton **♪**, à côté, leur fait entendre ta musique et la radio.
 
 ## Spotify
 
-Relie ton compte dans **RÉGLAGES**, **Mes applications**, **SPOTIFY**. La barre du haut commande la musique, et ses playlists s'ouvrent en touchant le titre. La musique baisse toute seule quand Iris parle ou pendant un combat.
+Relie ton compte dans **RÉGLAGES**, **Mes applications**, **SPOTIFY**. La barre du haut commande la musique, et ses playlists s'ouvrent en touchant le titre. Dans cette fenêtre, **OUVRIR SPOTIFY** montre le morceau dans l'appli. La musique baisse toute seule quand Iris parle ou pendant un combat.
 
 ## Fréquence Orbite
 
@@ -1088,7 +1217,7 @@ L'affichage change : une page à la fois, avec de gros boutons, comme un écran 
 
 ## Plusieurs écrans à la fois
 
-- Chaque écran affiche la page que tu veux : BORD sur l'un, HANGAR sur l'autre.
+- Chaque écran affiche la page que tu veux : COCKPIT sur l'un, HANGAR sur l'autre.
 - Le PC est le seul à parler au jeu. Le même bouton touché sur deux écrans en même temps ne part qu'une fois.
 - Sur la tablette, touche **ÉCRAN** : elle suit le jeu, ou elle reste sur ta page.
 - **ÉCRAN** ouvre aussi cette aide, et règle la taille des boutons.
@@ -1107,7 +1236,9 @@ Les phrases d'Iris, les alertes et les messages de Helm peuvent s'afficher sur l
 
 La souris passe au travers : tu peux cliquer dans le jeu même si un message est affiché. Rien n'apparaît dans tes captures ni dans tes partages d'écran.
 
-L'approche peut s'y afficher aussi : [la tête haute](#bord-voler). Elle s'allume et se place ici. Pareil pour le cap vers un repère de la [CARTE](#carte).
+**L'œil d'Iris** peut s'y poser seul, à la taille et à la place que tu veux. Dis « Iris, tête haute » pour le faire apparaître, « Iris, quitte la tête haute » pour le retirer. Donne-lui deux ou trois places, et elle passe de l'une à l'autre toute seule, au calme. Toujours là, ou seulement quand elle parle. Ses sous-titres s'écrivent dessous si tu les allumes ici : ils sont à part de ceux de sa bulle dans Helm.
+
+L'approche peut s'y afficher aussi : [la tête haute](#cockpit-voler). Elle s'allume et se place ici. Pareil pour le cap vers un repère de la [CARTE](#carte).
 
 # Clips vidéo
 
@@ -1121,6 +1252,8 @@ Les deux touches arrivent dans la colonne de droite. Tu peux aussi leur donner u
 ## Où vont les vidéos
 
 Dans **Vidéos**, **Helm**, ou dans le **dossier de sortie** que tu choisis. S'il ne répond plus, un disque débranché par exemple, la vidéo va dans celui d'origine et Helm te le dit.
+
+Une vidéo terminée, un bandeau s'affiche en haut de Helm. Appuie dessus : le dossier s'ouvre, la vidéo déjà choisie dedans.
 
 ## Ce qu'on voit
 
@@ -1167,7 +1300,6 @@ En vol, **RECENTRER** reste dans la colonne de droite.
 | Un seul bouton ne fait rien | Sa touche n'est pas réglée : RÉGLAGES, Star Citizen, TOUCHES, puis REPRENDRE DU PROFIL |
 | Le vaisseau n'avance plus | Regarde d'abord le frein : tape X. Puis le limiteur de vitesse. Puis TOUCHES, MANETTES : un axe marqué À FOND appuie sur le frein sans arrêt |
 | Helm lit mal les nombres à l'écran | Refais la ZONE, plus serrée. Essaie aussi, dans les options graphiques du jeu, Film Grain et Motion Blur sur No, et Chromatic Aberration à 0 |
-| La souris reste sur l'écran de Helm | RÉGLAGES, Écran et démarrage : Remettre la souris où elle était. À essayer en vol : si ta vue bouge, coupe-le |
 | Le jeu perd le clavier quand tu touches Helm | RÉGLAGES, Écran et démarrage : Laisser le clavier et la souris au jeu |
 | Helm s'ouvre sur le mauvais écran | RÉGLAGES, Écran et démarrage : Écran de Helm |
 | Un écran s'affiche mal | RÉGLAGES, Helm : Recharger l'interface |
@@ -1211,11 +1343,19 @@ La plupart du temps, le jeu prend déjà toute la carte graphique et n'en laisse
 
 Dans Helm, tu peux aussi :
 
-- allumer **Laisser la carte graphique au jeu**, dans **RÉGLAGES**, **Iris**, **VOIX** : elle ne dit alors que ses phrases enregistrées ;
+- allumer **Laisser la carte graphique au jeu**, dans **RÉGLAGES**, **Iris**, **VOIX** : elle ne dit alors que ses phrases enregistrées, et écrit les réponses de l'IA ;
 - couper l'**IA locale**, ou ne pas l'installer ;
 - alléger ou éteindre les [clips vidéo](#clips-video), si tu les as allumés.
 
 Helm ne change jamais ces réglages à ta place.
+
+Pour savoir si ça vient de Helm, ou si ton PC chauffe à cause de lui, ouvre **RÉGLAGES**, **Helm**, **Rapport de diagnostic** :
+
+1. Touche **Démarrer** une ou deux minutes avant d'ouvrir le jeu. Helm te montre la liste de ce qu'il va relever, et ne lit rien avant ton accord. Joue ensuite comme d'habitude. Une demi-heure est une bonne durée. La mesure s'arrête seule au bout d'une heure.
+2. Touche **Arrêter**. Helm prépare une page qui dit d'abord combien il pèse et quoi faire. Dessous, elle compare la charge du PC à la sienne, montre les températures, et détaille partie par partie et écran par écran. À la fin, elle donne ton matériel (processeur, mémoire et sa fréquence, carte graphique et son pilote) tes réglages de Helm et ses derniers logs : c'est ce qu'il nous faut pour t'aider.
+3. **Ouvrir** la montre. **Enregistrer** la met où tu veux, pour la joindre à un message sur Discord par exemple.
+
+Ton nom, tes dossiers, tes mots de passe et ce que tu dis n'y sont pas. Rien de ce que le jeu envoie non plus, images par seconde comprises. Helm n'envoie jamais ce fichier lui-même.
 
 Toujours bloqué ? **RÉGLAGES**, **Helm**, **Ouvrir les logs**. Le fichier helm.log dit ce qui a coincé. Ni tes mots de passe ni ce que tu dis à Iris n'y sont écrits.
 

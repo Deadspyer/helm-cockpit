@@ -11,7 +11,7 @@
 // gris   : (frame) → grisé en ce moment, sans bouger de place.
 // pilote : grisé à la tourelle.   holdMs, charge : appui tenu dans le jeu
 
-export const veh = (f) => f.vehicle && f.vehicle.state;
+export const veh = (f) => f && f.vehicle && f.vehicle.state; // f est vide tant que le jeu n'a rien envoyé
 // Où est le joueur : tous les noms, du système au lieu précis, ou seulement le dernier. Son contrat suivi
 const etatDe = (f) => (f && f.actor && f.actor.state) || {};
 export const lieux = (f) => ((etatDe(f).location && etatDe(f).location.hierarchy) || []).map((l) => l && l.display_name).filter(Boolean);

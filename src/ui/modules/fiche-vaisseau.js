@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// HANGAR › Réglages du vaisseau : son nom, ta répartition d'énergie, les écrans de son cockpit, sa soute et la page de BORD à ouvrir.
+// HANGAR › Réglages du vaisseau : son nom, ta répartition d'énergie, les écrans de son cockpit, sa soute et la page de COCKPIT à ouvrir.
 // Rien n'est envoyé au jeu ici, sauf CHOISIR L'ÉCRAN, à bord : un appui, une commande.
 import { icon } from "../core/icons.js";
 import { onTap } from "../core/touch.js";
@@ -64,10 +64,10 @@ export function ouvre({ m, nom, d, i }, ferme = () => {}) {
   });
 }
 
-// ------------------------------------------------------------------ la page de BORD que Helm ouvre quand le vaisseau est prêt
+// ------------------------------------------------------------------ la page de COCKPIT que Helm ouvre quand le vaisseau est prêt
 function pageInitiale(el, m) {
   const x = R.regle(m).page, b = (k, n, c = "") => `<button class="dk-c${c}${x === k ? " on" : ""}" data-h="p:${k}">${n}</button>`;
-  el.innerHTML = `<div class="fv-ini"><p>La page de BORD que Helm ouvre quand ton vaisseau vient de démarrer.</p><div class="fv-pages">${R.PAGES_BORD.map(([k, n]) => b(k, n)).join("")}${b("", "RESTER SUR LA PAGE OÙ JE SUIS", " fv-rien")}</div></div>`;
+  el.innerHTML = `<div class="fv-ini"><p>La page de COCKPIT que Helm ouvre quand ton vaisseau vient de démarrer.</p><div class="fv-pages">${R.PAGES_BORD.map(([k, n]) => b(k, n)).join("")}${b("", "RESTER SUR LA PAGE OÙ JE SUIS", " fv-rien")}</div></div>`;
 }
 
 // ------------------------------------------------------------------ sa soute : le module monté, la porte, et ce qui reste vide. Les mêmes réglages que dans CARGO
@@ -98,7 +98,7 @@ function energie(el, m, fiche, nom) {
   if (!cfg) { el.innerHTML = `<p class="fv-vide">${fiche === undefined ? "Lecture de ses colonnes d'énergie…" : "Pas de fiche d'énergie pour ce vaisseau, ou pas de réseau. Monte à bord, puis reviens ici : tu pourras donner ses colonnes."}</p>`; return; }
   const garde = (k, n) => { const e = { ...R.regle(m).energie }; e[s.mode] = { ...(e[s.mode] || {}), [k]: n }; R.note(m, "energie", e); };
   const premier = (c, i) => cfg.cols.findIndex((x) => x.s === c.s) === i, touche = (c, i) => !!SYS[c.s] && !sansCle(SYS[c.s]) && premier(c, i) && !(c.s === "shd" && s.mode === "nav");
-  // Sans touche dans le jeu : rien à envoyer. Helm y met ce que tu as lu dans le jeu, dans BORD ou ici, sinon ce que le jeu met d'habitude
+  // Sans touche dans le jeu : rien à envoyer. Helm y met ce que tu as lu dans le jeu, dans COCKPIT ou ici, sinon ce que le jeu met d'habitude
   const lue = (c) => !!SYS[c.s] && sansCle(SYS[c.s]), lu = (i) => pwLu(fiche.classe, s.mode, cfg.cols.length)[i];
   const niveau = (c, i) => { const w = (R.regle(m).energie[s.mode] || {})[c.s]; return touche(c, i) && w != null ? Math.max(plancher(c), Math.min(c.max, w)) : lue(c) && lu(i) != null ? Math.max(0, Math.min(c.max, lu(i))) : pwHabituel(c, s.mode); };
   const reste = () => (cfg.total ? cfg.total - cfg.cols.reduce((a, c, i) => a + niveau(c, i), 0) : null);
@@ -116,7 +116,7 @@ function energie(el, m, fiche, nom) {
     if (!v || !v.value) return;
     const t = { ...(mem.get("power.ships", {}) || {}) };
     if (!recopie && v.value === fiche.total) delete t[fiche.classe]; else t[fiche.classe] = { ...(mienne || {}), total: v.value, pour: fiche.total };
-    mem.set("power.ships", t); bus.emit("mem", "power.ships"); // BORD le relit
+    mem.set("power.ships", t); bus.emit("mem", "power.ships"); // COCKPIT le relit
     refait();
   };
   const refait = () => { if (el.isConnected && el._etat === s) energie(el, m, fiche, nom); };
@@ -131,7 +131,7 @@ function energie(el, m, fiche, nom) {
         <div class="fv-deux"><button class="btn fv-b" data-total="1"><small>PUISSANCE TOTALE</small><b class="num">${cfg.total || "à donner"}</b>${icon("chevron")}</button>
         <button class="btn fv-b" data-colonnes="1"><small>COLONNES</small><b>${recopie ? "Les tiennes" : fiche.cols.length ? "Du loadout" : "à donner"}</b>${icon("chevron")}</button></div>
         ${fiche.total && fiche.total !== cfg.total ? `<p class="dim">Ton chiffre. D'après ton loadout : ${fiche.total}.</p>` : ""}
-        <p>${Object.values(w).some((n) => n != null) ? `En ${s.mode.toUpperCase()}, Helm te guide vers cette répartition : ${s.mode === "scm" ? "au démarrage, puis " : ""}avec <b>MON RÉGLAGE</b>, dans BORD › ÉNERGIE. Un appui, une touche du jeu.` : "Règle les colonnes avec − et +. Sans réglage, Helm laisse la répartition du jeu."}</p>
+        <p>${Object.values(w).some((n) => n != null) ? `En ${s.mode.toUpperCase()}, Helm te guide vers cette répartition : ${s.mode === "scm" ? "au démarrage, puis " : ""}avec <b>MON RÉGLAGE</b>, dans COCKPIT › ÉNERGIE. Un appui, une touche du jeu.` : "Règle les colonnes avec − et +. Sans réglage, Helm laisse la répartition du jeu."}</p>
         ${fixes ? `<p class="dim">En gris : le jeu n'a pas de touche, Helm n'envoie rien. Mets ce que tu lis dans le jeu, pour que RESTE soit juste.</p>` : ""}${!recopie && fiche.sans.length ? `<p class="dim">Pas trouvé dans la base du Star Citizen Wiki : ${esc(fiche.sans.join(", "))}.</p>` : ""}
         <span class="grow"></span>${Object.values(w).some((n) => n != null) ? `<button class="btn ghost" data-jeu="1">${icon("refresh")}<span>Comme le jeu</span></button>` : ""}</div></div>`;
     segmented(el.querySelector(".fv-mode"), [{ id: "scm", label: "SCM" }, { id: "nav", label: "NAV" }], s.mode, (v) => { s.mode = v; dessine(); });

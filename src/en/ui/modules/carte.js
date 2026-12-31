@@ -1,7 +1,8 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Écran CARTE : un système, une planète et ses lunes, puis l'astre de près, avec les lieux du jeu et tes repères. On entre en touchant.
 // Les lieux et les sols viennent de services/carte.js. Ta position (core/position.js) : le point exact que donne /showlocation, sinon
-// le nom de lieu que le jeu donne à Helm ; sans lieu connu, la carte dit seulement près de quel astre tu es.
+// le nom de lieu que le jeu donne à Helm ; sans lieu connu, la carte dit seulement près de quel astre tu es. Un repère de l'espace garde
+// sa place exacte (xyz) : il se voit sur la vue du système, et chaque position lue dit à combien il est et si ta route y mène.
 // Rien ne tourne quand l'écran est caché ; au repos il ralentit, et encore plus quand le jeu est lancé.
 import { icon } from "../core/icons.js";
 import { tap, onTap } from "../core/touch.js";
@@ -13,13 +14,14 @@ import * as K from "../core/carte-calcul.js";
 import * as P from "../core/position.js";
 import * as M from "../core/mort.js";
 import * as CG from "../core/cargo.js";
+import * as F from "../core/carte-services.js";
 import { regle, globe } from "../core/carte-globe.js";
 import { LA, HA, prepare, systeme, lunes } from "../core/carte-schema.js";
 import { planete, GX, GY } from "../core/carte-planete.js";
 import { cranes, tournee, arrets } from "../core/carte-marques.js";
 import { puce } from "../core/carte-icones.js";
 import { ruban, EN_FACE } from "../core/ruban.js";
-import { fenetre, copie } from "./repere.js";
+import { fenetre, copie, supprime } from "./repere.js";
 
 const C = window.helm.carte;
 let root = null, visible = false, pret = false, C2 = [], peint = null;
@@ -29,9 +31,10 @@ let sId = "stanton", niv = 0, pl = "", astre = "", vu = null, onglet = mem.get("
 let pageVue = "", moi = null, moiCle = "", touche = [[], [], []], file = [], minut = 0, fin = 0, vif = 0, anim = 0, repos = 0, avant = 0, horloge = 0, echelle = 1;
 const rot = [0, 0], G = { lon: 0, lat: 6, libre: true, nom: "", depuis: 0 };
 const q = (s) => root.querySelector(s), sys = () => SYS.get(sId), quand = () => Date.now() + avance * 60e3, cpt = (n, un, des) => `${n} ${n > 1 ? des : un}`;
+let trie = false; // les touches des filtres, à la place de la liste
 let suivi = "", main = 0; // suivi : l'astre où la carte t'a déjà suivi ; main : jusqu'à quand elle te laisse la main
 const garde = () => { main = performance.now() + 60e3; };
-const auSol = (x) => x.lat != null && x.dist == null, reveille = (ms = 2500) => { vif = performance.now() + ms; if (visible && !anim) boucle(); };
+const auSol = (x) => x.lat != null && x.dist == null, suivable = (x) => !!x.xyz || auSol(x), reveille = (ms = 2500) => { vif = performance.now() + ms; if (visible && !anim) boucle(); };
 
 // ------------------------------------------------------------------ les données
 async function charge() {
@@ -47,6 +50,7 @@ async function charge() {
     ...d.lieux.filter((x) => FAM.has(x.p)).map((x) => ({ ...x, s: FAM.get(x.p).s, c: x.g === "City" ? "#ffd27a" : "#e6faff", sta: K.station(x) })),
     ...e.flatMap((s) => s.espace.map((x) => ({ ...x, s: s.id, esp: 1, rare: /ast/.test(x.g) }))),
     ...e.flatMap((s) => s.lagrange.map((x) => ({ ...x, s: s.id, lag: 1, g: "Lagrange point", sous: x.st || "No station" }))),
+    ...e.flatMap((s) => s.sauts.map((x) => ({ n: x.n + " Gateway", s: s.id, saut: x.vers, g: "Station", sous: "Jump point to " + x.n, sv: x.sv }))),
   ].map((x, i) => ({ ...x, cle: "l" + i, mots: norm([x.n, x.st, x.lag ? "lagrange " + x.p : "", x.g, x.cei ? "asteroides" : ""].join(" ")) }));
   if (!SYS.has(sId)) sId = SYS.keys().next().value || "";
   pret = SYS.size > 0; await P.amorce(); await reperes(); lesMorts(); arrCle = null; vu = null; suisMoi(true);
@@ -71,12 +75,16 @@ function lesArrets() {
 }
 const laTournee = () => (tourVue ? lesArrets().filter((x) => x.s === sId) : []);
 async function reperes() {
-  const garde = vu && vu.id; REP = (await C.reperes()).filter((r) => FAM.has(r.p)).map((r) => ({ ...r, s: FAM.get(r.p).s, cle: "r" + r.id, mots: norm([r.n, r.p].join(" ")) }));
+  const garde = vu && vu.id; REP = (await C.reperes()).filter((r) => FAM.has(r.p)).map((r) => ({ ...r, ...loinDe(r), s: FAM.get(r.p).s, cle: "r" + r.id, mots: norm([r.n, r.p].join(" ")) }));
   if (garde) vu = REP.find((r) => r.id === garde) || null;
   const g = P.guide.vers; if (g && g.id && !g.mort) P.va(REP.find((r) => r.id === g.id) || null);
 }
-const stationsDe = (n) => LIEUX.filter((x) => x.sta && x.p === n);
+// Un repère de l'espace : d'où y aller, le point de saut le plus proche
+const loinDe = (r) => { const q = r.xyz && P.pres(r); if (!q) return {}; const d = K.espaceDit(q.m).join(" "), n = M.de(q.n); return { sous: `${d} from ${n}`, sousEsp: `In space, ${d} from ${n}` }; };
+const stationsDe = (n) => LIEUX.filter((x) => x.sta && x.p === n && F.passe(x));
 const reperesDe = (f) => { const n = REP.filter(f).length; return n ? cpt(n, "marker", "markers") : ""; };
+// Sous un astre : combien de lieux passent les filtres, sinon tes repères. Un point de Lagrange a déjà sa marque
+const sousAstre = (f) => { if (!F.actifs()) return reperesDe((x) => !x.xyz && f(x)); const n = LIEUX.filter((x) => x.p && !x.lag && F.passe(x) && f(x)).length; return n ? (n > 1 ? `${n} places` : `${n} place`) : ""; };
 
 // Où tu es, d'après le jeu : le dernier nom qu'il donne, s'il est sur la carte. L'astre d'une position lue passe avant
 function suisMoi(force) {
@@ -87,25 +95,29 @@ function suisMoi(force) {
   if (root) maj();
 }
 // La route de toi à x, si Helm sait où tu es sur cet astre
-const vaA = (x) => { const o = x && auSol(x) ? P.depuis(x.p) : null, r = o && P.rayon(x.p); return r ? { ...K.route(o, x, r), exact: !!o.exact } : null; };
-const dista = (r) => { const [n, u] = K.distance(r.km); return `${r.exact ? "" : "≈ "}${n} ${u}`; };
+const vaA = (x) => { const e = x && x.xyz && P.versEspace(x); if (x && x.xyz) return e ? { km: e.m / 1000, exact: !e.relire, esp: 1 } : null; const o = x && auSol(x) ? P.depuis(x.p) : null, r = o && P.rayon(x.p); return r ? { ...K.route(o, x, r), exact: !!o.exact } : null; };
+const dista = (r) => { const [n, u] = r.esp ? K.espaceDit(r.km * 1000) : K.distance(r.km); return `${r.exact ? "" : "≈ "}${n} ${u}`; };
 
 // ------------------------------------------------------------------ la liste, le titre, la fiche
+const vus = () => LIEUX.filter((x) => ici(x) && !x.rare);
 const ici = (x) => x.s === sId && (niv === 0 || (niv === 1 ? !!x.p && FAM.get(x.p).p === pl : x.p === astre && !x.lag));
 // Une station en orbite n'a pas d'heure à elle ; les plateformes de Crusader, si
 const heureDe = (x) => (auSol(x) && !(x.o > 1) ? K.heure(astres[x.p], x, quand()) : null);
 const etatDe = (x) => { const h = heureDe(x); return h ? `<u class="${h.jour ? "jour" : "nuit"}">${h.jour ? "Day" : "Night"} · ${h.hm}</u>` : ""; };
-const sousDe = (x) => (x.mort ? [x.p, x.sous].filter(Boolean).map(esc).join(" · ") : x.id ? (x.dist != null ? "In space, " + K.altitude(x) : esc(x.p) + (x.alt ? " · " + K.altitude(x) : "")) : esc(x.g) + (x.sous ? " · " + esc(x.sous) : ""));
+const sousDe = (x) => (x.mort ? [x.p, x.sous].filter(Boolean).map(esc).join(" · ") : x.sousEsp ? esc(x.sousEsp) : x.id ? (x.dist != null ? "In space, " + K.altitude(x) : esc(x.p) + (x.alt ? " · " + K.altitude(x) : "")) : esc(x.g) + (x.sous ? " · " + esc(x.sous) : ""));
 function maj() {
   if (!root || !pret) return;
-  const s = sys(), m = norm(cherche), mots = m.split(/\s+/), dans = (x) => mots.every((y) => x.mots.includes(y)), lieu = onglet === "lieux", ou = niv === 0 ? s.n : niv === 1 ? pl : astre;
-  const L = m ? [...MORTS, ...REP, ...LIEUX].filter(dans).sort((a, b) => (b.s === sId) - (a.s === sId) || norm(b.n).startsWith(m) - norm(a.n).startsWith(m)).slice(0, 80) : (lieu ? LIEUX : [...MORTS, ...REP]).filter((x) => ici(x) && !x.rare), A = m ? [...FAM].filter(([n]) => norm(n).includes(m)).slice(0, 6) : [];
-  const page = [sId, niv, ou, onglet, m].join("|"), l = q(".ct-liste");
-  setHtml(l, A.map(([n, f]) => `<button class="ct-l" data-a="${esc(n)}">${icon("planet")}<span><b>${esc(n)}</b><small>${esc(f.sous)}</small></span></button>`).join("") + L.map((x) => { const r = vaA(x); return `<button class="ct-l${x === vu ? " on" : ""}" data-k="${x.cle}">${puce(x)}<span><b>${esc(x.n)}</b><small>${sousDe(x)}${auSol(x) ? ' <em data-h="' + x.cle + '"></em>' : ""}</small></span>${r ? `<strong>${moi && x === moi.l && r.km < 1 ? "HERE" : dista(r)}</strong>` : `<em class="pill">${esc(x.p || SYS.get(x.s).n)}</em>`}</button>`; }).join("")
-    + (L.length + A.length ? "" : `<p class="ct-vide">${m ? "Nothing by that name." : lieu ? "No known place here." : "No marker here."}</p>`));
+  const s = sys(), m = norm(cherche), mots = m.split(/\s+/), dans = (x) => mots.every((y) => x.mots.includes(y)), lieu = onglet === "lieux", tri = lieu && trie, ou = niv === 0 ? s.n : niv === 1 ? pl : astre;
+  const L = m ? [...MORTS, ...REP, ...LIEUX].filter(dans).sort((a, b) => (b.s === sId) - (a.s === sId) || norm(b.n).startsWith(m) - norm(a.n).startsWith(m)).slice(0, 80) : lieu ? vus().filter(F.passe) : [...MORTS, ...REP].filter(ici), A = m ? [...FAM].filter(([n]) => norm(n).includes(m)).slice(0, 6) : [];
+  const page = [sId, niv, ou, onglet, m, F.noms()].join("|"), l = q(".ct-liste"), nf = F.actifs(), res = lieu && !m && nf ? `<button class="ct-l ct-res" data-tout>${icon("filter")}<span><b>${esc(F.noms())}</b></span><em class="pill">SHOW ALL</em></button>` : "";
+  setHtml(l, res + A.map(([n, f]) => `<button class="ct-l" data-a="${esc(n)}">${icon("planet")}<span><b>${esc(n)}</b><small>${esc(f.sous)}</small></span></button>`).join("") + L.map((x) => { const r = vaA(x); return `<button class="ct-l${x === vu ? " on" : ""}" data-k="${x.cle}">${puce(x)}<span><b>${esc(x.n)}</b><small>${sousDe(x)}${auSol(x) ? ' <em data-h="' + x.cle + '"></em>' : ""}</small></span>${r ? `<strong>${moi && x === moi.l && r.km < 1 ? "HERE" : dista(r)}</strong>` : `<em class="pill">${esc(x.p || SYS.get(x.s).n)}</em>`}</button>`; }).join("")
+    + (L.length + A.length ? "" : `<p class="ct-vide">${m ? "Nothing by that name." : lieu && nf ? "No place here has all that." : lieu ? "No known place here." : "No marker here."}</p>`));
   if (page !== pageVue) { pageVue = page; l.scrollTop = 0; }
   setText(q(".ct-nb"), m ? cpt(L.length + A.length, "FOUND", "FOUND") : String(L.length)); setText(q(".ct-cherche .sf-q"), cherche || "A place, a marker or a planet"); setHidden(q(".ct-efface"), !m);
-  const nl = LIEUX.filter((x) => ici(x) && !x.rare).length; setText(q(".ct-titre b"), ou); setText(q(".ct-titre span"), [niv ? (FAM.get(ou) || {}).sous === "Planet" ? "" : (astres[ou] || {}).k : moi && moi.s === sId ? (moi.p ? "You're near " + moi.p : "You're in this system") : "", nl ? (nl > 1 ? `${nl} places` : `${nl} place`) : "", reperesDe(ici)].filter(Boolean).join(" · "));
+  setHidden(q(".ct-filtrer"), !lieu); setClass(q(".ct-filtrer"), "btn ct-filtrer" + (nf || tri ? " on" : "")); setText(q(".ct-filtrer span"), nf ? "FILTERS · " + nf : "FILTERS");
+  for (const e of root.querySelectorAll(".ct-liste, .ct-tout > .ct-pied")) setHidden(e, tri); for (const e of root.querySelectorAll(".ct-tri, .ct-fpied")) setHidden(e, !tri);
+  const nl = vus().filter(F.passe).length; if (tri) { setHtml(q(".ct-tri"), F.touches(vus())); setHidden(q(".ct-ftout"), !nf); setText(q(".ct-fvoir span"), !nf ? "BACK TO THE LIST" : nl > 1 ? `SEE THE ${nl} PLACES` : nl ? "SEE THE PLACE" : "SEE THE LIST"); }
+ setText(q(".ct-titre b"), ou); setText(q(".ct-titre span"), [niv ? (FAM.get(ou) || {}).sous === "Planet" ? "" : (astres[ou] || {}).k : moi && moi.s === sId ? (moi.p ? "You're near " + moi.p : "You're in this system") : "", nl ? (nl > 1 ? `${nl} places` : `${nl} place`) : "", reperesDe(ici)].filter(Boolean).join(" · "));
   setHtml(q(".ct-retour"), niv ? `${niv === 2 && avecLunes(pl) ? `<button class="btn" data-n="1">${icon("back")}${esc(pl)}</button>` : ""}<button class="btn" data-n="0">${icon("back")}${esc(s.n)}</button>` : [...SYS.values()].map((x) => `<button class="btn${x.id === sId ? " on" : ""}" data-s="${x.id}">${esc(x.n)}</button>`).join(""));
   ouToi();
   const jour = niv === 2 && !!(astres[astre] || {}).soleil; for (const b of root.querySelectorAll(".ct-av")) setHidden(b, !jour); setClass(q(".ct-nuit"), "btn ct-nuit" + (nuit ? " on" : "")); setClass(q(".ct-roc"), "btn ct-roc" + (cailloux ? " on" : ""));
@@ -144,9 +156,9 @@ function ouToi() {
 }
 function fiche() {
   const x = vu, v = !!P.guide.vers; setHidden(q(".ct-vers"), !v); setHidden(q(".ct-tout"), v); if (v) return;
-  setHidden(q(".ct-fiche"), !x); if (!x) return;
-  const sol = x.lat != null; setHtml(q(".ct-dit"), `<b>${esc(x.n)}</b><span>${x.mort ? sousDe(x) : sol ? `${K.nord(x)} · ${K.est(x)}${x.id && K.altitude(x) ? " · " + K.altitude(x) : ""}` : sousDe(x)}</span><em data-r></em>`);
-  setHidden(q(".ct-aller"), !auSol(x)); setHidden(q(".ct-copier"), !sol); setHidden(q(".ct-change"), !x.id || !!x.mort); setHidden(q(".ct-oublie"), !x.mort);
+  const sv = x && F.dit(x), tri = trie && onglet === "lieux"; setHidden(q(".ct-fiche"), !x || tri); setHidden(q(".ct-sv"), !sv || tri); setText(q(".ct-sv"), sv || ""); if (!x) return;
+  const sol = x.lat != null; setHtml(q(".ct-dit"), `<b>${esc(x.n)}</b><span>${x.mort ? sousDe(x) : x.sousEsp ? esc(x.sousEsp) : sol ? `${K.nord(x)} · ${K.est(x)}${x.id && K.altitude(x) ? " · " + K.altitude(x) : ""}` : sousDe(x)}</span><em data-r></em>`);
+  setHidden(q(".ct-aller"), !suivable(x)); setHidden(q(".ct-copier"), !sol); setHidden(q(".ct-change"), !x.id || !!x.mort); setHidden(q(".ct-oublie"), !x.id);
 }
 // L'heure de chaque lieu visible dans la liste, et celle du lieu choisi
 function heures() {
@@ -158,12 +170,20 @@ function heures() {
 const trouve = (cle) => (cle[0] === "r" ? REP : cle[0] === "m" ? MORTS : LIEUX).find((x) => x.cle === cle);
 // « Aller » : la distance et l'azimut, dès que Helm sait d'où tu pars (core/hud.js les met par-dessus le jeu)
 function boussole() {
-  const g = P.guide.vers; if (!g) return;
+  const g = P.guide.vers; if (!g) return; setHidden(q(".ct-ruban"), !!g.xyz); if (g.xyz) return versLoin(g);
   const r = P.trajet(), cap = r ? r.regarde : P.cap(), e = r && cap != null ? K.demi(r.cap - cap) : null, face = e != null && Math.abs(e) < EN_FACE, la = !!r && !!r.ici.exact && r.km < 0.1, az = r ? `BEARING ${String(Math.round(r.cap) % 360).padStart(3, "0")}°` : "", d = r && K.distance(r.km);
   setText(q(".ct-vn"), g.n); setText(q(".ct-vs"), [g.p, K.nord(g), K.est(g)].join(" · "));
   setHtml(q(".ct-vd"), d ? `${r.ici.exact && r.ici.km < 0.05 ? "" : "≈ "}${d[0]}<small> ${d[1]}</small>` : "–"); setText(q(".ct-vc"), !r ? "" : la ? "YOU'RE HERE" : e == null ? az : `${az} · ${face ? "AHEAD" : `${Math.round(Math.abs(e))}° À ${e > 0 ? "RIGHT" : "LEFT"}`}`); setClass(q(".ct-vc"), "ct-vc" + (face || la ? " ok" : ""));
   setText(q(".ct-vq"), !r ? (moi && moi.p === g.p ? "Tap MY POSITION: Helm asks the game for it" : `You're not on ${g.p}`) : r.ici.exact ? `Position read ${P.depuisQuand(r.ici.at)}${r.ici.km > 0.05 ? ", estimated since" : ""}` : `Measured from ${r.ici.n}. To be precise, tap MY POSITION`);
   const v = q(".ct-ruban"); ruban(v.getContext("2d"), v.width, v.height, cap == null && r ? r.cap : cap, r && cap != null ? r.cap : null);
+}
+
+// Dans l'espace, le jeu ne donne pas l'orientation du vaisseau : la distance, l'écart de ta route depuis la position d'avant, et où il est dans le ciel
+function versLoin(g) {
+  const r = P.versEspace(g), d = r && K.espaceDit(r.m), route = r ? P.ditRoute(r) : "", bon = !!r && (r.la || (r.axe != null && r.axe < EN_FACE));
+  setText(q(".ct-vn"), g.n); setText(q(".ct-vs"), g.sousEsp || ""); setHtml(q(".ct-vd"), d ? `${r.relire ? "≈ " : ""}${d[0]}<small> ${d[1]}</small>` : "–");
+  setText(q(".ct-vc"), !r ? "" : r.saute ? `JUMP TO ${r.saute.toUpperCase()} FIRST` : (route || P.ditCiel(r)).toUpperCase()); setClass(q(".ct-vc"), "ct-vc loin" + (bon ? " ok" : ""));
+  const b = P.saut(); setText(q(".ct-vq"), !r && b && b.etat === "saute" ? "Jumping: the distance comes back when you drop out" : !r ? (P.pingVu() ? "Send a ping, or tap MY POSITION" : "Tap MY POSITION: Helm asks the game for it") : r.estime ? (P.pingVu() ? "From your jump. Send a ping to get it exact" : "From your jump. Tap MY POSITION to get it exact") : [route && !r.la ? P.ditCiel(r) : "", `Position read ${P.depuisQuand(r.at)}`].filter(Boolean).join(" · "));
 }
 
 // ------------------------------------------------------------------ d'un niveau à l'autre
@@ -186,7 +206,7 @@ function va(n, p = pl, a = astre, s = sId) {
   if (p !== pl) rot[1] = 0;
   if (file.length) pas(); else { reveille(); maj(); }
 }
-function choisis(x) { vu = x; G.libre = true; if (x.mort && !auSol(x)) { if (x.p) va(1, FAM.get(x.p).p, x.p, x.s); else va(0, "", "", x.s); } else if (x.lag || x.esp || x.cei) va(0, pl, astre, x.s); else va(2, FAM.get(x.p).p, x.p, x.s); montre(); }
+function choisis(x) { vu = x; G.libre = true; trie = false; if (x.mort && !auSol(x)) { if (x.p) va(1, FAM.get(x.p).p, x.p, x.s); else va(0, "", "", x.s); } else if (x.xyz || x.lag || x.esp || x.cei || x.saut) va(0, pl, astre, x.s); else va(2, FAM.get(x.p).p, x.p, x.s); montre(); }
 const montre = () => { const e = q(".ct-l.on"), l = q(".ct-liste"); if (e) l.scrollTop = e.offsetTop - l.clientHeight / 2 + 24; };
 
 // La carte va d'elle-même à l'astre où tu es quand il change. Pas pendant une minute après que tu l'as touchée, ni vers un lieu suivi
@@ -203,22 +223,22 @@ async function demande(v) {
   const lis = () => REP.find((r) => r.n === n) || LIEUX.find((r) => r.n === n); let x = lis(); const f = FAM.get(n), s = [...SYS.values()].find((y) => y.n === n);
   if (!x && !f && !s) { await reperes(); x = lis(); } cherche = ""; P.va(null);
   if (f && !(x && x.id)) { vu = null; va(f.p === n ? 1 : 2, f.p, n, f.s); }
-  else if (x) { onglet = x.id ? "reperes" : "lieux"; onglets(onglet); choisis(x); if (a === "vers" && auSol(x)) { P.va(x); maj(); taille(); boussole(); } }
+  else if (x) { onglet = x.id ? "reperes" : "lieux"; onglets(onglet); choisis(x); if (a === "vers" && suivable(x)) { P.va(x); maj(); taille(); boussole(); } }
   else if (s) { vu = null; va(0, "", "", s.id); }
 }
 
 // ------------------------------------------------------------------ le dessin
 const suite = () => reveille(400);
 function dessine(ms) {
-  const t = ms / 1000, tr = ms < fin, e = { t, vu, roches: cailloux, nuit, ms: quand(), pret: suite, moi: null }, c = (i) => { const x = C2[i].getContext("2d"); x.setTransform(C2[i].width / LA, 0, 0, C2[i].height / HA, 0, 0); return x; }, b = leBond(), la = moi && moi.s === sId && !(b && b.cale == null), T = laTournee(), D = MORTS.filter((x) => x.s === sId).map((x) => ({ cle: x.cle, a: x.a, on: x === vu })), chez = la ? (moi.p ? { p: moi.p, l: moi.l ? moi.l.n : "" } : moi.x ? { x: moi.x } : null) : null;
+  const t = ms / 1000, tr = ms < fin, e = { t, vu, roches: cailloux, nuit, ms: quand(), pret: suite, moi: null, passe: F.actifs() ? F.passe : null }, c = (i) => { const x = C2[i].getContext("2d"); x.setTransform(C2[i].width / LA, 0, 0, C2[i].height / HA, 0, 0); return x; }, b = leBond(), es = P.espace(), ou = es && es.s === sId && !(moi && moi.p) ? K.polaire(es.x) : null, la = moi && moi.s === sId && !(b && b.cale == null), T = laTournee(), D = MORTS.filter((x) => x.s === sId).map((x) => ({ cle: x.cle, a: x.a, on: x === vu })), chez = la ? (moi.p ? { p: moi.p, l: moi.l ? moi.l.n : "" } : moi.x ? { x: moi.x } : null) : null;
   // Par-dessus le dessin : ta tournée, puis les crânes. h : l'astre qui compte sur cette vue
   const dessus = (k, h) => { const x = C2[k].getContext("2d"); if (T.length) tournee(x, touche[k], T, chez, h, t, !b); if (D.length) cranes(x, touche[k], D, h); };
-  if (niv === 0 || tr) { touche[0] = systeme(c(0), { ...e, s: sys(), rot: rot[0], moi: la ? { p: moi.p && FAM.get(moi.p).p, x: moi.x } : null, stations: stationsDe, saut: surSysteme(b), reperes: (n) => reperesDe((x) => FAM.get(x.p).p === n) }); dessus(0, (p) => (FAM.get(p) || {}).p); }
-  if ((niv === 1 || (tr && niv === 0) || (tr && niv === 2)) && pl && avecLunes(pl)) { touche[1] = lunes(c(1), { ...e, p: sys().planetes.find((x) => x.n === pl), astres, rot: rot[1], moi: la ? { p: moi.p } : null, stations: stationsDe, saut: b && b.pres === pl ? b : null, reperes: (n) => reperesDe((x) => x.p === n), loin: (n) => REP.filter((x) => x.p === n && x.dist != null).slice(0, 4) }); dessus(1, (p) => p); }
+  if (niv === 0 || tr) { touche[0] = systeme(c(0), { ...e, s: sys(), rot: rot[0], moi: ou ? { ou } : la ? { p: moi.p && FAM.get(moi.p).p, x: moi.x } : null, stations: stationsDe, loin: REP.filter((x) => x.xyz && x.s === sId).map((x) => ({ ...x, ...K.polaire(x.xyz), on: !!vu && vu.id === x.id })), saut: surSysteme(b), reperes: (n) => sousAstre((x) => FAM.get(x.p).p === n) }); dessus(0, (p) => (FAM.get(p) || {}).p); }
+  if ((niv === 1 || (tr && niv === 0) || (tr && niv === 2)) && pl && avecLunes(pl)) { touche[1] = lunes(c(1), { ...e, p: sys().planetes.find((x) => x.n === pl), astres, rot: rot[1], moi: la ? { p: moi.p } : null, stations: stationsDe, saut: b && b.pres === pl ? b : null, reperes: (n) => sousAstre((x) => x.p === n), loin: (n) => REP.filter((x) => x.p === n && x.dist != null && !(x.xyz && x.dist > 15e4)).slice(0, 4) }); dessus(1, (p) => p); }
   if ((niv === 2 || tr) && astre) deProche(c(2), t, e);
 }
 function deProche(c, t, e) {
-  const x = vu && vu.p === astre && auSol(vu) ? vu : null, sol = LIEUX.filter((y) => y.p === astre && auSol(y)), rep = [...REP, ...MORTS].filter((y) => y.p === astre && auSol(y)), chez = moi && moi.p === astre ? moi.l : null, d = P.depuis(astre), toi = d && d.exact ? { ...d, o: d.alt > P.rayon(astre) * 20 ? Math.min(1.12, 1 + d.alt / 1000 / P.rayon(astre)) : 0 } : chez;
+  const x = vu && vu.p === astre && auSol(vu) ? vu : null, chez = moi && moi.p === astre ? moi.l : null, sol = LIEUX.filter((y) => y.p === astre && auSol(y) && (F.passe(y) || y === x || y === chez)), rep = [...REP, ...MORTS].filter((y) => y.p === astre && auSol(y)), d = P.depuis(astre), toi = d && d.exact ? { ...d, o: d.alt > P.rayon(astre) * 20 ? Math.min(1.12, 1 + d.alt / 1000 / P.rayon(astre)) : 0 } : chez;
   if (G.nom !== astre) { const o = x || toi || rep[0] || sol[0]; Object.assign(G, { nom: astre, depuis: t, libre: true, lon: o ? o.lon : 0, lat: 6, t }); }
   const dt = Math.min(0.2, Math.max(0, t - (G.t || t))); G.t = t;
   if (G.libre) { const o = x || toi || rep[0] || sol[0] || { lat: 0, lon: 0 }, k = 1 - Math.exp(-dt * 1.9), b = o.lat * 0.6 + 6; G.lon += K.demi(o.lon + 10 * Math.sin(t * 0.25) - G.lon) * k; G.lat = Math.abs(b - G.lat) < 0.05 ? b : G.lat + (b - G.lat) * k; }
@@ -259,12 +279,13 @@ async function ajoute(r, note) {
 async function poseIci() {
   await P.demandeSiBesoin(); if (!visible) return;
   const p = moi && moi.p, e = P.exacte(); if (e) return ajoute({ p: e.p, lat: e.lat, lon: e.lon, alt: Math.max(0, Math.round(e.alt)) }, e.km > 0.2 ? "Position estimated from your speed and heading" : `Position read ${P.depuisQuand(e.at)}`);
+  const es = P.espace(), r = es && P.repereEspace(es.x, es.s || (moi ? moi.s : sId)); if (r) return ajoute(r, `Position read ${P.depuisQuand(es.at)}`);
   if (moi && moi.l) return ajoute({ p, lat: moi.l.lat, lon: moi.l.lon }, `Taken at ${moi.l.n}`);
   ajoute({ p: p || (niv === 2 ? astre : "") }, "The game didn't give your position: enter it by hand");
 }
 async function colle() {
-  const t = await window.helm.app.clipboard(), r = K.lisLigne(t, [...FAM.keys()]); if (r) return ajoute(r);
-  if (K.lisPosition(t)) return P.dis(await P.lue(t));
+  const t = await window.helm.app.clipboard(), r = K.lisLigne(t, [...FAM.keys()]); if (r && r.xyz) return ajoute({ ...r, ...P.repereEspace(r.xyz, FAM.get(r.p).s) }); if (r) return ajoute(r);
+  if (K.lisPosition(t)) { const c = await P.repereDe(t, sId), l = !c || c.neuve ? await P.lue(t) : null; return c ? ajoute(c.r, c.note) : P.dis(l); }
   toast("Copy a marker's line first, for example: The cave · Daymar · 12.43 N · 45.21 W", "warn");
 }
 
@@ -282,25 +303,28 @@ function mount(el) {
       <div class="ct-titre"><b></b><span></span></div><div class="ct-retour"></div><div class="ct-bas"><span class="pill ct-etat"></span><button class="btn ct-lire">${icon("pin")}MY POSITION</button></div>
       <div class="ct-jour"><button class="btn ct-nuit">DAY / NIGHT</button><button class="btn ct-roc">ASTEROIDS</button><button class="btn ct-tour">ROUTE</button><button class="btn ct-av ct-plus">+ 30 MIN</button><button class="btn ct-av ct-now">NOW</button><span class="ct-av ct-quand"></span></div></div>
     <div class="ct-cote card"><div class="ct-tout"><div class="ct-haut"><div class="ct-onglets"></div><span class="pill ct-nb"></span></div>
-        <div class="ct-rech"><button class="search-field ct-cherche">${icon("search")}<span class="sf-q"></span></button><button class="btn icon-only ct-efface" aria-label="Clear">${icon("close")}</button></div><div class="ct-liste"></div>
-        <div class="ct-fiche"><div class="ct-dit"></div><button class="btn icon-only ct-change" aria-label="Edit">${icon("edit")}</button><button class="btn icon-only ct-oublie" aria-label="Delete">${icon("trash")}</button><button class="btn icon-only ct-copier" aria-label="Copy">${icon("copy")}</button><button class="btn primary ct-aller">GO</button></div>
+        <div class="ct-rech"><button class="search-field ct-cherche">${icon("search")}<span class="sf-q"></span></button><button class="btn icon-only ct-efface" aria-label="Clear">${icon("close")}</button><button class="btn ct-filtrer">${icon("filter")}<span></span></button></div><div class="ct-liste"></div><div class="ct-tri" hidden></div>
+        <div class="ct-fiche"><div class="ct-dit"></div><button class="btn icon-only ct-change" aria-label="Edit">${icon("edit")}</button><button class="btn icon-only ct-oublie" aria-label="Delete">${icon("trash")}</button><button class="btn icon-only ct-copier" aria-label="Copy">${icon("copy")}</button><button class="btn primary ct-aller">GO</button></div><p class="ct-sv" hidden></p>
+        <div class="ct-pied ct-fpied" hidden><button class="btn ct-ftout">SHOW ALL</button><button class="btn primary ct-fvoir"><span></span></button></div>
         <div class="ct-pied"><button class="btn ct-ici">${icon("plus")}HERE</button><button class="btn ct-main">${icon("edit")}MANUAL</button><button class="btn ct-coller">${icon("copy")}PASTE</button></div></div>
       <div class="ct-vers" hidden><span class="label">TO</span><b class="ct-vn"></b><span class="ct-vs"></span><canvas class="ct-ruban" height="112"></canvas><b class="ct-vd num"></b><b class="ct-vc"></b><span class="ct-vq"></span><em data-r></em><div class="ct-pied"><button class="btn ct-vcopie">${icon("copy")}COPY</button><button class="btn primary ct-stop">${icon("stop")}STOP</button></div></div></div></div>`;
   C2 = [...el.querySelectorAll(".ct-scene canvas")]; peint = globe(); C2.forEach(doigt); el.addEventListener("pointerdown", garde, true);
-  onglets = segmented(q(".ct-onglets"), [{ id: "lieux", label: "GAME PLACES" }, { id: "reperes", label: "MY MARKERS" }], onglet, (v) => { onglet = v; mem.set("carte.onglet", v); cherche = ""; if (vu && !!vu.id !== (v === "reperes")) vu = null; maj(); reveille(); });
-  onTap(q(".ct-liste"), ".ct-l", (b) => { if (b.dataset.k) return choisis(trouve(b.dataset.k)); const f = FAM.get(b.dataset.a); vu = null; va(f.p === b.dataset.a ? 1 : 2, f.p, b.dataset.a, f.s); });
+  onglets = segmented(q(".ct-onglets"), [{ id: "lieux", label: "GAME PLACES" }, { id: "reperes", label: "MY MARKERS" }], onglet, (v) => { onglet = v; mem.set("carte.onglet", v); cherche = ""; trie = false; if (vu && !!vu.id !== (v === "reperes")) vu = null; maj(); reveille(); });
+  onTap(q(".ct-liste"), ".ct-l", (b) => { if (b.dataset.k) return choisis(trouve(b.dataset.k)); if (b.dataset.tout != null) { F.efface(); maj(); return reveille(); } const f = FAM.get(b.dataset.a); vu = null; va(f.p === b.dataset.a ? 1 : 2, f.p, b.dataset.a, f.s); });
   q(".ct-liste").addEventListener("scroll", () => heures(), { passive: true });
   onTap(q(".ct-retour"), "button", (b) => { vu = null; if (b.dataset.s) va(0, "", "", b.dataset.s); else va(Number(b.dataset.n)); });
-  const chercher = async () => { const v = await keyboard({ title: "Search the map", value: cherche, ico: "search", okLabel: "Search", suggest: (t) => { const m = norm(t); return m.length < 2 ? [] : [...FAM.keys(), ...REP.map((x) => x.n), ...LIEUX.map((x) => x.n)].filter((n) => norm(n).includes(m)).slice(0, 8); } }); if (v != null) { cherche = v.trim(); maj(); } };
+  const chercher = async () => { const v = await keyboard({ title: "Search the map", value: cherche, ico: "search", okLabel: "Search", suggest: (t) => { const m = norm(t); return m.length < 2 ? [] : [...FAM.keys(), ...REP.map((x) => x.n), ...LIEUX.map((x) => x.n)].filter((n) => norm(n).includes(m)).slice(0, 8); } }); if (v != null) { cherche = v.trim(); trie = false; maj(); } };
+  tap(q(".ct-filtrer"), () => { trie = !trie; if (trie) cherche = ""; maj(); }); onTap(q(".ct-tri"), "[data-f]", (b) => { F.bascule(b.dataset.f); if (vu && !vu.id && !F.passe(vu)) vu = null; maj(); reveille(); });
+  tap(q(".ct-ftout"), () => { F.efface(); maj(); reveille(); }); tap(q(".ct-fvoir"), () => { trie = false; maj(); });
   tap(q(".ct-cherche"), chercher); tap(q(".ct-efface"), () => { cherche = ""; maj(); });
   tap(q(".ct-nuit"), () => { nuit = !nuit; mem.set("carte.nuit", nuit); maj(); reveille(); }); tap(q(".ct-roc"), () => { cailloux = !cailloux; mem.set("carte.roches", cailloux); maj(); reveille(); });
-  tap(q(".ct-tour"), () => { tourVue = !tourVue; mem.set("carte.tournee", tourVue); maj(); reveille(); }); tap(q(".ct-oublie"), () => { const x = vu; if (!x || !x.mort) return; vu = null; if (P.guide.vers && P.guide.vers.id === x.id) P.va(null); M.efface(x.id); });
+  tap(q(".ct-tour"), () => { tourVue = !tourVue; mem.set("carte.tournee", tourVue); maj(); reveille(); }); tap(q(".ct-oublie"), () => { const x = vu; if (!x || !x.id) return; if (!x.mort) return supprime(x); vu = null; if (P.guide.vers && P.guide.vers.id === x.id) P.va(null); M.efface(x.id); });
   bus.on("morts", () => { if (!pret) return; lesMorts(); if (visible) { maj(); reveille(); } }); bus.on("cargo", () => { if (visible && pret) { maj(); reveille(); } });
   tap(q(".ct-plus"), () => { avance += 30; nuit = true; maj(); reveille(); }); tap(q(".ct-now"), () => { avance = 0; maj(); reveille(); });
-  tap(q(".ct-lire"), async () => { const r = await P.demande(); if (r && visible && P.saut()) { main = 0; suisBond(); } else if (r && r.ok && visible) { main = 0; if (!P.guide.vers) suis(true); else boussole(); } });
+  tap(q(".ct-lire"), async () => { const r = await P.demande(); if (r && visible && P.saut()) { main = 0; suisBond(); } else if (r && (r.ok || r.espace) && visible) { main = 0; if (P.guide.vers) boussole(); else if (r.ok || !SYS.has(r.s)) suis(true); else { vu = null; cherche = ""; va(0, "", "", r.s); } } });
   bus.on("saut", (b) => { if (b) suisBond(); else if (visible) maj(); });
-  tap(q(".ct-aller"), () => { P.va(vu); maj(); taille(); boussole(); if (P.surAstre(vu.p)) P.demandeSiBesoin(60e3); }); tap(q(".ct-stop"), () => { P.va(null); maj(); }); tap(q(".ct-vcopie"), () => copie(P.guide.vers));
-  bus.on("position", () => { if (visible) { suisMoi(true); suis(); reveille(); } }); bus.on("guide", () => { if (visible) fiche(); });
+  tap(q(".ct-aller"), () => { P.va(vu); maj(); taille(); boussole(); if (vu.xyz || P.surAstre(vu.p)) P.demandeSiBesoin(60e3); }); tap(q(".ct-stop"), () => { P.va(null); maj(); }); tap(q(".ct-vcopie"), () => copie(P.guide.vers));
+  bus.on("position", () => { if (visible) { suisMoi(true); suis(); reveille(); } }); bus.on("guide", () => { if (visible) fiche(); }); bus.on("espace", () => { if (visible && pret) { maj(); reveille(); } });
   tap(q(".ct-copier"), () => copie(vu)); tap(q(".ct-change"), () => ajoute(vu)); tap(q(".ct-ici"), poseIci); tap(q(".ct-main"), () => ajoute({ p: niv === 2 ? astre : "" })); tap(q(".ct-coller"), colle);
   new ResizeObserver(taille).observe(q(".ct-vue"));
   C.onChange(() => charge().then(() => { va(0); }).catch((e) => console.error("[carte]", e))); C.onEtat((e) => { etat = e; if (visible) maj(); }); C.onReperes(() => reperes().then(maj));

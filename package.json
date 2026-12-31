@@ -1,7 +1,7 @@
 {
   "name": "helm-panel",
   "productName": "Helm",
-  "version": "0.6.31.2",
+  "version": "0.6.35.0",
   "private": true,
   "description": "Tableau de bord tactile non officiel pour Star Citizen (télémétrie locale, stock, pupitre, PC). Projet indépendant, ni approuvé ni soutenu par RSI ou Cloud Imperium Games.",
   "main": "src/main/depart.js",

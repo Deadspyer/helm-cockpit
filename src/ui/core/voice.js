@@ -4,6 +4,7 @@
 import { bus, mem } from "./util.js";
 import { S } from "./store.js";
 import { toast } from "./ui.js";
+import { perdue } from "./absente.js";
 
 let nvWarned = false;
 let last = { text: "", at: 0 };
@@ -24,6 +25,7 @@ export async function speak(text, { force = false, patience = 0, limite = 0 } = 
   // Pas deux fois la même phrase en 4 s
   if (!force && text === last.text && performance.now() - last.at < 4000) return;
   last = { text, at: performance.now() };
+  if (perdue()) return speakSystem(text, { force });
   if (mode === "win") return speakWindows(text);
   // Voix naturelle (aussi pour un ancien réglage « VoiceAttack ») : un second essai si elle a raté
   const max = limite || (force ? 25000 : 8000);
@@ -104,9 +106,9 @@ export const voixEnCours = () => live.size > 0 || !!(window.speechSynthesis && s
 // « Tais-toi » : coupe la phrase en cours, oublie celles en attente et celles encore en fabrication (gen a changé)
 export function silence() {
   gen++;
-  for (const s of live) { try { s.stop(); } catch {} }
-  live.clear();
+  for (const s of [...live]) { if (s.tient) continue; try { s.stop(); } catch {} live.delete(s); }
   try { speechSynthesis.cancel(); } catch {}
+  bus.emit("silence");
 }
 
 // Communication externe : la voix d'Iris part aussi dans ce nœud (réglé par externe.js), sinon seulement dans le casque
@@ -177,13 +179,29 @@ function chainFx(ac, radio) {
   return hp;
 }
 
+// Son iris suit sa voix (core/iris-oeil.js), et seulement la sienne : on écoute à côté de la sortie, sans rien y changer
+let suivi = null, sienne = 0;
+export const suitVoix = () => (sienne > 0 ? suivi : null);
+function ecouteur(ac) { if (!suivi) { suivi = ac.createAnalyser(); suivi.fftSize = 2048; suivi.smoothingTimeConstant = 0.3; } return suivi; }
+// Elle fredonne (core/fredon.js) : son iris suit aussi, plus doucement → la fonction qui arrête
+export function montreVoix(src) { const ac = audio(), g = ac.createGain(); g.gain.value = 0.45; src.connect(g); g.connect(ecouteur(ac)); sienne++; let fini = false; return () => { if (!fini) { fini = true; sienne--; g.disconnect(); } }; }
+// Une scène avec son propre son (core/reveil.js), dans le casque seulement. Tant qu'elle dure, les annonces attendent ; « stop » ne la coupe pas
+// → { an : ce qu'on entend, t() : où en est le son, en secondes }
+export function joueScene(buf, fini) {
+  const ac = audio(), src = ac.createBufferSource(), g = ac.createGain(), an = ac.createAnalyser(), debut = ac.currentTime + 0.06; let ok;
+  an.fftSize = 2048; an.smoothingTimeConstant = 0.3; src.buffer = buf; src.connect(an); src.connect(g); g.connect(ac.destination); g.gain.value = vol();
+  const jouee = new Promise((r) => { ok = r; }); chain = chain.catch(() => {}).then(() => jouee);
+  src.tient = true; entre(src); src.onended = () => { src.disconnect(); g.disconnect(); sort(src); ok(); fini(); }; src.start(debut);
+  return { an, t: () => ac.currentTime - debut - (ac.outputLatency || 0) };
+}
 function play(ac, buf) {
   return new Promise((resolve) => {
     const src = ac.createBufferSource();
     src.buffer = buf;
     src.connect(chainFx(ac, S("voice.radio", false)));
+    src.connect(ecouteur(ac)); sienne++;
     entre(src);
-    src.onended = () => { sort(src); resolve(); };
+    src.onended = () => { sienne--; src.disconnect(); sort(src); resolve(); };
     src.start();
   });
 }

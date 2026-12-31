@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Chargement d'un modèle 3D de vaisseau (fichier .glb gardé sur ce PC), pour l'hologramme de BORD et pour HANGAR.
+// Chargement d'un modèle 3D de vaisseau (fichier .glb gardé sur ce PC), pour l'hologramme de COCKPIT et pour HANGAR.
 import * as THREE from "three";
 import { GLTFLoader } from "../../../node_modules/three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "../../../node_modules/three/examples/jsm/loaders/DRACOLoader.js";

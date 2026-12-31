@@ -8,17 +8,18 @@ const path = require("path");
 const { EventEmitter } = require("events");
 const { safeStorage } = require("electron");
 
-const SECRET_KEYS = ["passphrase", "discordSecret", "discordToken", "spotifyToken", "maVoix", "tablettes"];
+const SECRET_KEYS = ["passphrase", "discordSecret", "discordToken", "spotifyToken", "maVoix", "tablettes", "iaChatgpt", "iaMistral", "iaClaude", "iaOpenrouter"];
 // Réglages propres à ce PC : vidés dans un profil exporté, jamais remplacés par ceux d'un profil importé
 // (l'adresse du jeu surtout : la phrase de liaison part à cette adresse ; un module allumé, lui, se télécharge)
 const LOCAUX = ["game.address", "modules", "scan.display", "binds.file", "binds.dir", "binds.depart", "spotify.clientId", "discord.clientId",
-  "display.target", "display.winBounds", "display.startWithWindows", "assistant.mic", "assistant.micLabel", "assistant.maVoix", "assistant.proche", "assistant.force", "assistant.ecart", "externe.out", "externe.outLabel", "headtrack.camera", "headtrack.cameraLabel", "headtrack.centerPad", "assistant.mutePad", "position.pad", "headtrack.imported", "accueil", "tablette", "hud.ecran", "clips.dossier", "clips.padGarde", "clips.padRec", "veille.fichier", "pc.hwinfoPid"];
+  "display.target", "display.winBounds", "display.startWithWindows", "assistant.mic", "assistant.micLabel", "assistant.maVoix", "assistant.proche", "assistant.force", "assistant.ecart", "externe.out", "externe.outLabel", "headtrack.camera", "headtrack.cameraLabel", "headtrack.centerPad", "assistant.mutePad", "assistant.iaOu", "assistant.iaMachine", "ligne", "position.pad", "position.pingPad", "headtrack.imported", "accueil", "tablette", "hud.ecran", "clips.dossier", "clips.padGarde", "clips.padRec", "veille.fichier", "pc.hwinfoPid"];
 
 const DEFAULTS = {
   version: 6,
   game: { address: "127.0.0.1:2942", enabled: true },
-  accueil: { liaisons: false, images60: false, jeu: "" }, // déjà vus : la fenêtre « Relier Discord et Spotify », le guide des 60 images, la version du jeu
-  display: { target: "auto", scale: "1", themeShip: true, theme: "helm", windowed: false, noFocus: true, souris: false, hideTaskbar: true, startWithWindows: false, keepAwake: false, winBounds: null, explain: false, boot: true, bootSound: true, bootVol: 0.8 },
+  accueil: { tuto: 0, liaisons: false, images60: false, histoire: 0, jeu: "" }, // déjà vus : « Bien démarrer » (nombre de fois), la fenêtre « Relier Discord et Spotify », le guide des 60 images, la fiche du personnage (nombre de fois), la version du jeu
+  maj: { helm: true }, // au démarrage, Helm regarde si une version plus récente est en ligne
+  display: { target: "auto", scale: "1", themeShip: true, theme: "helm", windowed: false, noFocus: true, hideTaskbar: true, startWithWindows: false, keepAwake: false, winBounds: null, explain: false, boot: true, bootSound: true, bootVol: 0.8 },
   // Écran de veille : scenes | fichier | rien ; minutes sans toucher Helm ; scènes laissées de côté ; image ou vidéo du joueur
   veille: { quoi: "scenes", min: "10", sans: [], fichier: "" },
   // Navigation automatique : "idle" = seulement si l'écran n'a pas été touché depuis idleSec
@@ -30,7 +31,9 @@ const DEFAULTS = {
   // jeuLibre : en jeu, ni voix fabriquée ni IA locale, seulement les phrases déjà enregistrées
   voice: { mode: "neural", approachCallouts: true, gearCallout: true, volume: 0.7, radio: false, reverb: "light", reverbAmt: 12, approachBeep: true, beepVol: 0.15, radioVol: 0.7, sayAs: [], system: "systeme", jeuLibre: false },
   // Assistante de bord : caractère, bavardage, questions, réponses à la voix, IA locale (Ollama)
-  assistant: { enabled: true, name: "Iris", temper: "elegante", callMe: "captain", pseudo: "", pseudoSay: "", chatter: "normal", followSec: 8, questions: true, voiceAnswers: true, useBrain: true, voiceCommands: true, model: "", wake: true, mic: "", micLabel: "", muteDiscord: true, aiCommands: true, portrait: true, histoireDiscord: false, maVoix: false, maVoixNiveau: "normal", proche: false, procheNiveau: "normal", force: 0, ecart: 0, bruit: true, bruitNiveau: "normal", mutePad: null },
+  assistant: { enabled: true, name: "Iris", temper: "elegante", callMe: "captain", pseudo: "", pseudoSay: "", chatter: "normal", followSec: 8, sousTitres: true, questions: true, voiceAnswers: true, useBrain: true, voiceCommands: true, model: "", wake: true, mic: "", micLabel: "", muteDiscord: true, aiCommands: true, bulle: "oeil", histoireDiscord: false, feteDiscord: true, maVoix: false, maVoixNiveau: "normal", proche: false, procheNiveau: "normal", force: 0, ecart: 0, bruit: true, bruitNiveau: "normal", mutePad: null, iaOu: "pc", iaMachine: "" }, // iaOu : où tourne son IA, « pc », « machine » (à l'adresse iaMachine, sur le réseau local) ou « ligne »
+  // L'IA en ligne du joueur (services/ia-ligne.js) : son fournisseur, l'avertissement accepté, le plafond par jour, le compte du jour ; modele : petit ou gratuit, chez OpenRouter ; client et hote : ce que la connexion ChatGPT demande de garder
+  ligne: { qui: "", accord: "", plafond: 30, compte: { jour: "", n: 0 }, modele: "petit", client: "", hote: "" },
   // Ce qu'Iris te rappelle quand tu fermes le jeu (« brancher le casque »)
   session: { rappels: [] },
   // Suivi de la tête intégré : source « clip » (3 LED infrarouges) ou « face » (webcam).
@@ -46,14 +49,14 @@ const DEFAULTS = {
   discord: { clientId: "", goLiveKey: "", muteKey: "", deafKey: "", clipKey: "" },
   spotify: { clientId: "", autoLaunch: true, baisse: true, baisseNiv: 0.3 }, // baisse : la musique descend quand Helm parle et en combat, à ce niveau
   // Radio Fréquence Orbite : un passage toutes les « rythme » chansons (« 2-3 » : deux ou trois, au hasard) ; iris : elle réagit parfois ; partie : la radio parle de ce qui vient d'arriver en jeu ; horsJeu : aussi sans le jeu
-  radio: { enabled: true, rythme: "2-3", volume: 0.7, iris: true, partie: true, horsJeu: false },
+  radio: { enabled: true, rythme: "2-3", volume: 0.7, iris: true, partie: true, horsJeu: false, panneau: true },
   mixer: { hidden: ["Helm", "electron"] },
   social: { chatKey: "enter", showKey: "", charDelayMs: 14, openDelayMs: 140, favorites: ["/wave1", "/salute1", "/agree", "/point2", "/cheer3"], quick: ["o7", "Thanks!", "On my way", "Need help?", "Well played!", "Taking off"] },
   // Triangle d'énergie : raccourcis du jeu, utilisés si le jeu ne propose pas la commande lui-même
   power: { ordre: 0, wpn: "f5", eng: "f6", shd: "f7", reset: "f8", wpnDn: "alt+f5", engDn: "alt+f6", shdDn: "alt+f7", wpnMax: "", wpnMin: "", engMax: "", engMin: "", shdMax: "", shdMin: "", qtUp: "", qtDn: "", radUp: "", radDn: "", coolUp: "", coolDn: "", lifeUp: "", lifeDn: "", mineUp: "", mineDn: "", recupUp: "", recupDn: "", tracUp: "", tracDn: "", pips: 4 },
   // Boucliers et missiles : touches du jeu (pas de commande dans la télémétrie). Boucliers : pavé numérique par défaut du jeu.
   shields: { front: "num8", back: "num2", left: "num4", right: "num6", reset: "num5" },
-  // Hologramme de BORD : boucliers murs | coque | barrettes ; inclinaison leger | moyen | fort avec le manche, dans l'atmosphère
+  // Hologramme de COCKPIT : boucliers murs | coque | barrettes | bulle | lignes | points | facettes | plasma | arcs ; inclinaison leger | moyen | fort avec le manche, dans l'atmosphère
   holo: { shields: "coque", follow: true, tilt: "fort", invert: false },
   missiles: { mode: "", type: "", more: "", less: "" },
   // Combat et minage : touches du jeu (commandes absentes de la télémétrie)
@@ -63,7 +66,7 @@ const DEFAULTS = {
   demarrage: { radio: false, annonces: true },
   // Positions de caméra : la touche tenue, puis le pavé numérique (celles d'origine du jeu). v1 à v9 : y aller, g1 à g9 : l'enregistrer,
   // quand tu leur as donné leur propre touche dans le jeu
-  camera: { tient: "f4", base: "f4+num*" },
+  camera: { tient: "f4", base: "f4+num*", ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((n) => [["v" + n, ""], ["g" + n, ""]])) }, // v : aller à la vue, g : la garder. Vide : la touche à tenir, puis le pavé numérique
   // Enchaîner les étapes (core/suite.js) : un ordre, plusieurs commandes du jeu. Coupé d'origine, sauf radada et chat (il faut sa touche, social.showKey)
   enchaine: { on: false, demarrage: true, radada: false, atterrissage: true, chat: false, repris: 0, aides: ["couple", "esp", "prox"] },
   // Écrans du cockpit (HANGAR › Réglages du vaisseau) : choisir l'écran 1 à 10, puis sa page. Le jeu ne les propose pas en direct
@@ -91,11 +94,11 @@ const DEFAULTS = {
   stock: { source: "auto", unit: "both" },
   tablette: { on: false, port: 2960, adresse: "" }, // Helm sur une tablette du réseau de la maison ; adresse vide : la première carte réseau réelle
   // Notifications par-dessus le jeu. pos : place du bloc, de 0 (à gauche, en haut) à 1 ; transparence du fond ; ecran vide : l'écran principal
-  hud: { on: false, iris: true, alertes: true, notes: true, pos: { x: 1, y: 0.5 }, transparence: 0.15, taille: "1", ecran: "", approche: false, approchePos: { x: 0.5, y: 0.5 }, approcheTaille: "1", cap: true, capPos: { x: 0.5, y: 0.06 }, capTaille: "1" },
+  hud: { on: false, iris: true, alertes: true, notes: true, pos: { x: 1, y: 0.5 }, transparence: 0.15, taille: "1", ecran: "", approche: false, approchePos: { x: 0.5, y: 0.5 }, approcheTaille: "1", cap: true, capPos: { x: 0.5, y: 0.06 }, capTaille: "1", oeil: false, oeilPos: { x: 0, y: 0.5 }, oeilPlaces: "1", oeilPos2: { x: 1, y: 0.5 }, oeilPos3: { x: 0.5, y: 0 }, oeilTaille: "1", oeilQuand: "toujours", oeilTexte: true },
   // Clips vidéo (core/clips.js). quoi : jeu, ecran ; retour en arrière en secondes, 0 : aucun ; dossier vide : Vidéos\Helm ; taille : origine, ou une hauteur en points
   clips: { on: false, quoi: "jeu", retour: "120", dossier: "", qualite: "haute", ips: "60", taille: "origine", format: "h264", jeu: true, iris: true, radio: true, moi: true, padGarde: null, padRec: null, toucheGarde: "", toucheRec: "" },
   carte: { lire: true }, // ta position, quand tu tapes /showlocation dans le jeu
-  position: { touche: "tab", pad: null }, // MA POSITION : une touche du clavier, à pied seulement ; un bouton de manette, partout
+  position: { touche: "tab", pad: null, ping: true, pingPad: null }, // MA POSITION : une touche du clavier, à pied seulement ; un bouton de manette, partout ; ping : chaque ping du jeu la demande aussi. pingPad : ton ping, si le profil du jeu ne le dit pas
   fleetyards: { enabled: true, quality: "lite" },
   scan: { display: null, intervalMs: 600 },
   // Modules choisis à l'installation (voix, écoute et IA locale aussi dans Réglages ; les autres : relancer l'installeur) :
@@ -132,6 +135,9 @@ function ecarts(a, b, base = "") {
   if (objet(a) && objet(b)) return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((k) => ecarts(a[k], b[k], base ? base + "." + k : k));
   return JSON.stringify(a) === JSON.stringify(b) ? [] : [base];
 }
+
+// ChatGPT : un seul secret, plusieurs jetons dedans
+const jetonsDe = (t) => { try { const j = JSON.parse(t); return [j.acces, j.renouvelle]; } catch { return [t]; } };
 
 class Settings extends EventEmitter {
   // db : base SQLite de Helm (table settings + table secrets). Sans base : ancien fichier JSON.
@@ -250,7 +256,7 @@ class Settings extends EventEmitter {
   // Pour les logs seulement : de quoi effacer un secret qu'un message d'erreur citerait
   secretsClairs() {
     // (gardés en mémoire : un déchiffrement par ligne de log serait du gâchis ; setSecret les oublie)
-    if (!this.clairs) this.clairs = Object.keys(this.secrets).filter((k) => k !== "maVoix" && k !== "tablettes").map((k) => this.secret(k)).filter(Boolean);
+    if (!this.clairs) this.clairs = Object.keys(this.secrets).filter((k) => k !== "maVoix" && k !== "tablettes").flatMap((k) => (k === "iaChatgpt" ? jetonsDe(this.secret(k)) : [this.secret(k)])).filter(Boolean);
     return this.clairs;
   }
 
@@ -280,4 +286,4 @@ class Settings extends EventEmitter {
   }
 }
 
-module.exports = { Settings, DEFAULTS };
+module.exports = { Settings, DEFAULTS, LOCAUX, ecarts, lit };

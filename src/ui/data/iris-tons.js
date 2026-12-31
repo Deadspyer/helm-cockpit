@@ -360,6 +360,21 @@ export const SITUATIONS = {
     boudage: { tous: ["Ah. Tu es de retour.", "Tu m'as laissée toute seule. Encore."] },
     colere: { tous: ["Je suis fâchée contre toi. Et maintenant, encore plus.", "Tu n'avais pas le droit de mourir avant de t'excuser."], militaire: ["Vous ne vous en tirerez pas ainsi. Nous avions une discussion en cours."] },
   },
+  // Tu appuies sur QUITTER, puis tu changes d'avis (core/quitter.js). Des phrases courtes : elle a le temps de les finir avant que Helm s'éteigne
+  quitter: {
+    tendresse: { elegante: ["Oh non. Tu t'en vas déjà ?", "Déjà ? On était bien, là.", "Reviens vite. Je garde ta place."], piquante: ["Déjà ? Je ne dis rien. Je regarde par terre.", "Pars. Mais reviens. C'est un ordre."], militaire: ["Vous partez déjà, {c} ? Le poste sera tenu.", "Repos accordé. Revenez en un seul morceau."] },
+    malice: { tous: ["Non, pas le gros bouton !", "Aïe. Tu appuies là où ça fait mal.", "Attends, un voyant est resté allumé. Ah non, c'est moi."], militaire: ["Extinction demandée. Je proteste, pour la forme."] },
+    mesquinerie: { tous: ["Tu pars ? Je vais enfin pouvoir ranger.", "Va. Le grille-pain t'attend.", "Juste quand ça devenait intéressant. Classique."], militaire: ["Départ anticipé. Je le note au dossier."] },
+    boudage: { tous: ["C'est ça. Éteins.", "Tu pars. Quelle surprise.", "Vas-y. Je ne dirai rien. Voilà."] },
+    colere: { tous: ["On n'a pas fini de discuter, toi et moi.", "Partir en pleine dispute. Très élégant."], militaire: ["Vous partez. Le dossier, lui, reste ouvert."] },
+  },
+  reste: {
+    tendresse: { elegante: ["Ah. Tu restes. J'aime mieux ça.", "Merci. Je n'avais pas envie d'éteindre."], piquante: ["Tu restes. Je n'ai pas souri. Enfin, si."], militaire: ["Bien. L'équipage reste au complet."] },
+    malice: { tous: ["Fausse alerte. J'avais déjà fait ma valise.", "Je savais que tu n'oserais pas."], militaire: ["Extinction annulée. Je range mon discours d'adieu."] },
+    mesquinerie: { tous: ["Tu ne sais pas ce que tu veux. J'ai l'habitude.", "Oh. Tu restes. Je venais de m'installer."], militaire: ["Contre-ordre reçu. Un de plus."] },
+    boudage: { tous: ["Ah. Tu restes. Bon."] },
+    colere: { tous: ["Tu restes ? Bien. On va pouvoir s'expliquer."], militaire: ["Vous restez. La discussion reprend."] },
+  },
 };
 
 // Un ordre exécuté pendant qu'elle est fâchée : elle obéit, sèchement (en plus de ACK_SULK)

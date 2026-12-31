@@ -210,7 +210,7 @@ function ceQuiPart(l) {
 }
 export const toutRegler = async () => { const l = [...reglages(), ...pasChat()]; return l.length && pilote(store.frame) ? lance("YOUR SHIP", l) : null; };
 const regleEnergie = async () => { const l = reglages("energie"); return l.length && pilote(store.frame) ? lance("YOUR POWER", l) : null; };
-// MON RÉGLAGE, au doigt dans BORD ou « Iris, mets mon réglage » : ta répartition pour le mode où tu es. Étapes enchaînées, elle part
+// MON RÉGLAGE, au doigt dans COCKPIT ou « Iris, mets mon réglage » : ta répartition pour le mode où tu es. Étapes enchaînées, elle part
 // d'une traite ; sinon le bandeau te guide. → "suite", "guide", "deja", "vide" (rien de choisi dans HANGAR) ou "bord" (pas aux commandes)
 export function monReglage() {
   if (!pilote(store.frame)) return "bord";

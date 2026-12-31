@@ -1,9 +1,10 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Les scènes de l'écran de veille (core/veille.js) : des images en plans séparés, des captures prises en jeu
 // par Deadspyer, et des lumières qui bougent. La carte graphique fait tout. Aucun son.
+import { creeOeil } from "./iris-oeil.js";
 export const VEILLE = (() => {
   const W = 1920, H = 720, R = Math.random;
-  let hote = null, scene = null, tour = 0, boucle = 0, image = null, apres = null, voit = null, gele = false;
+  let hote = null, scene = null, tour = 0, boucle = 0, image = null, apres = null, voit = null, gele = false, menage = [];
   const img = (n) => `images/veille/${n}.webp`;
   const N = (cls, st = "", html = "") => { const d = document.createElement("div"); d.className = cls; d.style.cssText = st; d.innerHTML = html; return d; };
   const joue = (el, k, o) => el.animate(k, { fill: "forwards", easing: "ease-in-out", ...(typeof o === "number" ? { duration: o } : o) });
@@ -48,6 +49,16 @@ export const VEILLE = (() => {
   // ---------------------------------------------------------------- les scènes
   // jeu : des images du jeu s'y voient, donc « Made By The Community » dans le coin, comme CIG le demande.
   const SCENES = {
+    oeil: { nom: "Iris te regarde", dit: "Son iris, en grand. Quand elle parle, il s'ouvre.", async joue(s) {
+      // un ciel, des étoiles fixes, puis l'œil devant ; il regarde la phrase quand il y en a une, et se promène le reste du temps
+      const oeil = creeOeil(860); if (!oeil) return; menage.push(() => oeil.jette());
+      const f = s.plan(0.25, 14); f.append(N("", "inset:-40px;background:radial-gradient(ellipse 60% 90% at 63% 48%, #1b1230, #0a0913 58%, #04050a)"));
+      const ciel = document.createElement("canvas"), k = ciel.getContext("2d"); ciel.width = W; ciel.height = H; for (let i = 0; i < 300; i++) { const g = R(); k.fillStyle = `rgba(205,216,255,${0.12 + g * 0.5})`; k.fillRect(R() * W, R() * H, 1 + g * 1.4, 1 + g * 1.4); } f.append(ciel);
+      const p = s.plan(0.6, -16); oeil.c.style.cssText = "left:828px;top:-32px;right:auto;bottom:auto;width:764px;height:764px"; p.append(oeil.c);
+      const grain = poussiere(46, "#d9ccff", -7); s.fx = (c, t, dt) => { grain(c, t, dt); oeil.image(t + 4, dt); };
+      const dit = async (quoi, ms) => { oeil.regarde(-0.75, -0.5); await s.dit("IRIS", quoi, ms, "#f0abfc"); oeil.regarde(); };
+      await s.attends(5200); await dit("Je garde un œil sur Helm.", 3000); await s.attends(4200); await dit("Je n'en ai qu'un. Il suffit.", 3000); await s.attends(6800); await dit("Repose-toi. Je ne cligne jamais.", 3200); await s.attends(5200);
+    } },
     crash: { nom: "Victor a atterri", dit: "Victor Vrille est fier de lui. Numéro Quatre a l'extincteur.", async joue(s) {
       // le hangar vide, un grand choc, puis la même vue avec le vaisseau dedans : deux images entières, rien de découpé
       const f1 = s.plan(0.2, 6); s.pose(f1, "hangar"); const po = poussiere(50, "#c9d2d6", -4); s.fx = po;
@@ -154,7 +165,7 @@ export const VEILLE = (() => {
   };
 
   // ---------------------------------------------------------------- la marche
-  function arrete() { tour++; cancelAnimationFrame(boucle); image = null; gele = false; for (const m of minuteurs) clearTimeout(m.id); minuteurs.clear(); if (scene) { const v = scene; scene = null; v.getAnimations({ subtree: true }).forEach((a) => a.cancel()); v.remove(); } }
+  function arrete() { tour++; cancelAnimationFrame(boucle); image = null; gele = false; for (const f of menage.splice(0)) f(); for (const m of minuteurs) clearTimeout(m.id); minuteurs.clear(); if (scene) { const v = scene; scene = null; v.getAnimations({ subtree: true }).forEach((a) => a.cancel()); v.remove(); } }
   // Toute la largeur ; sur un écran moins allongé que la dalle, la scène est centrée en hauteur
   function taille() { if (hote && scene) { const k = hote.clientWidth / W, y = (hote.clientHeight - H * k) / 2; scene.style.transform = `translateY(${y}px) scale(${k})`; scene.style.setProperty("--vs-haut", Math.max(0, -y / k) + "px"); } } // --vs-haut : ce qu'un écran plus plat coupe en haut
   // Un autre jeu en plein écran : tout s'arrête sur place, puis repart

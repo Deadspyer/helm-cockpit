@@ -1,6 +1,6 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Mélangeur de volume : un processus PowerShell reste ouvert (scripts/audio-mixer.ps1) et répond
-// ligne par ligne. Touche seulement aux volumes de Windows, comme son propre mélangeur.
+// ligne par ligne. Touche seulement aux volumes et à la lecture de Windows : son mélangeur, et ses touches multimédia.
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
@@ -61,6 +61,8 @@ class Mixer {
     if (this.demo) { const a = name === "#pc" ? this.demoState.pc : this.demoState.apps.find((x) => x.name === name); if (a) a.mute = !!on; return { ok: true, n: a ? 1 : 0 }; }
     return this.cmd(`mute ${this.clean(name)} ${on ? 1 : 0}`);
   }
+  // La musique à la voix : par Windows, jamais par le compte Spotify, dont les conditions l'interdisent (7 janvier 2027)
+  async lecteur(quoi) { return ["pause", "play", "next", "prev", "toggle"].includes(quoi) ? this.cmd("lecteur " + quoi) : { ok: false }; }
   async mic(vol) { if (this.demo) { this.demoState.mic.vol = this.num(vol); return { ok: true }; } return this.cmd(`mic ${this.num(vol)}`); }
   async micMute(on) { if (this.demo) { this.demoState.mic.mute = !!on; return { ok: true }; } return this.cmd(`micmute ${on ? 1 : 0}`); }
   // La musique baisse le temps d'une voix ou d'un combat (core/doucement.js), puis retrouve exactement son volume.

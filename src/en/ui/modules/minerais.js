@@ -1,7 +1,7 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Où miner : pour chaque minerai, les lieux où ses roches apparaissent (base tirée de l'API du wiki
 // Star Citizen, data/minerais.js), du plus probable au moins probable. Ton système passe en premier.
-// Ouvert depuis BORD › minage (bouton OÙ MINER) ou en demandant à Iris « où trouver de l'agricium ? ».
+// Ouvert depuis COCKPIT › minage (bouton OÙ MINER) ou en demandant à Iris « où trouver de l'agricium ? ».
 // Affichage seul : rien n'est envoyé au jeu.
 import { bus, esc, norm, ecart } from "../core/util.js";
 import { icon } from "../core/icons.js";

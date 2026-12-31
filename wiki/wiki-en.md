@@ -77,8 +77,9 @@ Some things aren't easily done from Node. Helm then starts a small program, whic
 |---|---|
 | `keys.ps1` | Sends keys like a real keyboard. While a chat line is being typed, holds back the player's keys, then gives them to the game |
 | `sys-reader.ps1` | Reads the graphics card and the HWiNFO or Afterburner sensors, and reports a copy made with the game in front |
+| `helm-cout.ps1` | Measures what Helm and the programs it opened are using. First reads the hardware models and their speeds. Only during a diagnostic report |
 | `ocr.ps1` | Photographs a small area of the screen and reads the text in it, with the tool built into Windows |
-| `audio-mixer.ps1` | Sets the Windows volumes |
+| `audio-mixer.ps1` | Sets the Windows volumes, and controls playback |
 | `ft-writer.ps1` | Publishes the head position for the game |
 | `barre-taches.ps1` | Hides the taskbar on Helm's screen, and gives it back on closing |
 | `qwen-serveur.py` | Makes the voice of Iris and the stations |
@@ -117,6 +118,8 @@ It only exists in the source folder, on the command line: the installed applicat
 Going from the demo to the game restarts Helm. The new instance opens hidden, in the same place. The old one only leaves once the new one is showing, so that no gap can be seen.
 
 ## On closing
+
+`core/quitter.js` opens the same window from the menu and from SETTINGS. Iris has a word when it opens, and another if the player stays. If they leave, she finishes her sentence, two and a half seconds at most, while the screen fades out.
 
 `stopServices` stops the services one by one, each in its own `try`: a stuck service doesn't keep the others from stopping. The parking brake key is released, even if Helm crashes (see [Known pitfalls](#pieges-connus)). HWiNFO, which Helm opened, is closed by its Windows task “HWiNFO arret”.
 
@@ -213,7 +216,7 @@ export default {
 | … the search | `modules/logistique-prix.js` | Where to buy and where to sell, side by side (`partout`, in `services/prix.js`) |
 | … STOCK, REFINERY | `modules/stock.js`, `modules/objets.js` | Resources noted, places, reservations, refinery, and items read in the log |
 | … SHOPPING | `modules/courses.js`, `core/courses.js` | The single list, the route, and the phrases “add… to my list” |
-| … BLUEPRINTS | `modules/fab.js`, `modules/planif.js` | Blueprints, planning, missions |
+| … CRAFTING | `modules/fab.js`, `modules/planif.js`, `core/recette.js` | Recipes and qualities, what they change, planning, missions |
 | … REPUTATION | `modules/reputation.js`, `core/reputation.js` | One line per ladder, one segment per rank, and what the next one opens |
 | … CARGO | `modules/cargo.js`, `modules/livraison.js`, `core/cargo.js` | The route for hauling missions and the player's own hauls, and the hold in 3D. Not on the tablet |
 | HANGAR | `modules/hangar.js` | The ships of the RSI account in 3D, their value, their loaners. Installation module |
@@ -301,6 +304,7 @@ Loading a model and lighting it are in `modules/modele3d.js`, shared with the HA
 - **The slots and the parts** come from FleetYards, through `services/equipement.js`, read again once a week at most. A part reserved for one ship is only offered on that ship.
 - **FleetYards limits**: 5,000 API requests per hour, and 20,000 images and files counted apart. After a 429 error, `va`, in `services/fleetyards.js`, sends nothing more before the time given by `Retry-After`, or by `X-RateLimit-Reset`. What is kept on the PC still shows.
 - **What the player notes** (fitted or planned) is in `core/equip.js`. The game doesn't give this information, and Helm sends nothing to the game.
+- **The stats**: `chiffres(slug)`, in `services/equipement.js`, reads the ship page (hull, speeds, armor, fixed parts) and the figures of its stock parts. `core/stats.js` adds them up for the ship as stock, fitted and planned. A weapon with no damage on its page is left out. Extra shields don't count: the active number comes from `services/energie.js`, otherwise two. EM and IR are a sum by part, multiplied by the armor: a rough guide.
 - **Mining** is shared with COCKPIT › MINING: same memory (`minage.fits`), same calculation (`core/fracture-calc.js`).
 - **The calculation**: in one laser, the modules add up then multiply the head. From one laser to the next, powers add up and bonuses multiply, then comes the gadget.
 - **The advice** is in `core/minage-auto.js`. `defauts` compares a head with a neutral laser (and its fracturing with the ship's strongest head), `conseil` picks the passive module that best makes up for the worst weakness, `pourquoi` writes the reason.
@@ -315,12 +319,14 @@ Three views, one inside the other: the system, a planet and its moons, a body up
 | File | Role |
 |---|---|
 | `services/carte.js` | The wiki's places, sorted by system, and each one on the ground in latitude and longitude |
+| `services/lieux-services.js` | What each place offers, one letter per service, from UEX and the Star Citizen wiki. Read again once a week, or when the game changes version. `main/donnees/services.json` is used without a network |
+| `core/carte-services.js` | The MAP filters: their names, the ones selected, and whether a place passes. Nothing is kept from one time to the next |
 | `services/carte-images.js` | The surface of the planets, taken from the installed game |
 | `main/donnees/carte.json`, `lieux.json` | The measurements of the bodies (radius, rotation, rings), and the places shipped with Helm |
 | `main/donnees/soutes.json` | Where the cargo doors are, ship by ship (`partout`: a flatbed, arms outside), and the biggest box when the ship page is wrong. The same file, more recent, placed in `%APPDATA%\helm-panel\donnees`, replaces it |
 | `core/carte-calcul.js` | Day and night, distance and heading, the line you copy, the `/showlocation` line. No drawing |
 | `core/regle-vaisseau.js` | Each model's settings (power, screens, COCKPIT page), in `hangar.depart`. Follows the ship being flown and its name |
-| `services/energie.js` | A model's power columns and screens, from `api.star-citizen.wiki` and the loadout. Kept on disk |
+| `services/energie.js` | A model's power columns and screens, from `api.star-citizen.wiki` and the loadout, or from FleetYards when the wiki isn't answering, then without the screens. Kept on disk |
 | `core/protocole.js` | The banner: systems at power-up, power, cockpit screens, check before leaving. One tap, one command, or a series of steps. After a FLIGHT READY from the player, `pasChat()` hides the game chat (`enchaine.chat`, key `social.showKey`), once per connection. All chained steps have been off by default since 0.6.26.1; a Helm that was already installed keeps doing what it did (`enchaine.repris`) |
 | `core/suite.js` | Chaining steps on an order from the player, which can be stopped, one series at a time. Setting `enchaine`, off by default. No game data starts a series |
 | `core/radada.js` | RADADA: the flight assists to turn off, and the ones to turn back on |
@@ -440,11 +446,13 @@ Iris is an assistant with a name, a temper, hidden gauges and a memory. Her engi
 | `core/iris-stations.js` | The exchanges kept for each station, ship and direction |
 | `core/rappels.js` | “Before you go”: the little list repeated when the game closes |
 | `build/passe.mjs` | Nearly 500 tests: your past, her voice, listening |
+| `build/recette.mjs` | Thirty tests: CRAFTING's sums, the qualities offered, and the ranks when the wiki comes back |
 | `data/ordres.js` | The list of actions possible by voice |
 | `build/ordres.mjs` | More than 11,000 tests: what must go out, and what must not. With `--en`, the commands in English (`build/ordres-en.mjs`) |
 | `core/iris-anglais.js` | An English phrase becomes the French phrase the engine knows |
 | `data/iris-phrases.js` | Her lines for each situation |
 | `data/iris-clins.js` | Her nods to films, series and sketches |
+| `data/iris-saisons.js` | What she says depending on the time of year: holidays, seasons, August, back to school |
 | `data/persona.js` | Her neutral lines, for her three tempers |
 | `data/iris-tons.js` | Her lines according to her gauges, at quiet times and per situation |
 | `data/iris-vaisseaux.js` | Her lines according to the ship and its manufacturer, when the player sits down |
@@ -500,6 +508,25 @@ Five gauges from 0 to 100, kept from one session to the next. They move by thems
 
 `iris-jauges.js` doesn't depend on the interface: time and chance are given to it, so a whole evening can be tested at high speed. In demo, the console reaches it through `HelmApp.iris.essaiJauges`.
 
+## Her trust
+
+At first, Iris is wary: she answers requests and nothing more, with the short lines of `data/iris-sobre.js`. `core/confiance.js` counts the hours of play spent with her and the choices made in her little game. Her gauges only wake up later, and the words of love in `data/iris-amour.js` have to be earned.
+
+- The player is told in SETTINGS › Iris: it's a game, it changes how Iris behaves, and it's counted in hours of play. The figures aren't given anywhere, not here either.
+- The letter (`core/lettre.js`) is stored scrambled. The player's answer is the key (`core/serrure.js`): Helm recognizes the right one without holding it in plain text, and the rest of the story only opens with the last word.
+- Nothing changes for orders or for alerts.
+- START FROM SCRATCH erases the trust and the choices, never her flight memories.
+
+In demo, the simulator makes hours and evenings go by. The demo has its own database: the trial never touches the real Iris.
+
+## The player's birthday
+
+On the day, if the player is in a Discord voice channel, `core/anniversaire.js` waits for a calm moment and an open microphone, then opens EXTERNAL. Iris announces it, sings for less than a minute, and Discord goes back to how it was.
+
+- It's the only thing “stop” doesn't cut. The ship's alerts still go through.
+- Once a year, and never if the setting is off, under the date of birth.
+- Lyrics and music belong to Helm.
+
 ## Her two memories
 
 | Memory | How long | Contents |
@@ -539,7 +566,7 @@ Everything is in `core/iris-ordres.js`. A single table, `ROUTES`, has two uses: 
 
 Before searching, the function `garde` removes what isn't a command: “don't lower the gear”, “I'm lowering the gear”, “how do you switch to scan mode”, “when we get there, close the doors”. When in doubt, nothing goes out.
 
-- **Her name is required.** A phrase said without it is forgotten: `entendu()`, in `core/assistant.js`, does the sorting. Tapping her card, or saying just her name, comes to the same thing.
+- **Her name is required.** A phrase said without it is forgotten: `entendu()`, in `core/assistant.js`, does the sorting. Saying just her name opens the mic for the next phrase. Tapping her eye cuts her voice or brings it back.
 - **Right after her answer** (`assistant.followSec`, eight seconds), the conversation goes on without saying her name again. No command can come out of it: not through the table, not through the AI. A command said without her name is forgotten there too.
 - **Her own question** (bubble, “Which one?”, “What are we looking for?”) waits for an answer, without her name.
 - **“Stop”** is enough by itself when she's speaking, thinking or when a radio episode is playing: going quiet carries no risk.
@@ -549,7 +576,7 @@ Before searching, the function `garde` removes what isn't a command: “don't lo
 
 If no wording matches, the local AI can choose a single command from a closed list (`pourIA`), or none. Ejecting and self-destruct aren't in it. If the guard removed a command, the list is empty: the AI can't guess it instead.
 
-For “pause” and “play”, Helm first checks whether Spotify is playing (`lecture()`): Spotify turns down a pause that's already done, and the Windows key, used as a fallback, would start the music again.
+By voice, the music goes through Windows, never through the Spotify account: its terms forbid it since 7 January 2027. `lecteur()`, in `services/mixer.js`, asks Windows what the player is doing, then sends pause, play, next or previous. “Pause” and “play” therefore never do the opposite. No title is read. If Windows knows no player, its media key takes over. A playlist only starts with a tap.
 
 Without the local AI, a phrase that isn't a command goes through `sansIA()`. A question gets a phrase from `LISTEN.sansReponse` (“I can't answer that question”). A remark gets “You're not wrong” or a phrase from `LISTEN.parle`. `LISTEN.noBrain`, which suggests installing the AI, only comes out if the player didn't turn it off themselves.
 
@@ -563,7 +590,7 @@ When a request goes to a station, Iris plays the radio exchange. The station alw
 
 # Voice, listening and AI
 
-Three engines, all on the PC, all optional. Without them, Helm uses the Windows voice and the written lines.
+Three engines, all on the PC, all optional. Without them, Helm uses the Windows voice and the written lines. Only the conversation can run elsewhere, if the player chooses so.
 
 | | Voice | Listening | Conversation |
 |---|---|---|---|
@@ -638,6 +665,25 @@ The model leaves memory 90 seconds after use.
 
 “Iris, stop” also cuts the answer the AI is writing, then takes the model off the graphics card (`Brain.couper`). The light goes out. While Iris is speaking or thinking, listening only lets through “stop” and a clear command said with her name: she breaks off and does it.
 
+### The AI of another machine, or online
+
+`assistant.iaOu` says where it runs: `pc`, `machine` or `ligne`. Everywhere, it keeps the same two roles: understanding a misheard command, within the closed list, and answering when no written line fits. The voice is still Iris's, made on this PC.
+
+| Choice | File | What leaves the PC |
+|---|---|---|
+| This PC | `services/brain.js` | Nothing |
+| Other machine | `services/ia-reseau.js`, then `services/brain.js` | The sentence, and the character's story. A local network address only: Ollama, or a server compatible with OpenAI, such as LM Studio |
+| Online | `services/ia-ligne.js`, `core/iris-ligne.js` | The sentence, Iris's temper and her story |
+
+- **Telemetry stays here.** Position, ship and flight state go neither over the network nor online. Online, the handle, the character's past and what Discord says don't go either.
+- **Nothing before the warning** (`modules/ia-ailleurs.js`): it costs money, the words go online, it's at the player's own risk. Its number is `VERSION`: if it changes, it's shown again.
+- **The daily limit is held in the main process** (`PALIERS`). The page can't go beyond it. Ten requests a minute at most, and 6,000 characters per request.
+- **ChatGPT and OpenRouter**: their official sign-in, in the browser, coming back to this PC. **Mistral and Claude**: a key. **Gemini** isn't there, Google doesn't allow its subscription to be used in another app.
+- **OpenRouter**: `PRIX_MAX` caps the model's price. When paid, `data_collection: "deny"` rules out those who keep the sentences. When free, it doesn't: the warning says so.
+- **A failure** makes a pause, mentioned only once. Iris then goes back to her written lines, or to this PC's AI if it's on.
+
+To try without an account: `HELM_LIGNE_ESSAI=http://127.0.0.1:<port>`, in demo mode, sends everything to a fake service.
+
 ## Fréquence Orbite, the radio
 
 Between two Spotify songs, Helm pauses the music, plays an episode, then starts it again. It's only sound: nothing goes to the game or into Discord.
@@ -665,6 +711,7 @@ Helm keeps everything in `%APPDATA%\helm-panel`. This folder survives updates. W
 | `voix-ia`, `stt`, `ia` | The voice, listening and conversation engines |
 | `phrases`, `radio` | The downloaded packs: recorded lines and episodes |
 | `histoire.json` | The player's character, and the phrases Iris drew from it |
+| `rapports` | The last diagnostic report, in a single page |
 | `*-zone.json`, `*-zone-tourelle.json` | The areas of the screen to read, one per seat on board |
 
 ## One table per use
@@ -683,6 +730,29 @@ The project's rule: game data never requires a new version of Helm. `services/do
 - **What is shipped with Helm** (`src/ui/data`, `src/main/donnees`) is used without a network, and as long as the wiki hasn't caught up with the game version. A more recent record replaces it on the spot, without restarting (`core/donnees.js`).
 - **Mining gear** keeps its values checked by hand: only the differences between today's wiki and that of the version shipped go through (`ecarts`). A new mining ship is found by its lasers.
 - **Reading the log and the notifications**: the texts recognized are in `main/donnees/journal.json` and `notifications.json`. The same file, with a more recent `date`, placed in `%APPDATA%\helm-panel\donnees`, replaces them. A damaged file is ignored.
+
+### When the wiki isn't answering
+
+The wiki always comes first. `services/wiki.js` holds its address and checks whether it answers, at most once every ten minutes. When it is down, `services/secours.js` gets the same thing from FleetYards and returns it in the wiki's form: the rest of Helm sees no difference.
+
+- **Taken over**: the blueprints, the missions that give them, the factions and their ranks, the power of ships and components.
+- **Not taken over**: the places on the MAP, whose Pyro positions don't match, the ores and the mining gear. They keep their last data.
+- **What is then missing**: the chance of getting a blueprint, the mission giver and the cockpit screens. A mission's points are read one by one, when it succeeds.
+- **The return**: a list that came from FleetYards carries `fy`. It goes back to the wiki as soon as it answers, six hours later at the earliest. A rank set during the outage goes back to its place (`retrouve`, in `core/reputation.js`).
+- **Both down**: the last list stays on screen.
+- **On screen**: CRAFTING and SETTINGS › Helm say where the data comes from. For a test, `HELM_WIKI_ESSAI` gives the wiki another address.
+
+## CRAFTING
+
+The detailed recipe, with the effect of each quality, comes from FleetYards, whether the wiki is down or not: it is the only one that gives it in full. It is read when an item is opened, then kept for a week. `core/recette.js` does the sums.
+
+- **One part, one material, some ranges.** Within a quality range, the effect goes in a straight line from one end to the other. Outside the ranges, the nearest one counts.
+- **Two parts on the same thing**: their percentages add up. −20% and −20% make −40%.
+- **Damage and a fire rate**: they multiply to give the damage per second.
+- **Better or worse**: the direction is the range's own, from the worst quality to the best. So less recoil shows in green.
+- **With no quality chosen**, a part changes nothing: it is the base item.
+
+Checked on 12/30/2026 on the FS-9 LMG, against another player-made tool. `build/recette.mjs` redoes the sums on a made-up recipe.
 
 ## Reputations
 
@@ -837,7 +907,7 @@ The Star Citizen SDK license sets limits. They explain many of the choices in th
 |---|---|
 | The player controls each action | Everything goes through `fire()` or `keys.js`, on a gesture or a phrase |
 | No automation, no macros | Tapping the third power square doesn't send two presses |
-| Telemetry reserved for the player | Nothing is sent online, so no online voice or AI |
+| Telemetry reserved for the player | It never leaves the PC. An online AI, if the player links one, receives neither position, nor ship, nor flight state |
 | No data about other players | Helm never shows another pilot's name |
 | Free and unofficial | No game logo or font, a note of independence everywhere |
 
@@ -864,7 +934,7 @@ The SDK license asks for telemetry to stay on the player's device and its periph
 
 ## Secrets
 
-The passphrase typed by hand, the Discord secret and token, and the Spotify token are encrypted by Windows (DPAPI). The page only knows whether they're filled in. They're never shown, written in the log or exported with a profile.
+The passphrase typed by hand, the Discord secret and token, the Spotify token, and the online AI keys are encrypted by Windows (DPAPI). The page only knows whether they're filled in. They're never shown, written in the log or exported with a profile.
 
 ## What Helm downloads
 
@@ -887,7 +957,11 @@ The sensors, screen reading and the mixer run at low priority. So Windows serves
 
 ## The screensaver
 
-`core/veille.js` decides when it opens, `core/veille-scenes.js` draws the ten scenes. It never opens while Star Citizen is running. `services/perf.js` reports a full-screen window: the animation then freezes, and the graphics card stops working. The player's picture or video goes through `helm://veille`, served by `services/veille.js`, always without sound.
+`core/veille.js` decides when it opens, `core/veille-scenes.js` draws the eleven scenes. It never opens while Star Citizen is running. `services/perf.js` reports a full-screen window: the animation then freezes, and the graphics card stops working. The player's picture or video goes through `helm://veille`, served by `services/veille.js`, always without sound.
+
+## Iris's iris
+
+`core/iris-oeil.js` draws it on the graphics card, small in the right-hand column and large in one of the screensaver scenes. When small, it is a still picture as long as she is silent. When she speaks, it is redrawn thirty times per second, from the sound of her voice (`suitVoix`, in `core/voice.js`). Station and alert voices do not make it move. Without 3D on the PC, the heart stays in place.
 
 ## Drawing less
 
@@ -912,6 +986,18 @@ The sensors, screen reading and the mixer run at low priority. So Windows serves
 - The heavy engines aren't in the installer: Helm downloads them if the module is chosen.
 - Only Electron's French and English languages are kept.
 - The development tools aren't copied.
+
+## Measuring what Helm takes
+
+`services/rapport.js` makes a diagnostic report, only when the player asks for it (SETTINGS, Helm). Nothing runs the rest of the time, and nothing is read before they agree: `previens`, in `core/rapport.js`, gives them the list of what is collected every time.
+
+- Every five seconds, for an hour at most, `helm-cout.ps1` records the processor, graphics card and memory use of Helm and of the programs it opened. The PC's load comes from `perf.js`.
+- The recording doesn't count itself. It takes about eight milliseconds of processor time per second on an i9-14900K.
+- `services/rapport-avis.js` draws a verdict and advice from it. Helm is light under 5% of the processor and 8% of the graphics card, and heavy from 12% and 20%. Full video memory with more than 15% held by Helm also counts against it.
+- Heat is compared before and during the game, if the recording started a minute before it. The graphics card is flagged at 84 °C, the processor at 95 °C. The processor's temperature comes from HWiNFO, the card's from NVIDIA.
+- The page also says which screen was showing. It fits in a single file, well under the 10 MB of a Discord message.
+- `services/rapport-reglages.js` adds the settings: AI, voice, listening, modules, then what has changed since installation. Only switches, numbers and choices from a closed list. For the game link, Discord and Spotify, the page says whether they are set up, never with what.
+- The player's name, folder paths and spoken words are never in it. Neither is telemetry, frames per second included: the SDK license keeps it on the player's PC.
 
 # Technical choices
 
@@ -943,7 +1029,7 @@ For each choice, what was picked and why.
 | Choice | Why |
 |---|---|
 | **Written lines first** | They're instant, controlled and prepared ahead by the voice. The AI is kept for conversation |
-| **A local AI** | The license keeps telemetry on the PC, and nothing depends on a subscription |
+| **A local AI by default** | The license keeps telemetry on the PC, and nothing depends on a subscription. Another PC's AI, or an online account, is the player's choice |
 | **A single synthetic voice** | One engine to install and maintain. The thirteen voices are samples of the same model |
 | **A closed list of commands** | The AI can get a phrase wrong, never invent an action |
 | **A limited grudge** | She sulks for fun. An order is always carried out and confirmed |
@@ -1006,6 +1092,10 @@ For each choice, what was picked and why.
 | 0.6.31.0 | 12/30/2026 | The help and this wiki in English |
 | 0.6.31.1 | 12/30/2026 | FleetYards limits respected, credit line |
 | 0.6.31.2 | 12/30/2026 | “Made By The Community” on the screensaver |
+| 0.6.32.0 | 12/30/2026 | MAP filters, ship stats in Loadout |
+| 0.6.33.0 | 12/30/2026 | CRAFTING in LOGISTICS, FleetYards as a backup for the wiki |
+| 0.6.34.0 | 12/30/2026 | Iris's little game and her trust, the player's birthday on Discord, the diagnostic report |
+| 0.6.35.0 | 31/12/2026 | Six new shields in 3D, the Arrow on COCKPIT without a ship, a video's notification opens its folder, “Macros” |
 
 Version 5 fit in a few big files. Version 6 separates each subject, so that one can be changed without touching the others.
 
@@ -1086,13 +1176,12 @@ Before writing a small function, check whether it exists:
 | Player's place, contract being followed, state of the ship | `data/decks.js` |
 | Screen reading area | `core/zone.js`, and `services/zonesouris.js` to draw it with the mouse on the game screen |
 | Head position from three points | `core/posit.js` |
-| Return of the mouse after a tap on Helm | `services/curseur.js` |
 | Page that stops responding, written in the log | `core/battement.js` and `main/index.js` |
 | Vocabulary whispered to Whisper, according to the situation | `services/souffle.js` |
 
 ## Checking before delivering
 
-1. `npm run check`, then, in `build`: `themes.mjs`, `ordres.mjs`, `histoire.mjs`, `passe.mjs` and `tete.mjs`. In English: `langue.cjs ecrit`, then `ordres.mjs --en`.
+1. `npm run check`, then, in `build`: `themes.mjs`, `ordres.mjs`, `histoire.mjs`, `passe.mjs`, `recette.mjs` and `tete.mjs`. In English: `langue.cjs ecrit`, then `ordres.mjs --en`.
 2. The changed screen, in demo, at 1920 × 720 then in a window, in both languages.
 3. No text cut off, no button too small.
 4. What sends a key: to be tried in game, and noted in `SUIVI.md`.

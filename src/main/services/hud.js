@@ -14,13 +14,15 @@ const BORD = 0.012; // marge avec le bord de l'écran, en part de sa hauteur
 const REPOS_MS = 30 * 60e3; // sans message depuis ce temps, la fenêtre se ferme et rend sa mémoire
 const TYPES = new Set(["iris", "alerte", "note"]), NIVEAUX = new Set(["danger", "warn", "bad", "ok", "good"]);
 
+const IMAGES = /^(images\/(iris|stations)\/[\w-]+\.webp|data:image\/webp;base64,[A-Za-z0-9+/=]{1,60000})$/; // un visage de Helm, ou la vignette de l'œil d'Iris
+
 const part = (v, d) => (Number.isFinite(Number(v)) && v !== null ? Math.max(0, Math.min(1, Number(v))) : d);
 const texte = (v, max) => String(v == null ? "" : v).slice(0, max);
 // Un message de la page, réduit à ce que la fenêtre sait montrer
 function propre(m) {
   if (!m || !TYPES.has(m.type)) return null;
   const o = { type: m.type, titre: texte(m.titre, 80), texte: texte(m.texte, 500), lv: NIVEAUX.has(m.lv) ? m.lv : "", ico: /^[A-Za-z]{1,20}$/.test(m.ico || "") ? m.ico : "",
-    img: /^images\/(iris|stations)\/[\w-]+\.webp$/.test(m.img || "") ? m.img : "", acc: /^\d{1,3}, \d{1,3}, \d{1,3}$/.test(m.acc || "") ? m.acc : "",
+    img: IMAGES.test(m.img || "") ? m.img : "", acc: /^\d{1,3}, \d{1,3}, \d{1,3}$/.test(m.acc || "") ? m.acc : "",
     reponses: Array.isArray(m.reponses) ? m.reponses.slice(0, 5).map((r) => texte(r, 40)) : [], ms: Math.max(1000, Math.min(20000, Number(m.ms) || 6000)) };
   return o.titre || o.texte ? o : null;
 }

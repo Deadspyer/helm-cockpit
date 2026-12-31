@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Lire le vaisseau, et envoyer une touche : ce que l'écran BORD et le téléphone (tel.js) partagent.
+// Lire le vaisseau, et envoyer une touche : ce que l'écran COCKPIT et le téléphone (tel.js) partagent.
 // L'affichage suit la télémétrie ; seul un appui envoie une commande (un appui = une commande).
 import { bus, mem, flash } from "./util.js";
 import { toast } from "./ui.js";
@@ -89,7 +89,7 @@ export const defMax = () => Math.max(1, Math.min(12, Number(S("power.pips", 4)) 
 export const shipKey = () => { const v = store.frame && veh(store.frame); return v ? v.class_name || v.name || "_" : "_"; };
 export const shipName = () => { const v = store.frame && veh(store.frame); return v ? v.name || v.class_name : "vaisseau inconnu"; };
 // Réglage rangé par vaisseau. Celui du vaisseau en cours reste sous la main : lire la mémoire recopie ceux de tous les
-// vaisseaux, et BORD en a besoin plusieurs fois par image.
+// vaisseaux, et COCKPIT en a besoin plusieurs fois par image.
 export function parVaisseau(cle) {
   let ship = null, val;
   bus.on("mem", (k) => { if (k === cle) ship = null; }); // changé sur un autre écran : relu à la prochaine image
@@ -140,7 +140,7 @@ export function pwNoteEtat(classe, n, cols) {
 export function pwNoteLu(classe, m, n, i, v) {
   const t = lusDe(classe), o = t[m] || {}, met = (l) => Array.from({ length: n }, (_, k) => (k === i ? v : l && l.length === n && l[k] != null ? l[k] : null));
   mem.set("power.lv", { ...(mem.get("power.lv", {}) || {}), [classe]: { ...t, [m]: { ...o, lv: met(o.lv), ...(o.ref ? { ref: met(o.ref) } : {}) } } });
-  bus.emit("mem", "power.lv"); // BORD le relit
+  bus.emit("mem", "power.lv"); // COCKPIT le relit
 }
 
 let pwVu = "";

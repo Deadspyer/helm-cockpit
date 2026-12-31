@@ -22,7 +22,7 @@ export const lieuDe = (x) => (LIEUX.find(([, re]) => re.test(String(x || ""))) |
 // À quel niveau passe l'épisode : seul, sous une voix de Helm (Iris, station), en combat ou en approche, et les deux à la fois
 const NIVEAU = { seul: 1, voix: 0.18, tendu: 0.3, deux: 0.1 };
 
-// A : { libre, calme, tendu, chaud, ici, pose, panneau, visible, fermer, chanceIris, cousine, reagir }
+// A : { libre, calme, tendu, chaud, ici, pose, panneau, visible, fermer, chanceIris, cousine, fin, lettre, erratum, reagir }
 export function creerRadio(A) {
   let liste = [], pack = false, relie = false;
   let piste = "", chansons = 0, arme = 0, spotify = null;
@@ -39,12 +39,20 @@ export function creerRadio(A) {
     liste = pack ? await H.radio.liste().catch(() => []) : [];
   }
 
+  // La lettre d'Iris (core/mara.js) : ses passages attendent leur question, puis viennent aider celui qui bloque
+  const lettre = () => A.lettre() || { tus: [], dus: [], chance: 0 };
+  let dernierNo = 0;
+
   // ---------------------------------------------------------------- quel épisode ?
   // D'abord ceux que tu n'as jamais entendus, sinon les plus anciens. Jamais deux fois de suite le même genre, et
   // une actualité dont la date de fin est passée ne revient plus. Une fois sur trois ou quatre, une petite phrase suffit.
   function choisir(genre = "") {
     const jour = new Date().toLocaleDateString("sv-SE"), lus = mem.get("radio.lus", {}) || {}, dernier = mem.get("radio.dernier", "");
-    let l = liste.filter((e) => !["transition", "ouverture", "partie"].includes(e.genre) && (!e.fin || e.fin >= jour));
+    const L = lettre(), aide = !genre && Math.random() < L.chance && pick(liste.filter((e) => L.dus.includes(e.no) && e.no !== dernierNo));
+    let l = liste.filter((e) => !["transition", "ouverture", "partie"].includes(e.genre) && !L.tus.includes(e.no) && (!e.fin || e.fin >= jour));
+    const du = !genre && A.erratum() && l.find((e) => e.genre === "recherche" && /erratum|rectif|correction/i.test(e.titre)); // l'épisode qu'elle attend, une seule fois
+    if (du) { A.erratum(true); return du; }
+    if (aide) return aide;
     if (!genre && l.some((e) => e.genre === "jingle") && l.some((e) => e.genre !== "jingle")) { const court = dernier !== "jingle" && Math.random() < 0.28; l = l.filter((e) => (e.genre === "jingle") === court); }
     const avec = { flash: ["flash", "actu"], voisins: ["voisins", "histoire"] }; // « mets Fernand et Gaspard » : le guichet ou une histoire
     if (genre) l = l.filter((e) => (avec[genre] || [genre]).includes(e.genre));
@@ -72,7 +80,7 @@ export function creerRadio(A) {
     if (S("radio.partie", true) === false || !vecus.size) return null;
     const t = Date.now(), dits = (mem.get("radio.vecus", []) || []).filter((a) => t - a < 3600e3);
     if (dits.length >= PAR_HEURE) return null;
-    const depuis = dits.length ? (t - Math.max(...dits)) / 60e3 : 1e9, bons = [];
+    const depuis = dits.length ? (t - Math.max(...dits)) / 60e3 : 1e9, bons = [], { tus } = lettre();
     for (const [k, v] of vecus) {
       // Trop vieux, ou tu es déjà reparti de là : on n'en parle plus
       if (k === "lieu" && lieuDe(A.ici()) !== v.l) { vecus.delete(k); continue; }
@@ -80,7 +88,7 @@ export function creerRadio(A) {
       if (k === "lieu" && (v.vol || !A.pose())) continue;
       if (t - v.at > VECU[k].vie * 60e3) { vecus.delete(k); continue; }
       if (depuis < VECU[k].ecart) continue;
-      const pour = (p) => liste.filter((e) => e.genre === "partie" && e.pour === p), l = k === "lieu" ? { siens: pour("lieu " + v.l), tous: pour("lieu tout") } : { siens: pour(k), tous: [] };
+      const pour = (p) => liste.filter((e) => e.genre === "partie" && e.pour === p && !tus.includes(e.no)), l = k === "lieu" ? { siens: pour("lieu " + v.l), tous: pour("lieu tout") } : { siens: pour(k), tous: [] };
       if (l.siens.length || l.tous.length) bons.push({ k, tas: k === "lieu" ? "lieu " + v.l : k, ...l });
     }
     const f = Math.max(...bons.map((b) => VECU[b.k].force));
@@ -92,6 +100,7 @@ export function creerRadio(A) {
     return s.siens.length && (!s.tous.length || Math.random() < 0.7) ? aTour("partie " + s.tas, s.siens) : aTour("partie lieu", s.tous);
   }
   function noter(e) {
+    dernierNo = e.no; A.lettre(e.no);
     if (e.genre === "partie") { vecus.delete(e.pour.split(" ")[0]); mem.set("radio.vecus", [...(mem.get("radio.vecus", []) || []), Date.now()].slice(-6)); return; }
     const lus = mem.get("radio.lus", {}) || {};
     lus[e.no] = Date.now(); mem.set("radio.lus", lus); mem.set("radio.dernier", e.genre);
@@ -150,6 +159,8 @@ export function creerRadio(A) {
       // L'IA recherchée : une fois sur deux, elle accuse sa cousine, à son dernier instant de l'épisode
       const co = e.genre === "recherche" && re && Math.random() < 0.5 ? A.cousine() : [];
       if (co.length) re = { t: Math.max(...l.map((r) => r.t)), texte: pick(co.filter((x) => !dites.includes(x)).length ? co.filter((x) => !dites.includes(x)) : co) };
+      const fin = e.genre === "recherche" && l.length ? A.fin() : [];
+      if (fin.length) re = { t: Math.max(...l.map((r) => r.t)), texte: pick(fin.filter((x) => !dites.includes(x)).length ? fin.filter((x) => !dites.includes(x)) : fin) };
       if (re) prepareVoice([{ text: re.texte }], 1);
     }
     if (autour && e.genre !== "jingle") {
@@ -235,7 +246,9 @@ export function creerRadio(A) {
   }
 
   // ---------------------------------------------------------------- entre deux chansons
-  const cmd = (a) => H.spotify.cmd(a).catch((e) => ({ ok: false, msg: e.message }));
+  // voix : l'épisode a été demandé ou passé à la voix. La musique s'arrête et repart alors par Windows, pas par le compte Spotify
+  let voix = false;
+  const cmd = (a) => (voix ? H.mix.lecteur(a) : H.spotify.cmd(a)).catch((e) => ({ ok: false, msg: e.message }));
   async function reprendre(suivante) {
     await cmd(suivante ? "next" : "play");
     await attendre(1200);
@@ -261,6 +274,7 @@ export function creerRadio(A) {
     let s = await H.spotify.state(), reste = s.ok && s.playing ? s.duration * (1 - s.progress) : 0;
     if (reste > 3500) { await attendre(reste - 3000); s = await H.spotify.state(); reste = s.ok && s.playing ? s.duration * (1 - s.progress) : 0; }
     if (!s.ok || !s.playing) return;
+    voix = false;
     const meme = s.track + "|" + s.artist === k;
     if (meme) await attendre(Math.max(0, reste - 650));
     else if (s.progress * s.duration > 6000) return; // chanson changée à la main entre-temps
@@ -271,13 +285,14 @@ export function creerRadio(A) {
   }
 
   // Tout de suite : à la voix ou depuis Réglages
-  async function maintenant(genre = "") {
+  async function maintenant(genre = "", dit = false) {
     if (!pack) return { ok: false, msg: "Le pack de Fréquence Orbite n'est pas installé" };
     if (A.tendu()) return { ok: false, msg: "Pas de radio en plein danger, ni en approche" };
     if (c) finir("toi");
     const e = choisir(genre) || (genre === "histoire" && choisir("voisins")) || null, p = e && await preparer(e).catch(() => null);
     if (!p) return { ok: false, msg: "Aucun épisode à passer" };
     const s = await H.spotify.state().catch(() => null), joue = !!(s && s.ok && s.playing);
+    voix = dit;
     if (joue) await cmd("pause");
     await passer(p, joue ? () => reprendre(false) : null);
     return { ok: true, titre: e.titre };
@@ -288,7 +303,8 @@ export function creerRadio(A) {
   bus.on("spotify-etat", etat);
   bus.on("settings", () => { if (c) { if (S("radio.enabled", true) === false) finir("arret"); else if (!c.occupe) niveau(NIVEAU[c.niv]); } });
   return {
-    enCours: () => !!c, passer: () => finir("passe"), arreter: () => finir("arret"), taire: () => finir("toi"), maintenant, vecu,
+    passe: (l) => active() && liste.some((e) => l.includes(e.no)), // un de ces épisodes peut-il s'entendre ici ?
+    enCours: () => !!c, passer: (dit = false) => { if (dit) voix = true; finir("passe"); }, arreter: () => finir("arret"), taire: () => finir("toi"), maintenant, vecu,
     // Tu parles à Iris : l'épisode attend que vous ayez fini. Quand elle parle toute seule, il baisse (suivre)
     pause() { if (c && !c.occupe && !c.pause) { c.pause = true; c.calme = 0; suspendre(); } },
     essai: { etat: () => ({ pack, n: liste.length, relie, piste, chansons, arme, cours: c && { titre: c.e.titre, genre: c.e.genre, pos: pos(), pause: !!c.pause, occupe: c.occupe, re: c.re, niv: c.niv, vol: c.g.gain.value } }), choisir, sujet, duVecu, vecus, preparer, passer, transition, ouverture, chaque, compter: (n) => { chansons = n; } },

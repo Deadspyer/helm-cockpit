@@ -1,9 +1,9 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Écran LOGISTIQUE : STOCK (ce que tu as, et où), COURSES (une seule liste, et le trajet), CARGO (la tournée), PLANS (à fabriquer), RAFFINERIE et
+// Écran LOGISTIQUE : STOCK (ce que tu as, et où), COURSES (une seule liste, et le trajet), ROUTES (quoi revendre, et où), CARGO (la tournée), CRAFTING (recettes et qualités), RAFFINERIE et
 // RÉPUTATION. Une seule recherche pour tout : elle montre d'abord où acheter et où vendre (logistique-prix.js), puis, à un
 // appui, ton stock, les plans et les factions qui portent ce nom.
-// Les onglets viennent de stock.js, courses.js, cargo.js, fab.js et reputation.js ; les anciens noms « stock », « fab » et « cargo » mènent
-// toujours ici (app.js). Une tablette n'a pas encore CARGO.
+// Les onglets viennent de stock.js, courses.js, routes.js, cargo.js, fab.js et reputation.js ; les anciens noms « stock », « fab » et « cargo » mènent
+// toujours ici (app.js). Une tablette n'a pas encore ROUTES ni CARGO.
 import { icon } from "../core/icons.js";
 import { onTap } from "../core/touch.js";
 import { esc, mem, bus, setHtml, setHidden, WEB } from "../core/util.js";
@@ -12,6 +12,7 @@ import * as K from "../core/courses.js";
 import { propose } from "./acheter.js";
 import { monte as montePrix } from "./logistique-prix.js";
 import { monte as monteCourses } from "./courses.js";
+import { monte as monteRoutes } from "./routes.js";
 import { monte as monteRep } from "./reputation.js";
 import STOCK, { recherche as dansStock } from "./stock.js";
 import FAB, { recherche as dansPlans } from "./fab.js";
@@ -19,8 +20,8 @@ import CARGO from "./cargo.js";
 
 const H = window.helm;
 // onglet → [la zone, la vue dans cette zone]
-const ONGLETS = { stock: ["stock", ""], courses: ["courses", ""], ...(WEB ? {} : { cargo: ["cargo", ""] }), plans: ["fab", "plans"], raffinerie: ["stock", "raffinerie"], reputation: ["reputation", ""] };
-let root, tab = mem.get("logistique.tab", "stock"), choisis = () => {}, courses = null, rep = null, prix = null, visible = false, cherche = "", trouve = false, jeton = 0; // trouve : la page des prix est ouverte
+const ONGLETS = { stock: ["stock", ""], courses: ["courses", ""], ...(WEB ? {} : { routes: ["routes", ""], cargo: ["cargo", ""] }), plans: ["fab", "plans"], raffinerie: ["stock", "raffinerie"], reputation: ["reputation", ""] };
+let root, tab = mem.get("logistique.tab", "stock"), choisis = () => {}, courses = null, routes = null, rep = null, prix = null, visible = false, cherche = "", trouve = false, jeton = 0; // trouve : la page des prix est ouverte
 if (!ONGLETS[tab]) tab = "stock";
 const q = (s) => root.querySelector(s);
 
@@ -28,7 +29,7 @@ function dessine(vue = "") {
   const [zone, dedans] = trouve ? ["prix", ""] : ONGLETS[tab];
   choisis(trouve ? "" : tab);
   for (const z of root.querySelectorAll("[data-z]")) setHidden(z, z.dataset.z !== zone);
-  courses.montre(visible && zone === "courses"); rep.montre(visible && zone === "reputation");
+  courses.montre(visible && zone === "courses"); if (routes) routes.montre(visible && zone === "routes"); rep.montre(visible && zone === "reputation");
   if (visible && zone === "stock") STOCK.show({ view: dedans }); else STOCK.hide();
   if (visible && zone === "fab") FAB.show({ view: vue === "plan" ? "plan" : dedans });
   if (visible && zone === "cargo") CARGO.show({ view: vue }); else CARGO.hide();
@@ -69,9 +70,9 @@ function mount(el) {
   root = el;
   el.innerHTML = `<div class="sp-head lo-head"><div class="lo-tabs"></div><span class="grow"></span><button class="chip lo-q" data-lo="cherche"></button></div>
     <div class="lo-res" hidden></div>
-    <div class="lo-z" data-z="stock"></div><div class="lo-z" data-z="courses" hidden></div><div class="lo-z" data-z="cargo" hidden></div><div class="lo-z" data-z="fab" hidden></div><div class="lo-z" data-z="reputation" hidden></div><div class="lo-z" data-z="prix" hidden></div>`;
-  choisis = segmented(q(".lo-tabs"), [{ id: "stock", label: "STOCK", icon: "crate" }, { id: "courses", label: "COURSES", icon: "cart" }, ...(WEB ? [] : [{ id: "cargo", label: "CARGO", icon: "map" }]), { id: "plans", label: "BLUEPRINTS", icon: "layers" }, { id: "raffinerie", label: "RAFFINERIE", icon: "refuel" }, { id: "reputation", label: "RÉPUTATION", icon: "people" }], tab, (v) => va(v));
-  STOCK.mount(q('[data-z="stock"]')); FAB.mount(q('[data-z="fab"]')); if (!WEB) CARGO.mount(q('[data-z="cargo"]')); courses = monteCourses(q('[data-z="courses"]')); rep = monteRep(q('[data-z="reputation"]')); prix = montePrix(q('[data-z="prix"]'));
+    <div class="lo-z" data-z="stock"></div><div class="lo-z" data-z="courses" hidden></div><div class="lo-z" data-z="routes" hidden></div><div class="lo-z" data-z="cargo" hidden></div><div class="lo-z" data-z="fab" hidden></div><div class="lo-z" data-z="reputation" hidden></div><div class="lo-z" data-z="prix" hidden></div>`;
+  choisis = segmented(q(".lo-tabs"), [{ id: "stock", label: "STOCK", icon: "crate" }, { id: "courses", label: "COURSES", icon: "cart" }, ...(WEB ? [] : [{ id: "routes", label: "ROUTES", icon: "nav" }, { id: "cargo", label: "CARGO", icon: "map" }]), { id: "plans", label: "CRAFTING", icon: "workshop" }, { id: "raffinerie", label: "RAFFINERIE", icon: "refuel" }, { id: "reputation", label: "RÉPUTATION", icon: "people" }], tab, (v) => va(v));
+  STOCK.mount(q('[data-z="stock"]')); FAB.mount(q('[data-z="fab"]')); if (!WEB) CARGO.mount(q('[data-z="cargo"]')); courses = monteCourses(q('[data-z="courses"]')); if (!WEB) routes = monteRoutes(q('[data-z="routes"]'), { ouvre: (vue) => va("cargo", vue) }); rep = monteRep(q('[data-z="reputation"]')); prix = montePrix(q('[data-z="prix"]'));
   onTap(el, "[data-lo]", async (b, e) => {
     const a = e && e.target && e.target.closest && e.target.closest('[data-lo="efface"]') ? "efface" : b.dataset.lo;
     if (a === "cherche") return saisie();
@@ -94,6 +95,6 @@ export default {
     if (ONGLETS[v]) { trouve = false; if (v !== tab) { tab = v; mem.set("logistique.tab", v); } }
     dessine(view); compte();
   },
-  hide() { visible = false; STOCK.hide(); CARGO.hide(); if (courses) { courses.montre(false); rep.montre(false); } },
-  frame() {},
+  hide() { visible = false; STOCK.hide(); CARGO.hide(); if (courses) { courses.montre(false); rep.montre(false); } if (routes) routes.montre(false); },
+  frame() { if (routes) routes.frame(); },
 };

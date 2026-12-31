@@ -6,7 +6,7 @@
 // Affichage seulement : rien ici n'envoie d'action au jeu.
 import * as THREE from "three";
 import { S } from "../core/store.js";
-import { bus } from "../core/util.js";
+import { bus, mem } from "../core/util.js";
 import { readStick } from "../core/manche.js";
 import { Shields, FACES } from "./boucliers3d.js";
 import { charge, libere, acier, eclaire, moteur, GRIS } from "./modele3d.js";
@@ -282,12 +282,6 @@ const ringPulse = new THREE.Mesh(
 ringPulse.rotation.x = -Math.PI / 2;
 ringPulse.position.y = -2.2;
 scene.add(ringPulse);
-const beam = new THREE.Mesh(
-  new THREE.CylinderGeometry(6.5, 1.2, 3.5, 48, 1, true),
-  holoMaterial(C.cyan, { base: 0.04, rim: 0.1, power: 1 }),
-);
-beam.position.y = -0.45;
-scene.add(beam);
 
 // Traînées du saut quantique
 const STREAKS = 140;
@@ -320,7 +314,7 @@ let modelKind = "ship";
 // Modèle FleetYards du vaisseau piloté (désactivable : RÉGLAGES › Star Citizen › Modèles holographiques)
 // ---------------------------------------------------------------------------
 const fy = { cls: null, slug: null, model: null, info: null, cache: new Map() };
-let menage = 0, tour = 0; // ménage prévu après avoir quitté BORD, et combien ont été faits
+let menage = 0, tour = 0; // ménage prévu après avoir quitté COCKPIT, et combien ont été faits
 
 // Taille commune : le plus grand côté du modèle mesure SPAN unités (comme le modèle maison)
 const SPAN = 10.4;
@@ -360,8 +354,8 @@ async function requestFleet(className, name) {
     let m = fy.cache.get(res.slug);
     if (!m) {
       m = monte(await charge(res.url, extMat, res.couleurs ? res.slug : ""));
-      if (t !== tour) return disposeModel(m); // BORD quitté depuis deux minutes : il n'a plus à être là
-      if (m.peinture) m.peinture.couleurs(NET).catch((e) => console.warn("[holo] couleurs", e.message)); // elles arrivent après lui
+      if (t !== tour) return disposeModel(m); // COCKPIT quitté depuis deux minutes : il n'a plus à être là
+      m.pret = m.peinture ? m.peinture.couleurs(NET).catch((e) => console.warn("[holo] couleurs", e.message)) : Promise.resolve(); // elles arrivent après lui
       fy.cache.set(res.slug, m);
       // Garde au plus 3 modèles en mémoire
       for (const [slug, old] of fy.cache) {
@@ -375,6 +369,50 @@ async function requestFleet(className, name) {
     fy.info = { ok: false, reason: "modèle illisible : " + e.message };
   }
   setModel(modelKind);
+  const m = fy.model;
+  if (m) m.pret.then(() => { if (m === model && fy.cls === key) garde(key, dessine(m)); }).catch((e) => console.warn("[holo] portrait", e.message));
+}
+
+// Le logo de COCKPIT, dans le menu : le vaisseau piloté, de trois quarts avant et d'un peu plus haut. Une image par vaisseau, les six derniers
+// gardés sur ce PC. Sans vaisseau piloté, à pied compris : l'Arrow (décidé le 31/12/2026). Son modèle est téléchargé une seule
+// fois chez FleetYards, comme les autres : rien de chez eux dans l'installeur
+function garde(cle, url) {
+  if (!url) return;
+  const { defaut, ...l } = mem.get("portraits", {}) || {}; delete l[cle];
+  const n = cle === "defaut" ? l : Object.fromEntries([...Object.entries(l), [cle, url]].slice(-6));
+  mem.set("portraits", { ...n, defaut: cle === "defaut" ? url : defaut }); bus.emit("portrait");
+}
+let logoEnCours = null;
+const logo = () => logoEnCours || (logoEnCours = (async () => {
+  const r = await window.helm.fleet.model("ANVL_Arrow", "Anvil Arrow"); if (!r.ok) return false;
+  const m = monte(await charge(r.url, extMat, r.couleurs ? r.slug : ""));
+  try { if (m.peinture) await m.peinture.couleurs(NET); garde("defaut", dessine(m)); } finally { disposeModel(m); }
+  return true;
+})().catch((e) => { console.warn("[holo] logo", e.message); return false; }).finally(() => { logoEnCours = null; }));
+const PORTRAIT = { yaw: -0.7, pitch: 0.42, dist: 24, cote: 720, large: 280, haut: 150 };
+function dessine(m) {
+  const autre = m === model ? null : model; if (autre) { ship.remove(autre.group); ship.add(m.group); }
+  const nus = [grid, sweep, ringPulse, streaks], vus = nus.map((o) => o.visible), ratio = renderer.getPixelRatio(), { yaw, pitch, dist, cote } = PORTRAIT;
+  nus.forEach((o) => { o.visible = false; }); shields.show(false); m.group.visible = true;
+  ship.rotation.set(0, 0, 0); ship.position.set(0, 0, 0); root.position.y = 0;
+  extMat.color.copy(EXT_GREY); extMat.emissive.setRGB(0, 0, 0);
+  if (m.peinture) { m.peinture.coque.color.setRGB(1, 1, 1); m.peinture.coque.emissive.setRGB(0, 0, 0); }
+  renderer.setPixelRatio(1); renderer.setSize(cote, cote, false);
+  camera.aspect = 1; camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
+  c.width = c.height = cote; x.drawImage(renderer.domElement, 0, 0);
+  // L'écran reprend tout de suite la main : même taille, même vue
+  if (autre) { ship.remove(m.group); ship.add(autre.group); }
+  nus.forEach((o, i) => { o.visible = vus[i]; }); shields.show(vis.present); model.group.visible = vis.present;
+  renderer.setPixelRatio(ratio); resize(); if (running) frame(performance.now());
+  // Rogné au plus près du vaisseau
+  const p = x.getImageData(0, 0, cote, cote).data; let g = cote, d = -1, h = cote, b = -1;
+  for (let j = 0; j < cote; j++) for (let i = 0; i < cote; i++) if (p[(j * cote + i) * 4 + 3] > 40) { if (i < g) g = i; if (i > d) d = i; if (j < h) h = j; if (j > b) b = j; }
+  if (d - g < 40) return "";
+  const l = d - g + 1, t = b - h + 1, k = Math.min(PORTRAIT.large / l, PORTRAIT.haut / t), o = document.createElement("canvas"), y = o.getContext("2d");
+  o.width = Math.round(l * k); o.height = Math.round(t * k); y.imageSmoothingQuality = "high"; y.drawImage(c, g, h, l, t, 0, 0, o.width, o.height);
+  return o.toDataURL("image/webp", 0.92);
 }
 
 // Modèles maison : un vaisseau et un véhicule, faits une fois et gardés avec leur peau de boucliers (jamais libérés)
@@ -486,7 +524,7 @@ function update(f) {
 // ---------------------------------------------------------------------------
 const orbit = { yaw: 0.9, pitch: 0.38, dist: 17, vyaw: 0, dragging: false, lastX: 0, lastY: 0, idleAt: 0 };
 // Vue « poursuite » : caméra fixe derrière et au-dessus du vaisseau (comme en 3e personne) ;
-// un glisser fait tourner, puis la vue revient se placer derrière. Boucliers dessinés en 2D par l'écran BORD.
+// un glisser fait tourner, puis la vue revient se placer derrière. Boucliers dessinés en 2D par l'écran COCKPIT.
 let chase = false;
 const CHASE = { yaw: Math.PI, pitch: 0.42 };
 function setView(v) { chase = v === "chase"; if (chase) { orbit.yaw = CHASE.yaw; orbit.pitch = CHASE.pitch; orbit.vyaw = 0; } }
@@ -607,7 +645,7 @@ function frame(now) {
     });
   }
 
-  // Boucliers (murs, coque ou barrettes : boucliers3d.js)
+  // Boucliers (neuf affichages : boucliers3d.js)
   const want = {};
   for (const k of FACES) want[k] = vis.present && vis.shieldsOn && vis.hasFaces ? vis.faces[k] : 0;
   if (shields.frame(dt, want, vis.present, t)) shake = 1;
@@ -679,9 +717,9 @@ function vide() {
 const testHit = (k = "front") => shields.hit(k);
 // state() : ce qui est affiché ; fleet() : la réponse de FleetYards (essais)
 const state = () => ({ style: shields.style, shown: shields.view ? shields.view.kind : null, air: vis.air, ...opt, r: +tilt.r.toFixed(3), p: +tilt.p.toFixed(3), y: +tilt.y.toFixed(3), kind: modelKey, half: model && model.half, faces: { ...vis.faces }, modeles: fy.cache.size, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures });
-// Sans 3D : BORD garde ses chiffres et ses boutons, et aucun modèle n'est demandé
+// Sans 3D : COCKPIT garde ses chiffres et ses boutons, et aucun modèle n'est demandé
 const sans3d = (el) => { if (el && !el.querySelector(".holo-sans")) el.insertAdjacentHTML("beforeend", '<small class="holo-sans">Pas de 3D sur cet appareil</small>'); };
 const RIEN = () => {};
-window.Hologram = renderer.absent ? { attach: sans3d, update: RIEN, pause: RIEN, setView: RIEN, fleet: () => null, hit: RIEN, state: () => ({ absent: true }) }
-  : { attach, update, pause, setView, fleet: () => fy.info, hit: testHit, state };
+window.Hologram = renderer.absent ? { attach: sans3d, update: RIEN, pause: RIEN, setView: RIEN, fleet: () => null, hit: RIEN, logo: async () => false, state: () => ({ absent: true }) }
+  : { attach, update, pause, setView, fleet: () => fy.info, hit: testHit, logo, state };
 window.dispatchEvent(new Event("hologram-ready"));

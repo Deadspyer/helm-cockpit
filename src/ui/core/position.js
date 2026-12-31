@@ -1,14 +1,17 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
 // Ta position exacte, le repère vers lequel tu vas, et ton saut quantique. Le jeu ne donne sa position que par /showlocation dans le
 // chat : il la copie, et Helm la lit (services/perf.js voit la copie). Tu la demandes (MA POSITION, + ICI, ALLER, Iris) et Helm tape
-// la ligne, une seule fois ; ou tu la tapes toi-même. À pied, une touche du clavier (Tab d'origine) la demande aussi, et partout un
-// bouton de ta manette : un appui, une ligne. Jamais de lui-même, jamais en boucle. Entre deux lectures, aux commandes, elle
+// la ligne, une seule fois ; ou tu la tapes toi-même. À pied, une touche du clavier (Tab d'origine) la demande aussi, partout un
+// bouton de ta manette, et ton ping du jeu (il se coupe dans TOUCHES) : un appui, une ligne. Jamais de lui-même, jamais en boucle. Entre deux lectures, aux commandes, elle
 // avance avec ta vitesse et ton cap : une estimation. À pied, le jeu ne donne ni l'un ni l'autre, elle reste à la dernière lecture.
 import { bus, mem, norm, plat, WEB } from "./util.js";
 import { toast } from "./ui.js";
 import { store, S } from "./store.js";
 import { veh, opMode, aLaTourelle, lieux as chemin } from "../data/decks.js";
 import * as K from "./carte-calcul.js";
+import { EN_FACE } from "./ruban.js";
+import { de } from "./mort.js";
+import * as PING from "./ping.js";
 
 const H = window.helm;
 const LOIN = 5; // km : le jeu te dit à un endroit connu, plus loin que ça de l'estimation, et elle est fausse
@@ -23,12 +26,13 @@ export const amorce = () => (WEB || !H.carte ? Promise.resolve(null) : (lit = li
   const sys = new Map(); for (const s of d.systemes) for (const p of s.planetes) for (const n of [p.n, ...p.lunes.map((m) => m.n)]) sys.set(n, s.id);
   return (D = { cibles: ciblesDe(d), astres: complete(d.mesures.astres), sys, systemes: d.systemes, lieux: d.lieux.filter((x) => x.lat != null).map((x) => ({ ...x, k: norm(x.n) })) });
 }).catch((e) => { lit = null; console.warn("[position]", e.message); return null; })));
-// Là où un saut peut finir, système par système : { n (son nom), k, f (sa planète), x (en mètres depuis l'étoile), r (son rayon), a (ce que la carte en fait) }
+// Là où un saut peut finir, système par système : { n (son nom), k, f (sa planète), x (en mètres depuis l'étoile), r (son rayon), a (ce que la carte en fait),
+// q (le nom de ce que le jeu propose comme saut, sinon ""), ciel (assez loin de tout pour donner une direction) }
 const ciblesDe = (d) => new Map(d.systemes.map((s) => [s.id, [
-  ...s.planetes.flatMap((p) => [p, ...p.lunes].map((m) => { const o = d.mesures.astres[m.n] || {}, x = o.centre ? o.centre.map((v) => v * 1000) : m.d != null ? K.centre(m) : null; return x && { n: m.n, k: plat(m.n), f: p.n, x, r: (o.rayon || 1000) * 1000, a: { s: s.id, p: m.n } }; })),
-  ...s.lagrange.map((o) => ({ n: o.st ? `${o.n}, ${o.st}` : o.n, k: plat(o.n), lag: 1, st: plat(o.st || ""), f: o.n, x: K.centre(o), r: 0, a: { s: s.id, x: o.n } })),
-  ...s.sauts.map((o) => ({ n: `le jump point ${o.n}`, k: plat(o.n), saut: 1, f: "saut " + o.vers, x: K.centre(o), r: 0, a: { s: s.id, j: o.vers } })),
-  ...s.espace.map((o) => ({ n: o.n, k: plat(o.n), f: o.n, x: K.centre(o), r: 0, ast: /ast/.test(o.g), a: { s: s.id, x: o.n } })),
+  ...s.planetes.flatMap((p) => [p, ...p.lunes].map((m) => { const o = d.mesures.astres[m.n] || {}, x = o.centre ? o.centre.map((v) => v * 1000) : m.d != null ? K.centre(m) : null; return x && { n: m.n, q: m.n, ciel: 1, lune: m !== p, k: plat(m.n), f: p.n, x, r: (o.rayon || 1000) * 1000, a: { s: s.id, p: m.n } }; })),
+  ...s.lagrange.map((o) => ({ n: o.st ? `${o.n}, ${o.st}` : o.n, q: o.st ? o.n : "", ciel: 1, k: plat(o.n), lag: 1, st: plat(o.st || ""), f: o.n, x: K.centre(o), r: 0, a: { s: s.id, x: o.n } })),
+  ...s.sauts.map((o) => ({ n: `le jump point ${o.n}`, q: o.n + " Gateway", ciel: 1, k: plat(o.n), saut: 1, f: "saut " + o.vers, x: K.centre(o), r: 0, a: { s: s.id, j: o.vers } })),
+  ...s.espace.map((o) => ({ n: o.n, q: /ast/.test(o.g) ? "" : o.n, k: plat(o.n), f: o.n, x: K.centre(o), r: 0, ast: /ast/.test(o.g), a: { s: s.id, x: o.n } })),
 ].filter(Boolean)]));
 // Les astres que carte.json ne connaît pas assez, avec ce que tu as mesuré toi-même (mesure, plus bas)
 export const complete = (astres) => { for (const [p, x] of Object.entries(mem.get("carte.mesures", {}))) if (astres[p] && !astres[p].soleil) astres[p] = { rayon: x.rayon, ...astres[p], soleil: x.soleil }; return astres; };
@@ -53,16 +57,17 @@ export const dernierLieu = () => (quitte && quitte.a ? { s: quitte.s, a: quitte.
 // ------------------------------------------------------------------ une position lue
 const recal = () => { const r = mem.get("carte.recal", {}); return Object.fromEntries(Object.entries(r).filter(([, x]) => Date.now() - x.at < SEMAINE).map(([p, x]) => [p, x.s])); };
 // texte : ce que /showlocation a copié ; ms : quand. → { ok, p, lat, lon, alt, cale } ou { ok: false, dit, lv }
+const LUES = new Map(); // l'heure de chaque ligne vue arriver, tant que Helm est ouvert : collée plus tard, elle redonne le même endroit
 export async function lue(texte, ms = Date.now()) {
-  const x = K.lisPosition(texte); if (!x || !(await amorce())) return { ok: false, dit: "Ce n'est pas une position du jeu", lv: "warn" };
+  const x = K.lisPosition(texte), lu = ms; if (!x || !(await amorce())) return { ok: false, dit: "Ce n'est pas une position du jeu", lv: "warn" };
   // La même ligne une deuxième fois (COLLER après la lecture d'elle-même) : c'est la première heure qui compte, la planète a tourné depuis
-  if (x.join() === derniere.t) { ms = derniere.ms; if (moi && moi.at === ms) return { ok: true, ...moi, cale: "" }; } derniere = { t: x.join(), ms };
+  if (x.join() === derniere.t) { ms = derniere.ms; if (moi && moi.at === ms) return { ok: true, ...moi, cale: "" }; } derniere = { t: x.join(), ms }; if (!LUES.has(derniere.t)) { LUES.set(derniere.t, ms); if (LUES.size > 60) LUES.delete(LUES.keys().next().value); }
   if (Math.hypot(...x) < 2e8) return { ok: false, dit: "Cette ligne part d'une planète, pas de l'étoile : Helm ne sait pas laquelle", lv: "warn" };
   const ici = chemin(store.frame || {}), s = [...D.sys].filter(([n]) => ici.includes(n)).map(([, y]) => y)[0] || (D.systemes.find((y) => ici[0] && norm(ici[0]).startsWith(norm(y.n))) || {}).id;
   const i = ins(), haut = i && Number.isFinite(i.altitude) ? i.altitude / 1000 : 0;
   const noms = [...D.sys].filter(([, y]) => !s || y === s).map(([n]) => n); let r = K.surAstre(x, D.astres, noms, ms, recal(), haut);
-  absolu = { x, ms }; if (saute() && bond) { lectures.push({ x, reste: bond.reste }); await devine(); }
-  if (!r) return { ok: false, espace: x, s, dit: "", lv: "ok" };
+  absolu = { x, ms }; if (saute() && bond) { lectures.push({ x, reste: bond.reste }); await devine(); } if (!saute()) garde(x, lu, s, !r);
+  if (!r) { oublie(); return { ok: false, espace: x, s: s || (esp && esp.s), dit: "", lv: "ok" }; }
   if (r.lon == null) { const m = mesure(r, ms, haut); if (!m.fait) return { ok: false, dit: m.dit, lv: "warn" }; r = K.surAstre(x, D.astres, noms, ms, recal(), haut); console.log(`[position] rotation de ${r.p} mesurée : ${m.fait} h`); toast(`Rotation de ${r.p} mesurée : un tour en ${K.fr(m.fait, 2)} h`, "ok"); }
   // Là où le jeu te dit à un endroit connu, et où tout concorde, la carte se cale dessus
   const l = nomme(), h = D.astres[r.p].soleil[2], d = l && l.p === r.p ? K.demi(r.lon - l.lon) : null, km = d == null ? 0 : Math.abs(d) * K.RAD * rayon(r.p) * Math.cos(r.lat * K.RAD); let cale = "";
@@ -87,8 +92,17 @@ function mesure(r, ms, haut) {
   const l = nomme(), m = K.rotation(a, { ...r, ms }, D.astres[r.p], l && l.p === r.p ? l.lon : 0); if (!m) { depart.set(r.p, { ...r, ms }); return { dit: `${r.p} : mesure ratée, on repart d'ici. Redemande ta position dans dix minutes` }; }
   mem.set("carte.mesures", { ...mem.get("carte.mesures", {}), [r.p]: { soleil: m.soleil, rayon: Math.round((r.r - haut) * 10) / 10 } }); complete(D.astres); depart.delete(r.p); return { fait: m.h };
 }
+// La ligne du jeu, en repère : { r, note, neuve }, ou null. Dans l'espace, rien ne tourne : l'endroit est toujours bon. Sur un astre, la longitude
+// dépend de l'heure de la lecture : Helm la connaît s'il a lu la ligne lui-même, sinon il compte qu'elle vient d'être lue, et le dit
+export async function repereDe(texte, s) {
+  const x = K.lisPosition(texte); if (!x || !(await amorce()) || Math.hypot(...x) < 2e8) return null;
+  const at = LUES.get(x.join()), r = K.surAstre(x, D.astres, [...D.sys.keys()], at || Date.now(), recal());
+  if (!r) { const e = repereEspace(x, (esp && esp.s) || s); return e && { r: e, note: "Position collée", neuve: !at }; }
+  return { r: { p: r.p, lat: r.lat, lon: r.lon, alt: Math.max(0, Math.round(r.alt)) }, note: at ? `Position lue ${depuisQuand(at)}` : "Juste si tu viens de la lire : l'astre tourne, et la longitude change avec l'heure", neuve: !at };
+}
 // Ce qu'on en dit à l'écran
 export function dis(r) {
+  const g = guide.vers, e = g && g.xyz && (r.ok || r.espace) ? versEspace(g) : null; if (e) return toast([`${g.n} : ${K.espaceDit(e.m).join(" ")}`, ditRoute(e) || ditCiel(e)].filter(Boolean).join(" · "), "ok");
   if (r.ok) return toast(`Tu es sur ${[r.p, K.nord(r), K.est(r)].join(" · ")}${r.cale ? ` · carte calée sur ${r.cale}` : ""}`, "ok");
   if (!r.espace) return toast(r.dit, r.lv);
   if (bond && saute()) return toast(bond.vers ? `Tu sautes vers ${bond.vers}` : bond.a ? "Tu sautes vers un point que la carte ne connaît pas" : lectures.length > 1 ? "Position lue, mais rien de connu au bout de ce saut" : "Position lue. Redemande-la dans quelques secondes : Helm aura ta direction", "ok");
@@ -110,12 +124,22 @@ async function demandeLa() {
   toast("Le jeu n'a pas donné ta position. Ferme le chat, puis réessaie", "warn"); return null;
 }
 // Ta touche ou ton bouton de manette. À pied seulement pour la touche : aux commandes, Tab est le ping du jeu
-const aPied = () => { const f = store.frame; return !!(store.gameUp && f && f.actor && f.actor.state && !opMode(f) && !aLaTourelle(f) && !(f.game && f.game.menu_open)); };
+const enJeu = () => { const f = store.frame; return !!(store.gameUp && f && f.actor && f.actor.state && !(f.game && f.game.menu_open)); };
+export const aPied = () => enJeu() && !opMode(store.frame) && !aLaTourelle(store.frame);
 let guette = null, dernierAppui = -1e9;
-function regarde() { const on = aPied() && !!S("position.touche", "tab"); if (on !== guette) { guette = on; H.keys.guette(on); } }
+// Ta position est à relire pour bien te guider
+export function aRelire(r = trajet()) { const v = guide.vers; return !!v && (r ? !r.ici.exact || r.ici.km > 25 || Date.now() - r.ici.at > 6 * 60e3 : surAstre(v.p)); }
+// Ton ping lance MA POSITION, toujours : une ligne par ping, avec ou sans ALLER, sauf si tu l'as coupé
+const pingSert = () => enJeu() && S("position.ping", true);
+export const pingVu = () => S("position.ping", true) && PING.vus().length > 0; // Helm voit ton ping : sinon, il te parle de MA POSITION
+export const motPing = () => (pingVu() ? "Fais un ping" : "Demande ta position");
+function regarde() {
+  const pied = aPied(), sert = pingSert(), on = pied ? (S("position.touche", "tab") ? "pied" : "") : sert && PING.touche() ? "ping " + PING.touche() : ""; PING.guette(sert, pied);
+  if (on !== guette) { guette = on; H.keys.guette(on === "pied", on.startsWith("ping ") ? PING.touche() : ""); }
+}
 function appui() { const t = performance.now(); if (!store.gameUp || t - dernierAppui < 1500) return; dernierAppui = t; demande(); }
 // Fraîche : lue il y a moins de ms, et tu n'as pas volé depuis
-export const fraiche = (ms = 20e3) => !!moi && moi.km < 0.05 && Date.now() - moi.at < ms;
+export const fraiche = (ms = 20e3) => (!!moi && moi.km < 0.05 && Date.now() - moi.at < ms) || (!!esp && esp.libre && !esp.parti && esp.vole < 50 && Date.now() - esp.at < ms);
 export const demandeSiBesoin = (ms) => (store.gameUp && !fraiche(ms) ? demande() : Promise.resolve(null));
 
 // ------------------------------------------------------------------ ton saut quantique, d'après la télémétrie
@@ -156,8 +180,9 @@ async function devine() {
 }
 // Fini : arrivé, ou coupé en route, tu es à cette part du chemin. C'est de là que partira le prochain
 function fini(b) {
-  bond = null; lectures = []; if (b.etat !== "saute") return; absolu = null; const c = b.nomme && cibleDe([b.vers], b.s), fin = c ? c.x : b.fin, coupe = b.total && b.reste > 5e6, de = b.depart;
+  bond = null; lectures = []; if (b.etat !== "saute") return; absolu = null; const c = b.nomme && cibleDe([b.vers], b.s), fin = c ? c.x : b.fin, coupe = b.total && b.reste > 5e6, de = b.depart === undefined ? dOu(b) : b.depart;
   quitte = !fin || (coupe && !de) ? null : { s: b.s, x: coupe ? de.x.map((v, i) => v + (fin[i] - v) * b.part) : fin, flou: coupe ? 5e6 : c ? metres(c) : b.flou, a: coupe ? null : c ? c.a : b.a, ms: Date.now() };
+  venu = quitte && !esp ? { x: quitte.x, flou: quitte.flou, s: b.s, at: Date.now() } : null; if (venu) bus.emit("espace", null);
 }
 // Le jeu calibre en se disant prêt (IDLE) ; ALIGNING ne vient qu'une fois le saut lancé. Il nomme la destination quand il veut bien
 let etatDit = "";
@@ -171,6 +196,7 @@ function leSaut() {
   const cale = !tr && !!nom && calibre(q, s); journalQuantum(q, s, nom);
   const muet = !tr && !nom && calibre(q || {}, s) && q.calibration_ratio < 0.995 ? q.calibration_ratio : null, change = (muet == null) !== (sansNom == null); sansNom = muet;
   if (!tr && !cale) { if (bond) { fini(bond); bus.emit("saut", null); } else if (change) bus.emit("saut", null); }
+  if (tr && (esp || venu)) { esp = venu = null; traces = []; bus.emit("espace", null); }
   if (!tr && t - vuA > 1000) { vuA = t; if (D) situe(chemin(f)); else if (q) amorce(); }
   if (!tr && !cale) return;
   const neuf = !bond || (nom && bond.vers !== nom), l = chemin(f); if (neuf) bond = { de: [...l, ...(moi ? [moi.p] : [])], deA: quitte && quitte.a, quitte, s: leSysteme(l) || (quitte && quitte.s), vers: nom, nomme: !!nom, a: null, total: 0, t: Date.now() };
@@ -199,20 +225,58 @@ export function depuis(p) {
 }
 export const exacte = () => (moi ? depuis(moi.p) && { p: moi.p, ...depuis(moi.p) } : null);
 export const depuisQuand = (at) => { const s = Math.max(0, Math.round((Date.now() - at) / 1000)); return s < 60 ? `il y a ${s} s` : s < 3600 ? `il y a ${Math.round(s / 60)} min` : `il y a ${Math.floor(s / 3600)} h`; };
-// De toi au repère suivi : { km, cap (azimut), ici (d'où c'est mesuré), regarde (où tu vas, ou null), pied } ou null
+// ------------------------------------------------------------------ dans l'espace
+// Ta dernière position lue, en mètres depuis l'étoile : { x, at, s (le système), libre (loin de tout astre), vole (mètres volés depuis), parti
+// (le jeu te dit ailleurs) }. Le jeu n'y donne ni cap ni orientation : rien n'avance tout seul, chaque lecture remet tout à jour.
+// venu : où ton dernier saut t'a laissé, à flou mètres près, tant que tu n'as pas relu ta position
+let esp = null, traces = [], espT = 0, calcul = null, venu = null;
+function garde(x, at, s, libre) {
+  const y = s || (esp && esp.s) || (quitte && quitte.s) || ""; if (esp && esp.s !== y) traces = []; else if (esp && K.loin(esp.x, x) > 1) traces = [{ x: esp.x, at: esp.at }, ...traces].slice(0, 6);
+  venu = null; esp = { x, at, s: y, libre, vole: 0, parti: false, ici: chemin(store.frame || {}).join("|") }; espT = 0; if (libre) console.log("[position] lue dans l'espace"); bus.emit("espace", esp);
+}
+function derive() {
+  const t = performance.now(); if (t - espT < 250) return; const dt = espT ? Math.min(2, (t - espT) / 1000) : 0, i = ins(); espT = t;
+  if (i && i.speed > 1) esp.vole += i.speed * dt; if (chemin(store.frame || {}).join("|") !== esp.ici) esp.parti = true;
+}
+export const espace = () => (esp && esp.libre && !esp.parti ? esp : null);
+export const auxCommandes = () => !!ins();
+const points = (s) => ((D && D.cibles.get(s)) || []).filter((c) => c.q);
+// Un point de l'espace, tel qu'un repère le garde : l'astre le plus proche, et les km de son centre. null si le système n'est pas connu
+export function repereEspace(x, s) { const c = K.plusPres(x, points(s).filter((o) => o.a.p && (!o.lune || K.loin(x, o.x) < 1.5e8))); return c && { p: c.c.n, lat: 0, lon: 0, alt: 0, dist: Math.max(1, Math.round(c.m / 1000)), xyz: x.map((v) => Math.round(v)) }; }
+// D'où y aller : le point de saut le plus proche d'un repère de l'espace, { n, m, x } ou null
+export function pres(r) { const c = D && K.plusPres(r.xyz, points(D.sys.get(r.p))); return c ? { n: c.c.q, m: c.m, x: c.c.x } : null; }
+// De ta dernière position lue à un repère de l'espace : ce que rend versPoint, et { la, saute (le point où sauter d'abord), relire, at }. null sans position.
+// À la sortie d'un saut, avant de la relire : la distance seule, arrondie, avec estime
+const sauterVers = (x, m, p) => (p && m > p.m * 1.5 && K.loin(x, p.x) > 2e7 ? p.n : "");
+export function versEspace(v = guide.vers) {
+  if (!v || !v.xyz || !D) return null;
+  if (!esp && venu && venu.s === D.sys.get(v.p)) { const m = K.loin(venu.x, v.xyz), s = sauterVers(venu.x, m, pres(v)); return s || venu.flou < m * 0.5 ? { m: K.arrondi(m), axe: null, tourne: "", pres: null, la: false, saute: s, relire: true, estime: true, at: venu.at } : null; }
+  if (!esp || esp.s !== D.sys.get(v.p)) return null;
+  if (!calcul || calcul.e !== esp || calcul.v !== v) {
+    const C = points(esp.s), ici = K.plusPres(esp.x, C.filter((c) => c.a.p)), ciel = C.filter((c) => c.ciel && (!c.lune || (ici && c.f === ici.c.f && ici.m < 3e8))).map((c) => ({ n: c.q, x: c.x }));
+    const r = K.versPoint(esp.x, v.xyz, ciel, traces.filter((o) => esp.at - o.at < 10 * 60e3 && K.loin(o.x, esp.x) < 5000 + 3 * (esp.at - o.at)).map((o) => o.x)), p = pres(v);
+    calcul = { e: esp, v, r: { ...r, la: r.m < 500, saute: sauterVers(esp.x, r.m, p) } }; // plus vite que 3 km/s entre deux lectures : un saut, pas ta route
+  }
+  const r = calcul.r; return { ...r, at: esp.at, relire: esp.parti || Date.now() - esp.at > 6 * 60e3 || esp.vole > Math.max(2000, r.m * 0.3) };
+}
+// Ta route, d'après tes deux dernières positions lues ; et où regarder, d'après le ciel
+export const ditRoute = (r) => (r.la ? "Tu y es" : r.axe == null ? "" : r.axe < EN_FACE ? "Dans l'axe" : r.axe > 90 ? "Tu t'en éloignes" : r.tourne ? `${Math.round(r.axe)}° à côté, corrige vers ${r.tourne}` : `${Math.round(r.axe)}° à côté`);
+export const ditCiel = (r) => { const p = r.pres; return !p ? "" : p.a < 2 ? `Droit sur ${p.n}` : p.vers ? `À ${Math.round(p.a)}° ${de(p.n)}, vers ${p.vers}` : p.et ? `À ${Math.round(p.a)}° ${de(p.n)} et ${Math.round(p.et.a)}° ${de(p.et.n)}` : `À ${Math.round(p.a)}° ${de(p.n)}`; };
+
+// De toi au repère suivi : { km, cap (azimut), ici (d'où c'est mesuré), regarde (où tu vas, ou null) } ou null
 export function trajet() {
-  const v = guide.vers, d = v && depuis(v.p), r = d && rayon(v.p); if (!r) return null;
-  const c = cap(), pied = c == null; return { ...K.route(d, v, r), ici: d, pied, regarde: !pied ? c : allait && Date.now() - allait.at < 20e3 ? allait.cap : null };
+  const v = guide.vers, d = v && !v.xyz && depuis(v.p), r = d && rayon(v.p); if (!r) return null;
+  const c = cap(); return { ...K.route(d, v, r), ici: d, regarde: c != null ? c : allait && Date.now() - allait.at < 20e3 ? allait.cap : null };
 }
 export const surAstre = (p) => astreDe(chemin(store.frame || {})) === p; // le jeu te dit sur cet astre, sans dire où
-export function va(x) { guide.vers = x && x.lat != null && x.dist == null ? x : null; bus.emit("guide", guide.vers); if (guide.vers) amorce(); }
+export function va(x) { guide.vers = x && (x.xyz || (x.lat != null && x.dist == null)) ? x : null; bus.emit("guide", guide.vers); if (guide.vers) amorce(); }
 
 export function initPosition() {
   if (WEB || !H.carte) return;
-  H.carte.onPosition((x) => lue(x.t, x.ms).then((r) => { if (!guide.vers || !r.ok) dis(r); if (arrive) arrive(r); }));
+  H.carte.onPosition((x) => lue(x.t, x.ms).then((r) => { if (!guide.vers || guide.vers.xyz || !r.ok) dis(r); if (arrive) arrive(r); }));
   H.carte.onChange(() => { lit = null; cle = ""; if (D) amorce(); });
-  bus.on("frame", () => { leSaut(); if (moi) avance(); regarde(); });
-  bus.on("jeu", (on) => { if (!on) { oublie(); regarde(); } });
-  bus.on("settings", () => { if (guette) H.keys.guette(!!S("position.touche", "tab")); guette = null; regarde(); });
-  H.keys.onTouche(() => { if (aPied()) appui(); }); bus.on("bouton-position", appui);
+  bus.on("frame", () => { leSaut(); if (moi) avance(); if (esp) derive(); regarde(); });
+  bus.on("jeu", (on) => { if (!on) { oublie(); esp = venu = null; traces = []; regarde(); } });
+  bus.on("settings", () => { guette = null; regarde(); }); PING.initPing(() => { if (pingSert()) appui(); });
+  H.keys.onTouche(() => { if (aPied()) appui(); else PING.fait(); }); bus.on("bouton-position", appui);
 }

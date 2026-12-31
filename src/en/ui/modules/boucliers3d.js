@@ -1,8 +1,14 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// Boucliers de l'hologramme (BORD) : trois affichages au choix dans RÉGLAGES › Star Citizen.
+// Boucliers de l'hologramme (COCKPIT) : neuf affichages au choix dans RÉGLAGES › Star Citizen.
 //   murs      : quatre murs debout sur le plateau, ils ne bougent pas avec le vaisseau
 //   coque     : une peau de cellules épouse le vaisseau ; moins il reste de charge, plus il y en a d'éteintes
 //   barrettes : dix barrettes par face, une barrette vaut 10 %
+//   bulle     : un film lisse tout autour, qui se troue quand la charge baisse
+//   lignes    : seize courbes de niveau, allumées depuis le bas comme une jauge
+//   points    : une trame de points, qui rapetissent avec la charge
+//   facettes  : des triangles de verre, qui sautent un par un
+//   plasma    : des filaments qui courent sur la coque, de moins en moins nombreux
+//   arcs      : quatre arcs à plat autour du vaisseau, leur longueur est la charge
 // Affichage seulement. Repère : +z = avant, +x = gauche.
 import * as THREE from "three";
 
@@ -10,6 +16,7 @@ export const FACES = ["front", "back", "left", "right"]; // ordre du jeu
 const CYAN = new THREE.Color(0x38d6ff), AMBER = new THREE.Color(0xffb52e), RED = new THREE.Color(0xff4b4b);
 const faceColor = (x) => (x > 0.5 ? CYAN : x > 0.25 ? AMBER : RED);
 const GLOW = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
+const STYLES = ["murs", "coque", "barrettes", "bulle", "lignes", "points", "facettes", "plasma", "arcs"];
 const BASE = -2.16; // hauteur du plateau
 
 // ------------------------------------------------------------------ murs
@@ -130,34 +137,68 @@ async function skinGeometry(model) {
   g.computeVertexNormals();
   return g;
 }
-const skinMaterial = (U, half) => new THREE.ShaderMaterial({
-  ...GLOW, uniforms: { ...U, uHalf: { value: new THREE.Vector3(...half) } },
+const PEAU = { coque: 1, bulle: 2, lignes: 3, points: 4, facettes: 5, plasma: 6 };
+const skinMaterial = (U, half, style = "coque", bas = -1, haut = 1) => new THREE.ShaderMaterial({
+  ...GLOW, defines: { MODE: PEAU[style] }, uniforms: { ...U, uHalf: { value: new THREE.Vector3(...half) }, uY: { value: new THREE.Vector2(bas, haut) } },
   vertexShader: /* glsl */ `
     varying vec3 p, n, v, o;
     void main() { p = position; o = normal; vec4 m = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = -m.xyz; gl_Position = projectionMatrix * m; }`,
   fragmentShader: /* glsl */ `
-    uniform float uTime, uFade, uL[4], uH[4]; uniform vec3 uP[4], uC[4], uHalf; varying vec3 p, n, v, o;
+    uniform float uTime, uFade, uL[4], uH[4]; uniform vec3 uP[4], uC[4], uHalf; uniform vec2 uY; varying vec3 p, n, v, o;
     vec4 hex(vec2 q) {
       const vec2 s = vec2(1.0, 1.7320508);
       vec4 c = floor(vec4(q, q - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
       vec4 h = vec4(q - c.xy * s, q - (c.zw + 0.5) * s);
-      return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, c.xy): vec4(h.zw, c.zw + 0.5);
+      return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, c.xy) : vec4(h.zw, c.zw + 0.5);
     }
     float rnd(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+    float h3(vec3 q) { return fract(sin(dot(q, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float n3(vec3 q) {
+      vec3 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); const vec2 e = vec2(0.0, 1.0);
+      return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z);
+    }
     void main() {
       vec3 a = abs(normalize(o)), d = p / uHalf;
-      int f = abs(d.z) >= abs(d.x) ? (d.z > 0.0? 0: 1): (d.x > 0.0? 2: 3); // avant, arrière, gauche, droite
-      float L = f == 0? uL[0] : f == 1? uL[1] : f == 2? uL[2] : uL[3];
-      vec3 C = f == 0? uC[0] : f == 1? uC[1] : f == 2? uC[2] : uC[3];
-      vec2 q = a.y > a.x && a.y > a.z? p.xz: a.x > a.z? p.zy: p.xy;
+      int f = abs(d.z) >= abs(d.x) ? (d.z > 0.0 ? 0 : 1) : (d.x > 0.0 ? 2 : 3);
+      float L = f == 0 ? uL[0] : f == 1 ? uL[1] : f == 2 ? uL[2] : uL[3];
+      vec3 C = f == 0 ? uC[0] : f == 1 ? uC[1] : f == 2 ? uC[2] : uC[3];
+      vec2 q = a.y > a.x && a.y > a.z ? p.xz : a.x > a.z ? p.zy : p.xy;
+      float rim = 1.0 - abs(dot(normalize(n), normalize(v))), line = 0.0, k = 0.0, on = step(0.02, L);
+#if MODE == 1
       vec4 h = hex(q * 1.75); vec2 e = abs(h.xy); float dist = max(dot(e, vec2(0.5, 0.8660254)), e.x);
-      float lit = smoothstep(-0.05, 0.05, L * 1.06 - rnd(h.zw + float(f) * 17.0)); // cellules éteintes selon la charge
-      float line = smoothstep(0.40, 0.485, dist), rimf = pow(1.0 - abs(dot(normalize(n), normalize(v))), 2.2);
+      float lit = smoothstep(-0.05, 0.05, L * 1.06 - rnd(h.zw + float(f) * 17.0));
+      line = smoothstep(0.40, 0.485, dist); float rimf = pow(rim, 2.2);
       float seam = smoothstep(0.05, 0.0, abs(abs(d.z) - abs(d.x)));
       float pulse = 0.85 + 0.15 * sin(uTime * 1.6 + rnd(h.zw) * 6.283);
-      float k = lit * (line * (0.30 + 0.80 * rimf) + 0.055 + 0.42 * rimf) * pulse + seam * 0.16 * step(0.02, L);
+      k = lit * (line * (0.30 + 0.80 * rimf) + 0.055 + 0.42 * rimf) * pulse + seam * 0.16 * step(0.02, L);
+#elif MODE == 2
+
+      float N = n3(p * 0.75 + vec3(0.0, uTime * 0.16, 0.0)) * 0.68 + n3(p * 1.9 - vec3(uTime * 0.12)) * 0.32, E = L * 1.10 - clamp((N - 0.24) / 0.52, 0.0, 1.0);
+      float lit = smoothstep(0.0, 0.06, E), bord = smoothstep(0.075, 0.0, abs(E - 0.03)) * step(L, 0.97) * on, film = 0.5 + 0.5 * sin(N * 30.0 + uTime * 0.8);
+      k = lit * (0.035 + 1.05 * pow(rim, 3.0) + 0.10 * film * (0.35 + rim)) + bord * 0.60; line = bord;
+#elif MODE == 3
+
+      float Y = clamp((p.y - uY.x) / (uY.y - uY.x), 0.0, 0.9999), z = Y * 16.0, w = fwidth(z), T = (floor(z) + 0.5) / 16.0;
+      line = 1.0 - smoothstep(0.9, 1.9, abs(fract(z) - 0.5) / max(w, 0.0005)); float lit = step(T, L), tete = lit * step(L - 0.0625, T) * step(L, 0.97), m = Y - fract(uTime * 0.28) * 1.3 + 0.15;
+      k = line * (lit * (0.42 + 0.65 * rim * rim + 0.55 * exp(-m * m * 90.0) + 0.5 * tete) + 0.07 * on) + lit * 0.03;
+#elif MODE == 4
+
+      vec4 h = hex(q * 2.5); float vague = 0.5 + 0.5 * sin(p.z * 1.3 - uTime * 2.0), R = 0.07 + 0.30 * L + 0.045 * vague * L;
+      line = smoothstep(R, R - 0.09, length(h.xy)); k = line * on * (0.40 + 0.85 * pow(rim, 1.8) + 0.10 * vague);
+#elif MODE == 5
+
+      vec2 g = q * 0.85, s = vec2(g.x - g.y * 0.5773503, g.y * 1.1547005), i2 = floor(s), F = fract(s); float up = step(1.0, F.x + F.y), r1 = rnd(i2 * 2.0 + up + float(f) * 13.0);
+      float b = up > 0.5 ? min(min(1.0 - F.x, 1.0 - F.y), F.x + F.y - 1.0) : min(min(F.x, F.y), 1.0 - F.x - F.y);
+      line = smoothstep(0.060, 0.022, b); float lit = smoothstep(-0.04, 0.04, L * 1.05 - r1), eclat = 0.5 + 0.5 * sin(uTime * 0.9 + r1 * 40.0);
+      k = lit * (line * (0.42 + 0.65 * rim) + (0.10 + 0.62 * eclat * eclat * fract(r1 * 7.0)) * (0.30 + 0.9 * rim)) + (1.0 - lit) * line * 0.05 * on;
+#elif MODE == 6
+
+      float A = n3(p * 0.7 + vec3(0.0, 0.0, uTime * 0.35)), D = n3(p * 1.5 + A * 2.6 - vec3(uTime * 0.22, 0.0, 0.0)), G = n3(p * 3.1 - A * 3.0 + vec3(0.0, uTime * 0.5, 0.0));
+      float fil = pow(1.0 - abs(2.0 * D - 1.0), 9.0) + 0.55 * pow(1.0 - abs(2.0 * G - 1.0), 12.0), lit = smoothstep(-0.10, 0.10, L * 1.15 - clamp((A - 0.22) / 0.56, 0.0, 1.0));
+      line = min(fil, 1.0); k = lit * on * (fil * (0.42 + 0.75 * rim) + 0.30 * pow(rim, 2.5) + 0.03);
+#endif
       vec3 c = C * k;
-      // impact: les cellules touchées s'allument, puis une onde court sur la peau
+
       for (int i = 0; i < 4; i++) {
         float H = uH[i]; if (H <= 0.0) continue;
         float r = length(p - uP[i]);
@@ -188,6 +229,38 @@ function buildBars(half) {
   return { group: g, slats };
 }
 
+// ------------------------------------------------------------------ arcs
+// Quatre arcs à plat autour du vaisseau : la longueur allumée est la charge de la face
+function buildArcs(U, half) {
+  const geo = new THREE.RingGeometry(0.80, 1, 128, 1), group = new THREE.Group();
+  const mat = new THREE.ShaderMaterial({
+    ...GLOW, uniforms: { ...U },
+    vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `
+      uniform float uTime, uFade, uL[4], uH[4]; uniform vec3 uC[4]; varying vec2 q;
+      float bande(float r, float a, float b) { return smoothstep(a - 0.004, a + 0.004, r) * smoothstep(b + 0.004, b - 0.004, r); }
+      void main() {
+        float r = length(q); vec2 d = q / r; int f = abs(d.y) >= abs(d.x) ? (d.y > 0.0 ? 0 : 1) : (d.x > 0.0 ? 2 : 3);
+        float u = asin(clamp(abs(f < 2 ? d.x : d.y), 0.0, 0.7071)) / 0.7854;
+        float L = f == 0 ? uL[0] : f == 1 ? uL[1] : f == 2 ? uL[2] : uL[3], H = f == 0 ? uH[0] : f == 1 ? uH[1] : f == 2 ? uH[2] : uH[3];
+        vec3 C = f == 0 ? uC[0] : f == 1 ? uC[1] : f == 2 ? uC[2] : uC[3];
+        float dans = step(u, 0.92), lit = step(u, 0.92 * L), pas = step(0.12, fract(u / 0.92 * 5.0 + 0.06));
+        float gros = bande(r, 0.90, 0.955), fin = bande(r, 0.985, 0.995), int1 = bande(r, 0.865, 0.873);
+        float k = dans * (gros * pas * (lit * 0.95 + 0.10) + fin * (0.25 + 0.5 * lit) + int1 * (0.12 + 0.35 * lit));
+        k += dans * H * (bande(r, 0.80 + 0.19 * (1.0 - H), 0.82 + 0.18 * (1.0 - H)) + gros * 0.9);
+        vec3 c = (C + 0.3 * H) * k * uFade; gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));
+      }`,
+  });
+  const m = new THREE.Mesh(geo, mat); m.rotation.x = Math.PI / 2; m.scale.set(half[0] * 1.22 + 0.7, half[2] * 1.12 + 0.5, 1); group.add(m);
+  return { group, mat };
+}
+// La bulle : un œuf lisse autour du vaisseau
+function bulleGeometry(half) {
+  const { vs, idx } = ball(), r = [half[0] * 1.22 + 0.45, half[1] * 1.45 + 0.55, half[2] * 1.16 + 0.35], pos = new Float32Array(vs.length * 3), g = new THREE.BufferGeometry();
+  vs.forEach((d, i) => { for (let j = 0; j < 3; j++) pos[i * 3 + j] = d[j] * r[j]; });
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+
 // ------------------------------------------------------------------ ensemble
 const dispose = (g) => g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
 
@@ -200,7 +273,7 @@ export class Shields {
     const four = (f) => FACES.map(f);
     this.U = { uTime, uFade: { value: 0 }, uL: { value: four(() => 1) }, uH: { value: four(() => 0) }, uP: { value: four(() => new THREE.Vector3()) }, uC: { value: four(() => CYAN.clone()) } };
   }
-  setStyle(s) { if (!["murs", "coque", "barrettes"].includes(s) || s === this.style) return; this.style = s; if (this.model) this.build(); }
+  setStyle(s) { if (!STYLES.includes(s) || s === this.style) return; this.style = s; if (this.model) this.build(); }
   setModel(m) { this.model = m; this.build(); }
   show(on) { if (this.view) this.view.group.visible = on; this.on = on; }
   clear() {
@@ -214,12 +287,15 @@ export class Shields {
     const m = this.model;
     if (this.style === "murs") { this.view = { ...buildWalls(m.radius, this.uTime), kind: "murs", own: true }; this.plate.add(this.view.group); }
     else if (this.style === "barrettes") { this.view = { ...buildBars(m.half), kind: "barrettes", own: true }; this.ship.add(this.view.group); }
+    else if (this.style === "arcs") { this.U.uFade.value = 0; this.view = { ...buildArcs(this.U, m.half), kind: "arcs", own: true, fondu: true }; this.ship.add(this.view.group); }
+    else if (this.style === "bulle") { this.U.uFade.value = 0; const group = new THREE.Group(), mat = skinMaterial(this.U, m.half, "bulle"); group.add(new THREE.Mesh(bulleGeometry(m.half), mat)); this.view = { group, mat, kind: "bulle", own: true, fondu: true }; this.ship.add(group); }
     else {
-      const go = () => {
-        if (this.model !== m || this.style !== "coque" || this.view) return;
-        const mat = skinMaterial(this.U, m.half), group = new THREE.Group();
+      const style = this.style, go = () => {
+        if (this.model !== m || this.style !== style || this.view) return;
+        if (!m.skin.boundingBox) m.skin.computeBoundingBox();
+        const mat = skinMaterial(this.U, m.half, style, m.skin.boundingBox.min.y, m.skin.boundingBox.max.y), group = new THREE.Group();
         group.add(new THREE.Mesh(m.skin, mat)); this.U.uFade.value = 0;
-        this.view = { group, mat, kind: "coque", own: false }; this.ship.add(group); group.visible = this.on !== false;
+        this.view = { group, mat, kind: style, own: false, fondu: true }; this.ship.add(group); group.visible = this.on !== false;
       };
       // La peau est gardée avec le modèle : calculée une seule fois par vaisseau
       if (m.skin) go();
@@ -259,7 +335,7 @@ export class Shields {
         });
       }
     });
-    if (v && v.kind === "coque") this.U.uFade.value += ((present ? 1 : 0.4) - this.U.uFade.value) * Math.min(1, dt * 3);
+    if (v && v.fondu) this.U.uFade.value += ((present ? 1 : 0.4) - this.U.uFade.value) * Math.min(1, dt * 3);
     if (v && v.kind === "murs") { const p = 1 + 0.006 * Math.sin(t * 2.5); v.group.scale.set(p, 1, p); }
     return struck;
   }

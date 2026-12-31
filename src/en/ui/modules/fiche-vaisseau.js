@@ -1,5 +1,5 @@
 // Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt
-// HANGAR › Réglages du vaisseau : son nom, ta répartition d'énergie, les écrans de son cockpit, sa soute et la page de BORD à ouvrir.
+// HANGAR › Réglages du vaisseau : son nom, ta répartition d'énergie, les écrans de son cockpit, sa soute et la page de COCKPIT à ouvrir.
 // Rien n'est envoyé au jeu ici, sauf CHOISIR L'ÉCRAN, à bord : un appui, une commande.
 import { icon } from "../core/icons.js";
 import { onTap } from "../core/touch.js";
@@ -64,7 +64,7 @@ export function ouvre({ m, nom, d, i }, ferme = () => {}) {
   });
 }
 
-// ------------------------------------------------------------------ la page de BORD que Helm ouvre quand le vaisseau est prêt
+// ------------------------------------------------------------------ la page de COCKPIT que Helm ouvre quand le vaisseau est prêt
 function pageInitiale(el, m) {
   const x = R.regle(m).page, b = (k, n, c = "") => `<button class="dk-c${c}${x === k ? " on" : ""}" data-h="p:${k}">${n}</button>`;
   el.innerHTML = `<div class="fv-ini"><p>The COCKPIT page Helm opens when your ship has just started up.</p><div class="fv-pages">${R.PAGES_BORD.map(([k, n]) => b(k, n)).join("")}${b("", "STAY ON THE PAGE I'M ON", " fv-rien")}</div></div>`;
@@ -98,7 +98,7 @@ function energie(el, m, fiche, nom) {
   if (!cfg) { el.innerHTML = `<p class="fv-vide">${fiche === undefined ? "Reading its power columns…" : "No power data for this ship, or no network. Get aboard, then come back here: you'll be able to set its columns."}</p>`; return; }
   const garde = (k, n) => { const e = { ...R.regle(m).energie }; e[s.mode] = { ...(e[s.mode] || {}), [k]: n }; R.note(m, "energie", e); };
   const premier = (c, i) => cfg.cols.findIndex((x) => x.s === c.s) === i, touche = (c, i) => !!SYS[c.s] && !sansCle(SYS[c.s]) && premier(c, i) && !(c.s === "shd" && s.mode === "nav");
-  // Sans touche dans le jeu : rien à envoyer. Helm y met ce que tu as lu dans le jeu, dans BORD ou ici, sinon ce que le jeu met d'habitude
+  // Sans touche dans le jeu : rien à envoyer. Helm y met ce que tu as lu dans le jeu, dans COCKPIT ou ici, sinon ce que le jeu met d'habitude
   const lue = (c) => !!SYS[c.s] && sansCle(SYS[c.s]), lu = (i) => pwLu(fiche.classe, s.mode, cfg.cols.length)[i];
   const niveau = (c, i) => { const w = (R.regle(m).energie[s.mode] || {})[c.s]; return touche(c, i) && w != null ? Math.max(plancher(c), Math.min(c.max, w)) : lue(c) && lu(i) != null ? Math.max(0, Math.min(c.max, lu(i))) : pwHabituel(c, s.mode); };
   const reste = () => (cfg.total ? cfg.total - cfg.cols.reduce((a, c, i) => a + niveau(c, i), 0) : null);
@@ -116,7 +116,7 @@ function energie(el, m, fiche, nom) {
     if (!v || !v.value) return;
     const t = { ...(mem.get("power.ships", {}) || {}) };
     if (!recopie && v.value === fiche.total) delete t[fiche.classe]; else t[fiche.classe] = { ...(mienne || {}), total: v.value, pour: fiche.total };
-    mem.set("power.ships", t); bus.emit("mem", "power.ships"); // BORD le relit
+    mem.set("power.ships", t); bus.emit("mem", "power.ships"); // COCKPIT le relit
     refait();
   };
   const refait = () => { if (el.isConnected && el._etat === s) energie(el, m, fiche, nom); };

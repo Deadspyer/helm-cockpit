@@ -61,8 +61,12 @@ aucune restriction.
   Helm n'en reprend que les valeurs, aucun code.
 - Images des planètes de l'écran CARTE : à Cloud Imperium et Roberts Space Industries. Aucune n'est fournie avec
   Helm. Il les lit dans le jeu installé sur le PC du joueur, et elles y restent.
-- Modèles 3D, images, fiches, soutes et pièces de fleetyards.net : à leurs auteurs. FleetYards n'édite pas Helm.
+- Modèles 3D, images, fiches, soutes, pièces, blueprints, missions et factions de fleetyards.net : à leurs auteurs. FleetYards n'édite pas Helm.
   Ship data, images and 3D models from FleetYards.net (https://fleetyards.net). Son icône est à FleetYards, reprise telle quelle pour citer la source.
+- Titres, pochettes et logo Spotify : à Spotify AB et à leurs ayants droit. Le logo est repris tel quel, pour citer la source.
+  Spotify n'édite pas Helm et ne le soutient pas.
+- ChatGPT, Mistral, Claude et OpenRouter : noms et services d'OpenAI, de Mistral AI, d'Anthropic et d'OpenRouter.
+  Aucun n'édite Helm ni ne le soutient. Relier son compte est facultatif, sous leurs conditions et à leurs prix.
 - Star Citizen Hangar XPLORer : extension de navigateur indépendante, ni fournie ni copiée dans Helm. Helm lit
   seulement le fichier que tu exportes avec elle.
 - Electron, three.js, resedit : licence MIT.
@@ -70,6 +74,10 @@ aucune restriction.
 - Reconnaissance de ta voix : modèle WeSpeaker ResNet34-LM, entraîné sur VoxCeleb, licence CC BY 4.0.
 - RNNoise (reconnaître une voix d'un bruit) : Jean-Marc Valin, Mozilla, Xiph.Org et d'autres, licence BSD. Version web de Shiguredo,
   licence Apache 2.0, prise dans web-noise-suppressor, licence MIT. Textes dans src/ui/vendor/rnnoise.
+- Chanson d'anniversaire en français : refaite avec la voix d'Iris d'après un chant de Joseph Sardin, LaSonotheque
+  (lasonotheque.org), domaine public CC0.
+- Fredonnements d'Iris : deux airs refaits avec sa voix d'après « hum » d'AlucardsBride et « woman humming » de Pennywind,
+  Freesound (freesound.org), domaine public CC0.
 - Polices Rajdhani et Orbitron : licence SIL OFL 1.1.
 - Pilote d'OpenTrack et FaceTrackNoIR : licences dans src/main/vendor/opentrack.
 
@@ -97,6 +105,10 @@ La voix et l'IA d'Iris tournent sur le PC, à côté du jeu : elles font travail
 processeur et la mémoire. Les configurations conseillées sont publiées avec Helm. Dans les limites permises par la
 loi, l'auteur n'est pas responsable d'une panne, d'un dégât matériel ou d'une perte de données, en particulier si
 ces configurations ne sont pas respectées.
+
+Relier Iris à une IA en ligne est un choix du joueur, avec son propre compte. C'est payant, et à ses risques. Dans les
+limites permises par la loi, l'auteur n'est pas responsable du prix, d'une panne, d'une réponse fausse ou d'un compte
+bloqué.
 
 
 7. DROIT APPLICABLE

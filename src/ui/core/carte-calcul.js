@@ -100,14 +100,48 @@ export function arrivee(de, total, lu, cibles) {
   return bons.length ? { f: bons[0].f, n: bons.length === 1 ? bons[0].n : "", x, doute } : x ? { f: "", n: "", x } : null;
 }
 
+// ------------------------------------------------------------------ dans l'espace
+// Rien n'y donne l'orientation du vaisseau. Une direction se dit donc d'après ce que le jeu montre autour de toi (planètes, lunes,
+// stations), et d'après ta route entre deux positions lues. En mètres depuis l'étoile ; une direction est un vecteur de longueur 1.
+const dirige = (a, b) => { const d = loin(a, b) || 1; return b.map((v, i) => (v - a[i]) / d); };
+const scal = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+const angle = (u, v) => Math.acos(Math.max(-1, Math.min(1, scal(u, v)))) / RAD;
+const cote = (u, v) => { const k = scal(u, v), w = v.map((y, i) => y - k * u[i]), l = Math.hypot(...w); return l > 1e-5 ? w.map((y) => y / l) : null; }; // de quel côté de u se trouve v
+const PROCHE = 1e6, ROUTE = 300, SENS = 0.9; // un point plus près change de côté dès que tu bouges ; de quoi lire ta route ; du même côté, à 25° près
+// Le point connu le plus proche : { c, m } ou null. C : [{ x, … }]
+export const plusPres = (x, C) => C.map((c) => ({ c, m: loin(x, c.x) })).sort((a, b) => a.m - b.m)[0] || null;
+// En regardant u, vers quel point tourner pour trouver t : le premier au-delà de t, sinon le plus loin avant lui. "" s'il n'y en a pas de ce côté
+function tourner(u, t, A) {
+  const w = cote(u, t), k = angle(u, t); if (!w) return "";
+  const b = A.map((c) => { const q = cote(u, c.u), a = angle(u, c.u); return q && a > 2 && a < 120 && scal(w, q) > SENS ? { n: c.n, a } : null; }).filter(Boolean).sort((x, y) => (y.a >= k) - (x.a >= k) || (x.a >= k ? x.a - y.a : y.a - x.a))[0];
+  return b ? b.n : "";
+}
+// De toi (moi) à x. C : [{ n, x }] ce qui se voit d'ici ; traces : tes positions d'avant, la plus récente en premier.
+// → { m, axe (degrés entre ta route et lui, ou null), tourne (vers quoi corriger), pres : { n, a, vers, et } le point du ciel le plus proche de lui ;
+// et : { n, a } un deuxième point, d'un autre côté, quand aucun n'est dans la bonne direction }
+export function versPoint(moi, x, C, traces = []) {
+  const t = dirige(moi, x), A = C.filter((c) => loin(moi, c.x) > PROCHE).map((c) => ({ n: c.n, u: dirige(moi, c.x) })), p = A.map((c) => ({ ...c, a: angle(c.u, t) })).sort((a, b) => a.a - b.a)[0];
+  const de = traces.find((o) => loin(o, moi) > ROUTE), v = de ? dirige(de, moi) : null, sens = p ? tourner(p.u, t, A.filter((c) => c.n !== p.n)) : "", b = p && !sens ? A.map((c) => ({ n: c.n, u: c.u, a: angle(c.u, t) })).filter((c) => angle(c.u, p.u) > 10 && c.a < 100).sort((x, y) => x.a - y.a)[0] : null;
+  return { m: loin(moi, x), axe: v ? angle(v, t) : null, tourne: v ? tourner(v, t, A) : "", pres: p ? { n: p.n, a: p.a, vers: sens, et: b ? { n: b.n, a: b.a } : null } : null };
+}
+// Sa place sur le dessin du système : millions de km de l'étoile, et l'angle comme dans lieux.json
+export const polaire = (x) => ({ d: Math.hypot(x[0], x[1]) / GM, a: -Math.atan2(x[1], x[0]) / RAD });
+// Une distance dans l'espace, en mètres : [nombre, unité], comme le jeu l'écrit ; et dite par Iris
+// Une distance estimée : deux chiffres suffisent
+export const arrondi = (m) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, m))) - 1); return Math.round(m / p) * p; };
+export const espaceDit = (m) => (m < 1e8 ? distance(m / 1000) : [fr(m / GM, 2), "Gm"]);
+export const espaceVoix = (m) => (m < 1000 ? `${Math.round(m)} mètres` : m < 1e9 ? `${Math.round(m / 1000)} kilomètres` : `${fr(m / GM)} millions de kilomètres`);
+
 // ------------------------------------------------------------------ la ligne copiée
 export const nord = (r) => `${fr(Math.abs(r.lat), 2)} ${r.lat < 0 ? "S" : "N"}`;
 export const est = (r) => `${fr(Math.abs(r.lon), 2)} ${r.lon < 0 ? "O" : "E"}`;
 export const altitude = (r) => (r.dist != null ? `à ${milliers(r.dist)} km` : r.alt ? `${milliers(r.alt)} m` : "");
-export const ligne = (r) => [r.n, r.p, nord(r), est(r), altitude(r)].filter(Boolean).join(" · ");
+export const ligne = (r) => (r.xyz ? [r.n, r.p, "XYZ " + r.xyz.map((v) => Math.round(v)).join(" ")] : [r.n, r.p, nord(r), est(r), altitude(r)]).filter(Boolean).join(" · ");
+const ESPACE = /^\s*(.+?)\s*[·|;]\s*([^·|;]+?)\s*[·|;]\s*XYZ\s+(-?\d{1,14})\s+(-?\d{1,14})\s+(-?\d{1,14})\s*$/i;
 const LIGNE = /^\s*(.+?)\s*[·|;]\s*([^·|;]+?)\s*[·|;]\s*(\d+(?:[.,]\d+)?)\s*°?\s*([NS])\s*[·|;]\s*(\d+(?:[.,]\d+)?)\s*°?\s*([EOW])(?:\s*[·|;]\s*(à\s*)?(-?[\d\s]+(?:[.,]\d+)?)\s*(k?m)\b(\s*away)?)?/i;
 // Une ligne collée → un repère, ou null. astres : les noms connus
 export function lisLigne(texte, astres) {
+  const e = ESPACE.exec(String(texte || "").split(/\r?\n/).find((l) => ESPACE.test(l)) || ""), a = e && astres.find((y) => y.toLowerCase() === e[2].toLowerCase()); if (a) return { n: e[1].slice(0, 60), p: a, xyz: [3, 4, 5].map((i) => Number(e[i])) };
   const m = LIGNE.exec(String(texte || "").split(/\r?\n/).find((l) => LIGNE.test(l)) || ""); if (!m) return null;
   const n = (s) => Number(String(s).replace(/\s/g, "").replace(",", ".")), p = astres.find((a) => a.toLowerCase() === m[2].toLowerCase()); if (!p) return null;
   const r = { n: m[1].slice(0, 60), p, lat: n(m[3]) * (/s/i.test(m[4]) ? -1 : 1), lon: n(m[5]) * (/e/i.test(m[6]) ? 1 : -1), alt: 0, dist: null };

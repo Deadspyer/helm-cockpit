@@ -2,6 +2,7 @@
 // Assistante de bord : une seule personne, avec un nom, un caractère, des jauges cachées et une mémoire.
 //  · Elle réagit à ce qui se passe en jeu (impacts, missile, atterrissage…) : core/iris-reactions.js.
 //  · Cinq jauges, jamais montrées, décident du ton de ses phrases : core/iris-jauges.js.
+//  · Sa confiance vient avec les heures de jeu et tes choix : core/confiance.js. Au début, elle répond juste aux demandes.
 //  · Elle parle d'elle-même de temps en temps et pose des questions : tu réponds au doigt sur
 //    sa bulle, ou à la voix.
 //  · Tu lui parles en disant son nom (écoute permanente, Whisper : core/ear.js) ou en touchant
@@ -27,10 +28,18 @@ import * as flightlog from "./flightlog.js";
 import * as P from "../data/persona.js";
 import { CALME, PIQUES, MELANGE, RETOUR, SITUATIONS, ORDRE_FACHEE, SECHE, lignes } from "../data/iris-tons.js";
 import { creerJauges } from "./iris-jauges.js";
+import { CONF } from "./confiance.js";
+import * as MARA from "./mara.js";
+import * as LETTRE from "./lettre.js";
+import * as JOURS from "./quotidien.js";
+import * as DETRESSE from "./detresse.js";
+import * as SOBRE from "../data/iris-sobre.js";
+import { damour } from "../data/iris-amour.js";
 import { VISAGES, HUMEURS, DOUX, tirer } from "./iris-visages.js";
-import { creerReactions, tendu } from "./iris-reactions.js";
+import { creerReactions, tendu, VILLE } from "./iris-reactions.js";
 import { bandeau } from "./bandeau.js";
 import * as HUD from "./hud.js";
+import * as HUDOEIL from "./hud-oeil.js";
 import * as QUAI from "./depart.js";
 import * as DEM from "./protocole.js";
 import { enchaine } from "./suite.js";
@@ -39,6 +48,7 @@ import * as CAMERA from "./camera.js";
 import { nomDe } from "./regle-vaisseau.js";
 import { creerRadio } from "./radio.js";
 import { initDoucement } from "./doucement.js";
+import * as OEIL from "./iris-oeil.js";
 import * as ear from "./ear.js";
 import { YESNO, UNSURE, WORDS } from "../data/yesno.js";
 import CHAINS from "../data/iris-chaines.js";
@@ -47,6 +57,7 @@ import { JOUEES, RIRE } from "../data/iris-jouees.js";
 import { DEPART, DEMARRE, RADADA, RAVITO, QUESTIONS as P_QUESTIONS, BUGS, RIRES } from "../data/iris-phrases.js";
 import { CLINS, BONJOUR, BONJOUR_A } from "../data/iris-clins.js";
 import * as ANEC from "../data/anecdotes.js";
+import * as SAISONS from "../data/iris-saisons.js";
 import { phrasesVaisseau, toutes as phrasesVaisseaux } from "../data/iris-vaisseaux.js";
 import { setBrake, brakeOn } from "./frein.js";
 import { creerOrdres, adresse, estStop } from "./iris-ordres.js";
@@ -55,8 +66,14 @@ import * as MES from "./mes-phrases.js";
 import * as EXT from "./externe.js";
 import * as CLIPS from "./clips.js";
 import * as HIST from "./histoire.js";
+import * as FETE from "./anniversaire.js";
+import * as FREDON from "./fredon.js";
+import * as PLACE from "./absente.js";
+import { fenetre as emplacement, initRetrouver, surPlace } from "./retrouver.js";
+import * as AIR from "../data/iris-fredon.js";
 import { compose, derniers, premiers } from "./consigne.js";
 import { creer as creerVocal } from "./iris-vocal.js";
+import { creer as creerLigne } from "./iris-ligne.js";
 import * as ATC from "../data/atc.js";
 import { STORY } from "../data/iris-histoire.js";
 import { oreFromText, whereLine, systemeDit, systemLine } from "../modules/minerais.js";
@@ -87,7 +104,9 @@ import { INTRO, SUITE, VERS, AUCUNE, GENRES, LIMITE, TROP, MINUTEUR as MIN_DIT }
 const H = window.helm;
 const now = () => performance.now();
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const on = () => !!S("assistant.enabled", true);
+// Pas encore retrouvée ni branchée (core/absente.js) : elle n'est pas là du tout
+const pasLa = () => !!S("assistant.enabled", true) && PLACE.perdue();
+const on = () => !!S("assistant.enabled", true) && !PLACE.perdue();
 // Coupée, muette ou sans voix : elle ne peut rien dire, le bandeau prend le relais (core/bandeau.js)
 const absente = () => !on() || mutedIris || voiceMode() === "off";
 // « Laisser la carte graphique au jeu » (Réglages › Voix), pendant que Star Citizen tourne
@@ -100,13 +119,17 @@ const G = creerJauges({
   lire: () => mem.get("iris.jauges", null), ecrire: (v) => mem.set("iris.jauges", v),
   caractere: () => S("assistant.temper", "elegante"),
   dispute: (r) => souvenir("dispute", r), reconciliation: () => souvenir("reconciliation", "we made up"),
+  repos: CONF.repos, sobre: CONF.sobre, frein: CONF.frein, aime: CONF.amoureuse, rancune: CONF.colere,
 });
+// Sèche : elle se méfie encore, ou tu lui as fait du mal il n'y a pas longtemps. Ses phrases courtes de data/iris-sobre.js
+const seche = () => CONF.sobre() || (CONF.livree() && CONF.etape() < 2 && !CONF.enTreve());
 // Le temps de jeu passe : une fois par minute, au calme. Combat, approche, menu, CHUT : tout est figé.
 let tickAt = now(), lastTouch = now();
 if (mem.get("iris.mood", null)) mem.set("iris.mood", null); // l'ancienne humeur, remplacée par les jauges
 function tempsQuiPasse() {
   const min = Math.min(2, (now() - tickAt) / 60e3);
   tickAt = now();
+  if (on() && (store.gameUp || (store.info && store.info.demo))) CONF.temps(min); // sa confiance : les heures de jeu, calmes ou pas
   if (!on() || store.status.state !== "connected" || !R.enJeu() || Date.now() < hushUntil || tendu() || currentContext().key === "menu") return;
   G.temps(min, { autres: ear.talkedWithin(60000) && now() - lastTouch > 60e3 });
 }
@@ -161,6 +184,7 @@ const majuscules = (s) => s.replace(/(^|[.!?]\s+)([a-zàâçéèêëîïôûù])
 const T_FILL = (s, o) => majuscules(fill(String(s).replace(/\{n\}/g, o.n ?? "").replace(/\{v\}/g, o.v ?? "").replace(/\{when\}/g, o.when ?? "").replace(/\{y\}/g, o.y ?? ""), o.x ?? ""));
 // Vanne après un crash, une mort ou un atterrissage raté (répliques écrites, pas d'IA)
 function tease(v) {
+  if (seche() || grave()) return null;
   const s = SOUV[SOUV.length - 1];
   if (!s || Date.now() - s.at > 15000 || !P.TEASE[s.kind]) return null;
   const all = souvOf(s.kind), n = all.length, before = all[n - 2];
@@ -199,10 +223,10 @@ function lifeMemory(place) {
   const last = derniers(SOUV.slice(-8).map((s) => `${whenLong(s.at)}: ${s.content}`), place * 0.3 - 100);
   const prof = derniers([...PROFIL.values()].slice(-10).map((p) => `“${fillWith(p.key, callMe())}” → ${p.value}`), place * 0.25 - 40);
   let s = "";
-  if (last) s += `Your lasting memories with them (kept forever; ${c("crash")} crash(es), ${c("mort")} death(s), ${c("dispute")} fight(s)): ${last}. `;
+  if (last && !brain.loin) s += `Your lasting memories with them (kept forever; ${c("crash")} crash(es), ${c("mort")} death(s), ${c("dispute")} fight(s)): ${last}. `;
   if (prof) s += `What they answered to your questions: ${prof}. `;
   // Journaux de vol (pour toujours) : les derniers, la semaine, et la même période l'an dernier
-  const fc = flightlog.context();
+  const fc = brain.loin ? null : flightlog.context();
   if (fc && fc.count) {
     const w = fc.week || [], wh = Math.round(w.reduce((a, r) => a + r.duration_s, 0) / 360) / 10;
     s += `Your shared flight logs (${fc.count} flights in all; this week: ${w.length} flight(s), ${String(wh).replace(".", ".")} h). Latest: ${premiers((fc.recent || []).slice(0, 3).map((r) => `${whenLong(r.started_at)}: ${r.summary}`), place * 0.25 - 100, " | ")}. `;
@@ -239,10 +263,14 @@ const AUTRE_LANGUE = EN ? /[àâçèêîôùûœ]|(?<!\p{L})(?:je|tu|nous|vous|u
   if (facts.length > 500) facts.splice(0, facts.length - 500);
   if (journal.length > 400) journal.splice(0, journal.length - 400);
 })();
+// Il lui a confié qu'il pensait à mourir : une demi-heure sans plaisanterie, et rien de ce qui se dit là n'est gardé
+let graveLe = -1e12;
+const grave = () => Date.now() - graveLe < 30 * 60e3;
 function remember(role, content) {
-  const c = String(content).slice(0, 400);
-  journal.push({ role, content: c, at: Date.now() });
+  const c = String(content).slice(0, 400), prive = grave();
+  journal.push({ role, content: c, at: Date.now(), prive });
   while (journal.length > 400) journal.shift();
+  if (prive) return;
   try { H.iris.log("talk", c, role); } catch {}
 }
 function noteFact(txt, kind = "event") {
@@ -272,7 +300,7 @@ const when = (at) => `${dayLabel(at)} ${hhmm(at)}`;
 // Où on en est maintenant (vol, posé, saut) : aide à comprendre la prochaine demande (en vol, c'est plutôt l'atterrissage)
 function flightNow() {
   const fl = flight();
-  if (!fl.st) return "";
+  if (!fl.st || brain.loin) return "";
   if (fl.st === "flying") return `Right now: in flight since ${hhmm(fl.since)}${fl.where ? ` (left from ${fl.where})` : ""} ; the next station request will probably be a landing. `;
   if (fl.st === "landed") return `Right now: landed${fl.where ? ` at ${fl.where}` : ""} since ${hhmm(fl.since)} ; the next station request will probably be a takeoff. `;
   return `Right now: in a quantum jump since ${hhmm(fl.since)}. `;
@@ -280,10 +308,10 @@ function flightNow() {
 function dayMemory(place) {
   const cut = Date.now() - MEMORY_MS, threadCut = Date.now() - THREAD_MS;
   const ev = facts.filter((x) => x.at >= cut);
-  const key = ev.filter((x) => x.kind === "session" || x.kind === "flight").slice(-14);
-  const other = ev.filter((x) => x.kind !== "session" && x.kind !== "flight").slice(-8);
+  const key = brain.loin ? [] : ev.filter((x) => x.kind === "session" || x.kind === "flight").slice(-14);
+  const other = brain.loin ? [] : ev.filter((x) => x.kind !== "session" && x.kind !== "flight").slice(-8);
   const all = [...key, ...other].sort((a, b) => a.at - b.at);
-  const asks = journal.filter((x) => x.role === "user" && x.at >= cut && x.at < threadCut).slice(-6);
+  const asks = journal.filter((x) => x.role === "user" && !x.prive && x.at >= cut && x.at < threadCut).slice(-6);
   let s = "";
   const a = derniers(all.map((x) => `${when(x.at)} ${x.txt}`), place * 0.65 - 90), b = derniers(asks.map((x) => `${when(x.at)} “${x.content.slice(0, 90)}”`), place * 0.35 - 60);
   if (a) s += `Your memory of the last few days (use it if it helps, don't recite it): ${a}. `;
@@ -343,7 +371,11 @@ function noteSaid(text) {
   while (DITES.size > 2500) DITES.delete(DITES.keys().next().value);
   mem.set("iris.dites", Object.fromEntries(DITES));
 }
+// Une déclaration, ça se gagne (data/iris-amour.js) ; et la voix d'Elias effacée, elle n'en parle plus jamais
+const dicible = (l) => !(damour(l) && !CONF.amoureuse()) && !(CONF.sansElias() && /Elias/.test(l));
+const permises = (list) => { const l = list.filter(dicible); return l.length ? l : list; };
 function freshPick(list) {
+  list = permises(list);
   if (BANNIES.size) { const l = list.filter((x) => !BANNIES.has(empreinte(x))); if (l.length) list = l; }
   const left = list.filter((l) => !recent.includes(fill(l))), pool = left.length ? left : list;
   const date = (l) => DITES.get(empreinte(l)) || 0;
@@ -363,7 +395,9 @@ function plusCa() {
   if (!HIST.oublie(x.l)) { BANNIES.add(x.k); mem.set("iris.bannies", [...BANNIES].slice(-500)); }
   say(temper() === "militaire" ? "Copy. Line removed." : pick(["All right. You won't hear that one again.", "Fine. I'm locking it away, and losing the key.", "Understood. I won't say it again."]), { keep: true });
 }
-const lineFor = (set) => { const t = temper(); return freshPick(set[t] || set.elegante || Object.values(set)[0]); };
+const secheDe = (set) => (temper() !== "militaire" && seche() ? SOBRE.sobre(set, CONF.questions()) : null); // la militaire garde les siennes
+const lineFor = (set) => { const t = temper(); return freshPick(secheDe(set) || set[t] || set.elegante || Object.values(set)[0]); };
+const seule = (set) => { const l = secheDe(set); return l ? l[0] : set[temper()] || set.elegante; }; // une seule phrase par caractère
 // ------------------------------------------------------------------ son ton, d'après ses jauges
 const EN_LETTRES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const lettres = (n, f = false) => (n === 1 && f ? "one" : EN_LETTRES[n] || String(n));
@@ -391,6 +425,8 @@ function lignesCalme(ton, t) {
 const TONS = ["tendresse", "malice", "mesquinerie", "boudage", "colere", ...Object.keys(MELANGE)];
 // Une phrase pour un moment calme → { ton, text } ; ton vide : une remarque neutre
 function phraseCalme() {
+  const f = finDite("calme") || duMoment("calme");
+  if (f) return f;
   const t = temper(), ton = G.ton(TONS.filter((k) => k === "boudage" || k === "mesquinerie" || lignesCalme(k, t).l.length));
   const s = ton ? lignesCalme(ton, t) : null;
   if (!s || !s.l.length) return { ton: "", text: fill(freshPick(P.IDLE[t] || P.IDLE.elegante)) };
@@ -399,17 +435,59 @@ function phraseCalme() {
 }
 // Une situation du jeu, dite selon son ton → { ton, text, face }, ou null : réplique habituelle
 let retourDit = false;
+// La fin de l'histoire de Mara change sa façon de te parler : ces phrases-là passent devant, et sont dites en entier
+const ENTIERES = new Set();
+function finDite(quoi, x = "") {
+  let l = MARA.fin(quoi).filter((s) => x || !s.includes("{x}"));
+  if (quoi === "calme") l = pasRedite(l);
+  if (!l.length) return null;
+  const text = fill(freshPick(l), x);
+  ENTIERES.add(text);
+  return { ton: "", fin: true, keep: true, face: CONF.livree() ? ["agacee", "reproche", "moquerie", "moquerie"][CONF.etape()] : CONF.amoureuse() ? "tendresse" : "mesquinerie", text };
+}
+// Ses phrases de tous les jours, selon où elle en est avec toi (core/quotidien.js) : à peu près une fois sur deux, les autres restent
+const etatJour = () => (grave() ? { militaire: temper() === "militaire", doux: temper() !== "militaire" } : { militaire: temper() === "militaire", piquante: temper() === "piquante", boude: G.boude() || G.fachee() });
+const PART_JOUR = { c: 0.45, k: 0.5, a: 0.6, t: 0.5, f: 0.5, g: 0.5, b: 0.35, v: 0.35 };
+const visageJour = (s, coeur) => (s === "b" && !coeur ? visageDuTon(G.fachee() ? "colere" : "boudage") : JOURS.visage(s, coeur));
+function duMoment(quoi) {
+  if (grave()) return null;
+  const e = etatJour(), s = JOURS.stade(e);
+  if (Math.random() > (PART_JOUR[s] || 0)) return null;
+  const l = JOURS.moment(quoi, e, pasRedite);
+  return l.length ? { ton: "", jour: s, keep: true, face: visageJour(s), text: fill(freshPick(l)) } : null;
+}
+// Tu lui as menti : elle le dit le lendemain, une seule fois
+const lendemain = () => (CONF.menti() && CONF.lendemain(4) && !CONF.livree() && CONF.une("lendemain") ? { ton: "", keep: true, face: "peine", text: MARA.T.lendemain } : null);
 function selonTon(kind, x) {
   const t = temper();
-  if (kind === "hello" && !retourDit && G.absence() >= 72) { retourDit = true; return { ton: "tendresse", face: "retour", text: majuscules(fill(freshPick(RETOUR[t] || RETOUR.elegante), dureeAbsence(G.absence()))) }; }
+  if (kind === "systeme" && /pyro/i.test(x) && CONF.choix(4) === 0 && CONF.une("pyro")) return { ton: "", keep: true, text: MARA.T.pyro };
+  if (kind === "hello") { const l = lendemain(); if (l) return l; }
+  if (grave()) return null;
+  if (CONF.sobre()) return kind === "hello" && t !== "militaire" ? { ton: "", text: fill(SOBRE.BONJOUR[new Date().getHours() >= 18 || new Date().getHours() < 5 ? 1 : 0]) } : null;
+  if (CONF.livree()) { const f = finDite(kind, x); if (f) return f; }
+  if (kind === "hello" && !retourDit && !CONF.livree() && G.absence() >= 72) { retourDit = true; return { ton: "tendresse", face: "retour", text: majuscules(fill(freshPick(RETOUR[t] || RETOUR.elegante), dureeAbsence(G.absence()))) }; }
+  if (kind === "hello") { const f = motDuJour(); if (f) return { ton: "tendresse", face: "contente", keep: true, text: f }; }
+  if (!CONF.livree()) { const f = finDite(kind, x); if (f) return f; }
+  { const m = duMoment(kind); if (m) return m; }
   const set = SITUATIONS[kind];
   if (!set) return null;
   const de = (k) => lignes(set[k], t).filter((s) => x || !s.includes("{x}"));
   const ton = G.ton(Object.keys(set).filter((k) => de(k).length));
   return ton ? { ton, face: visageDuTon(ton), text: fill(freshPick(de(ton)), x) } : null;
 }
+// Le mot d'un jour de fête (data/iris-saisons.js) : une fois par an, à ton arrivée ou au premier moment calme. Pas quand elle boude ou qu'elle est fâchée
+let essaiJour = null; // un autre jour, pour les essais
+function motDuJour() {
+  if (G.boude() || G.fachee() || seche()) return "";
+  const d = essaiJour || new Date(), { id, l } = SAISONS.salut(temper(), d), dits = mem.get("iris.fetes", {}) || {};
+  if (!l.length || dits[id] === d.getFullYear()) return "";
+  mem.set("iris.fetes", { ...dits, [id]: d.getFullYear() });
+  return fill(freshPick(l));
+}
+const deSaison = () => { const l = pasRedite(SAISONS.calme(temper(), essaiJour || new Date())); return l.length ? fill(freshPick(l)) : ""; };
 // Aux commandes : ce qu'elle pense du vaisseau (data/iris-vaisseaux.js), quatre fois sur cinq
 function duVaisseau(v) {
+  if (seche()) return null;
   const q = phrasesVaisseau(v, temper());
   if (!(q.modele.length || q.maison.length) || (!q.seul && Math.random() < 0.2)) return null;
   const m = q.modele.length && (q.seul || !q.maison.length || Math.random() < 0.65);
@@ -424,77 +502,97 @@ function direTon(r, face = "") {
 }
 
 // ------------------------------------------------------------------ bulle
-let el, chip, hideTimer = null, question = null, lastSpoke = -1e9, hushUntil = mem.get("iris.hush", 0);
+let el, chip, etq = null, bulleOeil = null, hideTimer = null, question = null, lastSpoke = -1e9, hushUntil = mem.get("iris.hush", 0);
 
 function build() {
   el = document.createElement("div");
   el.className = "iris";
-  el.innerHTML = `<div class="iris-pic"><img alt=""><img alt=""></div><div class="iris-av"><i></i>${icon("heart")}</div>
+  el.innerHTML = `<div class="iris-pic"><img alt=""><img alt=""></div><div class="iris-av"><i></i>${icon("heart")}<canvas width="260" height="260" aria-hidden="true"></canvas></div>
     <div class="iris-body"><b class="iris-name"></b><p class="iris-text"></p><div class="iris-ans"></div><span class="iris-eq"><i></i><i></i><i></i><i></i><i></i></span></div>
     <button class="iris-hush" aria-label="Silence her">${icon("hush")}<span>SHH</span></button>`;
   document.body.appendChild(el);
-  for (const f of VISAGES) { const i = new Image(); i.src = faceUrl(f); } // déjà en mémoire au premier changement d'humeur
+  if (portraitOn()) visagesPrets();
+  const petitJeu = el.querySelector(".iris-av canvas").getContext("2d");
+  bulleOeil = { vu: () => el.classList.contains("show") && !guest && !portraitOn(), image: (o) => { petitJeu.clearRect(0, 0, 260, 260); petitJeu.drawImage(o.c, 0, 0); el.classList.add("oeil-la"); } };
+  OEIL.suis(bulleOeil);
+  bus.on("settings", () => { if (portraitOn()) visagesPrets(); });
   tap(el.querySelector(".iris-hush"), () => (guest && guest.kind === "radio" ? RADIO.passer() : hush()));
   tap(el.querySelector(".iris-text"), () => { if (!question && !(guest && guest.kind === "radio")) hide(); });
 
-  // Carte Iris de la colonne de droite : toucher pour lui parler, couper sa voix, son état en clair
+  // Carte Iris de la colonne de droite : son œil en grand, et son état en clair quand il y a quelque chose à dire
   chip = document.createElement("div");
   chip.className = "s-card s-iris";
-  chip.innerHTML = `<button class="s-irt" aria-label="Talk to the assistant"></button><button class="s-btn b-irismute" aria-label="Mute her voice"></button>`;
+  carteVue = ""; chip.innerHTML = `<button class="s-irt" aria-label="Her voice: a tap cuts it or brings it back. Long press: turn her off"></button>`;
   const right = document.querySelector(".b-right");
   if (right) right.insertBefore(chip, right.firstChild);
-  // Appui court : lui parler. Appui long : la désactiver (ni écoute, ni parole, ni réactions : le réglage
-  // « Activer l'assistante »), appui long à nouveau : la réveiller. VOIX / MUETTE ne coupe que sa voix.
+  // Appui court : couper sa voix, ou la remettre (elle obéit toujours). Appui long : la désactiver (ni écoute, ni parole, ni
+  // réactions : le réglage « Activer l'assistante »), appui long à nouveau : la réveiller.
   // Le doigt relevé après un appui long n'est pas un appui court
   let longFired = false;
   const irt = chip.querySelector(".s-irt");
   irt.addEventListener("pointerdown", () => { longFired = false; });
-  longPress(irt, 900, () => { longFired = true; setAwake(!on()); });
-  tap(irt, () => { if (longFired) { longFired = false; return; } if (on()) talk(); else show(`${name()} is off: hold her card to wake her up.`, { ms: 3500 }); });
-  tap(chip.querySelector(".b-irismute"), () => setMuted(!mutedIris));
+  longPress(irt, 900, () => { longFired = true; if (pasLa()) emplacement(); else setAwake(!on()); });
+  tap(irt, () => { if (longFired) { longFired = false; return; } if (pasLa()) emplacement(); else if (on()) voix(mutedIris || Date.now() < hushUntil); else show(`${name()} is off: hold her card to wake her up.`, { ms: 3500 }); });
+  if (!WEB) chip.append(etq = LETTRE.etiquette());
   paintChip();
-  paintMute();
+  setTimeout(() => OEIL.prepare(paintChip), 5000);
 }
 
 async function setAwake(v) {
+  if (!v && FETE.tient()) return;
   if (!v) {
     shut();
     await setSetting("assistant.enabled", false);
     show(`${name()} is off. Hold her card to wake her up.`, { ms: 3500 });
   } else {
     await setSetting("assistant.enabled", true);
-    say(fill(pick(["I'm back.", "I'm here, {c}.", "Back with you.", "Awake. Where were we?", "Present. What did I miss?"])));
+    say(fill(pick(seche() ? SOBRE.DIVERS.revoila : ["I'm back.", "I'm here, {c}.", "Back with you.", "Awake. Where were we?", "Present. What did I miss?"])));
   }
   paintChip();
 }
 
+// Sa carte ne se réécrit que si elle change. Son iris, toujours ; sans 3D, ou le temps qu'il se prépare, le cœur. Sa voix coupée,
+// il perd ses couleurs ; désactivée, il s'éteint
+let carteVue = "";
+function ecrisCarte(html, oeil = false) {
+  const t = chip.querySelector(".s-irt");
+  if (!t || carteVue === html) return;
+  carteVue = html; t.innerHTML = html;
+  if (oeil) t.querySelector(".s-irav").prepend(OEIL.petitOeil());
+}
+const carteOeil = (ai, st) => `<span class="s-irav${OEIL.pret() ? " oe" : ""}">${OEIL.pret() ? "" : icon("heart")}</span>${ai ? `<em class="s-ai ${ai}" title="Local AI">AI</em>` : ""}${st ? `<small>${esc(st)}</small>` : ""}`;
+// Son œil dit son humeur (core/iris-oeil.js). Rebaptisée, elle n'a pas l'histoire d'Iris : sa confiance ne compte pas
+const peinsHumeur = () => OEIL.etat({ confiance: sienne() ? CONF.part() : 0.45, colere: Math.max(G.rouge(), sienne() ? CONF.colere() : 0), tendre: G.amoureuse() });
 function paintChip() {
   if (!chip) return;
+  OEIL.eveille(on());
+  peinsHumeur();
   // Désactivée, sa carte reste : c'est par elle qu'on la réveille (appui long)
   chip.hidden = false;
+  if (etq) etq.hidden = !sienne() || PLACE.perdue(); // rebaptisée, plus d'étiquette
+  if (pasLa()) { chip.className = "s-card s-iris vide"; return ecrisCarte('<span class="s-irav"></span>'); }
   if (!on()) {
     chip.className = "s-card s-iris off";
-    const off = `<span class="s-irav">${icon("hush")}</span><span class="s-irtx"><b>${esc(name())}</b><small>Off · hold to wake</small></span>`;
-    const t1 = chip.querySelector(".s-irt");
-    if (t1 && t1.innerHTML !== off) t1.innerHTML = off;
-    return;
+    return ecrisCarte(carteOeil("", "Off"), OEIL.pret());
   }
   const hushed = Date.now() < hushUntil;
   chip.className = `s-card s-iris${hushed ? " hushed" : ""}${listeningNow ? " listening" : ""}${wakeOn ? " awake" : ""}${mutedIris ? " voiceoff" : ""}`;
   // Voyant IA LOCALE : allumé pendant qu'elle réfléchit, pâle tant que le modèle reste chargé (90 s), éteint sinon
-  const ai = aiBusy > 0 ? "on" : Date.now() - aiLastAt < AI_WARM_MS ? "warm" : "";
-  const st = Date.now() - coupeLe < 3000 ? "Stopped" : aiBusy > 0 ? "Thinking…" : listeningNow ? "I'm listening…" : hushed ? `Shh · ${Math.max(1, Math.round((hushUntil - Date.now()) / 60000))} min` : mutedIris ? (mutedFin ? `Muted · ${Math.max(1, Math.ceil((mutedFin - Date.now()) / 60000))} min` : "Voice off") : wakeOn ? "Standing by" : "Tap to talk";
-  const html = `<span class="s-irav">${icon(listeningNow ? "mic" : hushed ? "hush" : "heart")}</span><span class="s-irtx"><b>${esc(name())}${ai ? `<em class="s-ai ${ai}" title="Local AI">AI</em>` : ""}</b><small>${esc(st)}</small></span>`;
-  const t0 = chip.querySelector(".s-irt");
-  if (t0 && t0.innerHTML !== html) t0.innerHTML = html;
+  const ai = aiBusy > 0 ? "on" : !brain.loin && Date.now() - aiLastAt < AI_WARM_MS ? "warm" : "";
+  const st = Date.now() - coupeLe < 3000 ? "Stopped" : aiBusy > 0 ? "Thinking…" : listeningNow ? "I'm listening…" : hushed ? `Shh · ${Math.max(1, Math.round((hushUntil - Date.now()) / 60000))} min` : mutedIris ? (mutedFin ? `Muted · ${Math.max(1, Math.ceil((mutedFin - Date.now()) / 60000))} min` : "Voice off") : "";
+  ecrisCarte(carteOeil(ai, st), OEIL.pret());
   paintFace(); // elle écoute, réfléchit : son portrait suit
 }
 
-// Portrait d'Iris (images/iris/*.webp, générées en local pour Helm) : il dépasse de sa bulle et son
-// visage suit son humeur et ce qu'elle fait. Réglages › Iris › Assistante › Son portrait dans la bulle.
+// Dans sa bulle, son œil, le même que dans la colonne de droite. Ou son portrait (images/iris/*.webp, générées en local pour Helm) :
+// il dépasse de la bulle, et son visage suit son humeur et ce qu'elle fait. Réglages › Iris › Assistante › Dans sa bulle.
 // Une humeur a plusieurs visages (core/iris-visages.js) : celui de la phrase affichée est tiré une fois, puis gardé
 const faceUrl = (f) => `images/iris/${f}.webp`;
-const portraitOn = () => S("assistant.portrait", true) !== false;
+const portraitOn = () => S("assistant.bulle", "oeil") === "portrait";
+let visagesLa = false;
+function visagesPrets() { if (visagesLa) return; visagesLa = true; for (const f of VISAGES) { const i = new Image(); i.src = faceUrl(f); } } // déjà en mémoire au premier changement d'humeur
+// Son image dans la notification par-dessus le jeu
+const sonImage = (f) => (portraitOn() ? faceUrl(f) : OEIL.vignette());
 let faceNow = "", faceText = "", faceAsked = "", tires = {}, dernierVisage = "";
 const visage = (h) => (tires[h] ??= dernierVisage = tirer(h, dernierVisage));
 // Quand une station répond, son contrôleur prend la place d'Iris dans la bulle : un visage par voix
@@ -514,7 +612,7 @@ function faceFor(text, asked) {
   return "ok";
 }
 function paintFace() {
-  if (!el || !(portraitOn() || (guest && guest.img))) return;
+  if (!el || !(portraitOn() || guest)) return;
   const f = guest ? `st-${guest.voice}` : faceFor(faceText, faceAsked);
   if (f === faceNow) return;
   faceNow = f;
@@ -526,11 +624,21 @@ function paintFace() {
   box.className = `iris-pic f-${f}`;
 }
 
-function show(text, { answers = null, ms = 0, listening = false, face = "", from = null } = {}) {
-  if (!el) return;
+// parle : cette phrase s'entend aussi. Sous-titres coupés, sa bulle reste fermée ; son œil, et la notification par-dessus le jeu
+// (elle a son propre réglage), suivent quand même. Une question, une station ou ce qui ne se dit pas à voix haute s'affiche toujours
+const sansBulle = () => S("assistant.sousTitres", true) === false;
+function show(text, { answers = null, ms = 0, listening = false, face = "", from = null, parle = false } = {}) {
+  if (!el || (pasLa() && !from)) return;
+  if (parle && !answers && !from && sansBulle()) {
+    LETTRE.surDit(text); OEIL.humeur(face);
+    if (!question && !(guest && guest.kind === "radio")) hide();
+    if (on()) HUD.iris({ titre: name(), texte: text, img: () => sonImage(faceFor(text, face)), ico: "", reponses: [], ms: ms || Math.max(4500, text.length * 75 + 2000) });
+    return;
+  }
   guest = from;
   el.querySelector(".iris-name").textContent = guest ? guest.who : name();
   el.querySelector(".iris-text").textContent = text;
+  if (!guest && !answers) LETTRE.surDit(text);
   const radio = !!guest && guest.kind === "radio", hb = el.querySelector(".iris-hush");
   if (hb.dataset.pour !== (radio ? "radio" : "iris")) {
     hb.dataset.pour = radio ? "radio" : "iris";
@@ -538,16 +646,18 @@ function show(text, { answers = null, ms = 0, listening = false, face = "", from
     hb.innerHTML = radio ? `${icon("next")}<span>SKIP</span>` : `${icon("hush")}<span>SHH</span>`;
   }
   faceText = text; faceAsked = face; tires = {};
+  OEIL.humeur(guest ? "" : face);
   const ans = el.querySelector(".iris-ans");
   ans.innerHTML = answers ? answers.map((a, i) => `<button class="btn iris-a" data-i="${i}">${esc(a.label)}</button>`).join("") + (listening ? `<span class="iris-mic">${icon("mic")}</span>` : "") : "";
   if (answers) ans.querySelectorAll(".iris-a").forEach((b) => tap(b, () => answer(Number(b.dataset.i), "doigt")));
-  el.className = `iris show ${guest ? `guest k-${guest.kind}` : ""}${answers ? " ask" : ""}${portraitOn() || (guest && guest.img) ? " pic" : ""}`;
+  el.className = `iris show ${guest ? `guest k-${guest.kind}` : ""}${answers ? " ask" : ""}${guest || portraitOn() ? " pic" : OEIL.pret() ? " oeil-la" : ""}`;
   paintFace();
+  if (OEIL.pret() && bulleOeil.vu()) bulleOeil.image(OEIL.lui());
   clearTimeout(hideTimer);
   const dur = ms || Math.max(4500, text.length * 75 + 2000);
   hideTimer = setTimeout(hide, dur);
   // La même bulle par-dessus le jeu, sauf la radio et ce qui répond à un appui sur sa carte désactivée
-  if (!radio && on()) HUD.iris({ titre: guest ? guest.who : name(), texte: text, img: guest ? guest.img || stUrl(guest.voice) : portraitOn() ? faceUrl(faceNow) : "", ico: guest ? "atc" : "", reponses: answers ? answers.map((a) => a.label) : [], ms: dur });
+  if (!radio && on()) HUD.iris({ titre: guest ? guest.who : name(), texte: text, img: () => (guest ? guest.img || stUrl(guest.voice) : sonImage(faceNow)), ico: guest ? "atc" : "", reponses: answers ? answers.map((a) => a.label) : [], ms: dur });
 }
 function hide() {
   if (!el) return;
@@ -559,89 +669,111 @@ function hide() {
 let mutedFin = Number(mem.get("iris.mutedFin", 0)) || 0; // coupée pour un temps : l'heure à laquelle elle reparle
 let mutedIris = !!mem.get("iris.muted", false);
 function setMuted(on, min = 0) {
+  if (on && FETE.tient()) return;
   mutedIris = on; mutedFin = on && min ? Date.now() + min * 60e3 : 0;
   mem.set("iris.muted", on); mem.set("iris.mutedFin", mutedFin);
   if (on) { silence(); talkTok++; }
-  paintMute();
   paintChip();
 }
 // « Iris, coupe ta voix », « remets ta voix », « silence pendant dix minutes » (core/iris-muet.js), ou ton bouton de manche.
 // Elle obéit toujours, ses réponses s'affichent, et les alertes de danger gardent leur bandeau.
+const revenue = () => fill(seche() ? freshPick(SOBRE.DIVERS.voix) : lineFor(MUET.REVENUE));
 function voix(on, min = 0) {
+  if (!on && FETE.tient()) return;
   if (!on) { setMuted(true, min); return show(`${MUET.PARTIE[temper()] || MUET.PARTIE.elegante}${min ? ` I'll talk again in ${MISSIONS.dureeDite(min * 60)}.` : MUET.REVENIR(name())}`, { ms: 6000 }); }
   const muette = mutedIris;
   if (Date.now() < hushUntil) { hushUntil = 0; mem.set("iris.hush", 0); }
   setMuted(false);
-  return say(muette ? fill(lineFor(MUET.REVENUE)) : temper() === "militaire" ? "My voice is already active." : "My voice never left.", { keep: true });
+  return say(muette ? revenue() : temper() === "militaire" ? "My voice is already active." : "My voice never left.", { keep: true });
 }
 function voixRevient() {
   if (!mutedIris || !mutedFin) return;
   if (Date.now() < mutedFin) return paintChip();
   setMuted(false);
-  if (on() && store.gameUp && !tendu()) say(fill(lineFor(MUET.REVENUE)), { keep: true });
+  if (on() && store.gameUp && !tendu()) say(revenue(), { keep: true });
 }
-function paintMute() { const b = document.querySelector(".b-irismute"); if (b) { b.classList.toggle("muted", mutedIris); b.innerHTML = `${icon(mutedIris ? "hush" : "bubble")}<span>${mutedIris ? "MUTED" : "VOICE"}</span>`; } }
 // « Iris, dodo » : désactivée jusqu'à l'appui long sur sa carte. Elle le dit d'abord
 async function dodo() {
+  if (FETE.tient()) return;
   const encore = tantQue();
   await Promise.race([say("Going quiet.", { keep: true, ecrit: "Good night. Hold my card to wake me up." }), new Promise((r) => setTimeout(r, 4000))]);
   if (encore()) setAwake(false);
 }
+// « Iris, tête haute » : son œil apparaît par-dessus le jeu, puis elle parle
+const TETE_DIT = {
+  vient: ["Here I am. Right in front of you, so you're out of excuses.", "I'm here. Do keep an eye on where you're flying, though.", "There. The view is much better from here."],
+  deja: ["I'm already there. Were you only watching the road?", "I'm already right in front of you."],
+  part: ["I'll leave you the view. It won't be as pretty.", "All right, I'll step aside. I'm still in your ear."],
+  absent: ["I'm not there. You're seeing me everywhere now.", "There's nothing to remove, I'm not in front of you."],
+  sansjeu: ["The game isn't running. Let me show you where I'll be."],
+  exclusif: ["The game is in exclusive full screen, I can't get in front of it. Switch it to borderless windowed."],
+};
+async function tete(oui) { const encore = tantQue(), r = await HUDOEIL.demande(oui); if (encore()) say(freshPick(TETE_DIT[r]), { ...POUR_TOI, keep: true }); }
 let enDit = ""; // ce qu'elle est en train de dire
 let enParole = 0; // phrases demandées et pas encore finies (fabrication comprise)
 function say(text, opts = {}) {
   if (!text) return;
+  if (pasLa()) return Promise.resolve();
   // Elle boude : plus sèche, une seule phrase
-  if (G.boude() && !opts.answers && !opts.keep && !JOUEES.has(String(text)) && !/\d/.test(String(text))) { const m = String(text).match(/^[^.!?…]+[.!?…]+/); if (m && m[0].length < String(text).length) text = m[0].trim(); }
+  if (G.boude() && !opts.answers && !opts.keep && !JOUEES.has(String(text)) && !ENTIERES.has(String(text)) && !/\d/.test(String(text))) { const m = String(text).match(/^[^.!?…]+[.!?…]+/); if (m && m[0].length < String(text).length) text = m[0].trim(); }
   // ecrit : à l'écran, un peu plus que ce qu'elle dit. entendu : ce qu'elle a cru entendre, à côté de sa réponse
   const vu = opts.ecrit || text, ecrit = opts.entendu ? `“${opts.entendu}” ${vu}` : vu;
   if (mutedIris && !opts.force) { show(ecrit, opts); remember("assistant", text); return; }
   lastSpoke = now();
-  show(ecrit, opts);
+  show(ecrit, { ...opts, parle: voiceMode() !== "off" });
   if (!opts.eux) remember("assistant", text); // ce qu'elle dit aux équipiers n'entre pas dans votre conversation
-  noteSaid(text);
-  return aVoixHaute(text, opts);
+  if (!opts.prive) noteSaid(text);
+  return aVoixHaute(text, opts, () => show(ecrit, opts));
 }
-function aVoixHaute(text, opts = {}) {
+// ecris : l'affiche même sans sous-titres, quand elle dit « Regarde ça. »
+function aVoixHaute(text, opts = {}, ecris = () => {}) {
   if (voiceMode() === "off") return Promise.resolve();
   // Sourde à elle-même pendant qu'elle parle, puis l'écoute reprend dès la vraie fin de la phrase
   ear.hush(speechMs(text) + 30000);
   const tok = ++sayTok;
   enParole++; enDit = String(text);
-  const finVoix = EXT.ouvreVoix(!!opts.eux); // communication externe : tes équipiers l'entendent, ou pas
-  return enregistree(text, opts.sinon).then((t) => (t ? speak(t, { force: true, patience: opts.patience || 0, limite: opts.limite || 0 }) : null)).then(() => whenQuiet()).catch(() => {}).then(() => { finVoix(); enParole--; if (tok === sayTok) ear.release(350); });
+  const finVoix = opts.prive || grave() ? () => {} : EXT.ouvreVoix(!!opts.eux); // communication externe : tes équipiers l'entendent, ou pas
+  return enregistree(text, opts, ecris).then((t) => (t ? speak(t, { force: true, patience: opts.patience || 0, limite: opts.limite || 0 }) : null)).then(() => whenQuiet()).catch(() => {}).then(() => { finVoix(); enParole--; if (tok === sayTok) ear.release(350); });
 }
 // « Laisser la carte graphique au jeu » : en jeu, seules les phrases déjà enregistrées peuvent être dites. Une réponse qui ne
 // l'est pas s'affiche en entier, et elle dit à la place une phrase courte qui l'est (sinon). La vraie se prépare pour plus tard
-const LIS = ["Take a look at this."], POUR_TOI = { sinon: LIS, patience: 2500 };
-async function enregistree(text, sinon) {
-  if (!sinon || !carteAuJeu() || voiceMode() !== "neural") return text;
+const LIS = ["Look at that."], POUR_TOI = { sinon: LIS, patience: 2500 };
+// unique : une réponse de l'IA, qui ne resservira pas. Rien à préparer
+async function enregistree(text, { sinon, unique } = {}, ecris) {
+  if (!carteAuJeu() || voiceMode() !== "neural") return text;
   const n = arretTok, p = talkTok, ici = () => n === arretTok && p === talkTok && !(mutedIris);
   if (await H.nv.has(String(text)).catch(() => false)) return ici() ? text : "";
-  prepareVoice([{ text }], 2);
-  for (const s of [...sinon].sort(() => Math.random() - 0.5)) if (await H.nv.has(s).catch(() => false)) return ici() ? s : "";
-  return ici() ? text : "";
+  if (!sinon) return text;
+  if (!unique) prepareVoice([{ text }], 2);
+  let dit = ""; for (const s of [...sinon].sort(() => Math.random() - 0.5)) if (await H.nv.has(s).catch(() => false)) { dit = s; break; }
+  if (!ici()) return "";
+  if (sansBulle() && sinon === LIS) ecris(); // sans la bulle, il n'y aurait rien à regarder
+  return dit || text;
 }
 // Fréquence Orbite (core/radio.js) : son panneau prend la place de la bulle, et Iris commente parfois un épisode.
 // Fâchée ou boudeuse, elle commente moins. CHUT, muette ou désactivée : la radio passe sans elle.
 // Missile, boucliers ou coque au plus bas, à terre : aucun épisode ne démarre pendant 45 secondes au moins. Celui qui
 // passe déjà continue tout bas, et remonte vingt secondes après la dernière alerte.
 let dangerAt = -1e9;
+HUDOEIL.quandChaud(() => tendu() || now() - dangerAt < 45000); // l'œil par-dessus le jeu ne bouge pas en plein danger
 const radioNon = () => tendu() || MINUTEUR.presse() || now() - dangerAt < 45000;
 const RADIO = creerRadio({
   tendu: radioNon,
   chaud: () => tendu() || now() - dangerAt < 20000,
   ici: () => lieux(store.frame).join(" | "),
   pose: () => { const v = veh(store.frame), s = v && v.flight && v.flight.state; return !s || !!s.is_landed; }, // à pied compte aussi
-  calme: () => !question && !listeningNow && !thinking && !enParole,
-  libre: (elle = false) => !question && !listeningNow && !thinking && !enParole && !radioNon()
+  calme: () => !question && !listeningNow && !thinking && !enParole && !FETE.enCours(),
+  libre: (elle = false) => !question && !listeningNow && !thinking && !enParole && !radioNon() && !FETE.enCours()
     && (elle ? on() && !mutedIris && Date.now() >= hushUntil : now() - lastSpoke > 3000 && (S("radio.horsJeu", false) || (store.status.state === "connected" && R.enJeu()))),
-  panneau: (e) => show(e.titre, { ms: 1e8, from: { voice: "radio", kind: "radio", who: e.genre === "pub" ? "Commercial" : e.genre === "histoire" ? "The little story" : "Announcement in progress", img: "images/radio/megaphone.webp" } }),
+  panneau: (e) => S("radio.panneau", true) !== false && show(e.titre, { ms: 1e8, from: { voice: "radio", kind: "radio", who: e.genre === "pub" ? "Commercial" : e.genre === "histoire" ? "The little story" : "Announcement in progress", img: "images/radio/megaphone.webp" } }),
   visible: () => !!el && el.classList.contains("show"),
   fermer: () => { if (guest && guest.kind === "radio") hide(); },
   externe: () => [EXT.noeudRadio(), CLIPS.noeudRadio()].filter(Boolean),
-  chanceIris: () => (!on() || mutedIris || voiceMode() !== "neural" || Date.now() < hushUntil ? 0 : G.fachee() ? 0.25 : G.boude() ? 0.15 : 0.45),
-  cousine: () => (sienne() ? COUSINE.RADIO : []),
+  chanceIris: () => (!on() || mutedIris || voiceMode() !== "neural" || Date.now() < hushUntil || CONF.sobre() ? 0 : G.fachee() ? 0.25 : G.boude() ? 0.15 : 0.45),
+  cousine: () => (sienne() && !CONF.livree() ? COUSINE.RADIO : []),
+  fin: () => MARA.fin("radio"),
+  lettre: (no) => (on() && sienne() ? MARA.radio(no) : null),
+  erratum: (fait) => (fait ? CONF.une("erratum") : CONF.livree() && CONF.dite("retour") && !CONF.dite("erratum")),
   reagir: (texte, geste) => say(texte, { keep: true, face: geste === "coupe" ? "agacee" : pick(["moquerie", "mesquinerie", "malice"]) }),
 });
 let sayTok = 0, followUntil = 0;
@@ -652,7 +784,7 @@ let talkTok = 0, arretTok = 0, ecouteTok = 0;
 const tantQue = () => { const n = arretTok; return () => n === arretTok; };
 // Après sa réponse, la conversation continue quelques secondes sans redire son nom. Un ordre, lui, le demande toujours
 const followMs = () => Math.max(0, Math.min(30, Number(S("assistant.followSec", 8)) || 0)) * 1000;
-async function sayFollow(text, opts) { const encore = tantQue(); await say(text, opts); if (encore() && followMs()) followUntil = Date.now() + followMs(); }
+async function sayFollow(text, opts) { const encore = tantQue(); await say(text, { sinon: LIS, ...opts }); if (encore() && followMs()) followUntil = Date.now() + followMs(); }
 // Réponse libre (IA) : sa voix met quelques secondes à la fabriquer. Une petite phrase d'attente, déjà prête,
 // part tout de suite (« Hmm… attends, je réfléchis. ») ; si c'est long, une seconde (« J'y suis presque. »).
 function waitLine() { if (mutedIris || voiceMode() !== "neural") return; ear.hush(4000); filler(WAIT_LINES); }
@@ -660,15 +792,16 @@ const PATIENCE_MS = 7000;
 // Durée approximative d'une réplique parlée (pour ne pas s'écouter elle-même)
 const speechMs = (text) => 700 + String(text).length * 65;
 
-// ------------------------------------------------------------------ IA locale
+// ------------------------------------------------------------------ IA : sur ce PC, sur une autre machine de la maison (brain.loin), ou en ligne (LIGNE)
 let brain = { online: false, model: "" };
 async function refreshBrain(force = false) {
   try { brain = await H.as.brain(force); } catch { brain = { online: false, model: "" }; }
   return brain;
 }
-const brainOn = () => S("assistant.useBrain", true) && brain.online && !!brain.model && !carteAuJeu();
+const brainOn = () => (brain.loin || (S("assistant.useBrain", true) && !carteAuJeu())) && brain.online && !!brain.model;
 
 function situation() {
+  if (brain.loin) return "you don't know where they are right now";
   const f = store.frame, ctx = currentContext();
   const v = f && veh(f);
   const place = lieuDe(f), bits = [];
@@ -686,17 +819,24 @@ function clock() {
   return `${h}, ${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}`;
 }
 
+// Son caractère, et où elle en est avec toi
+function nature() {
+  if (CONF.sobre()) return "You always speak of yourself as a woman. You are the ship's onboard assistant, and you are still wary of your pilot: you answer what is asked, politely, in one short sentence. No jokes, no teasing, no compliments, no tender words, no questions.";
+  const p = (P.PROMPT[temper()] || P.PROMPT.elegante) + " ";
+  if (CONF.livree()) return p + ["Your pilot hurt you, and it was recent. You obey, but you are cold and curt: very short sentences, never a kind word.", "Your pilot hurt you. You are no longer looking for a fight, but you stay cold and distant.", "Your pilot hurt you, and you tease them about it. No tender words.", "Your pilot hurt you, and you have come round to them. You are a good team, nothing more: no tender words."][CONF.etape()];
+  return p + (CONF.amoureuse() ? "You are in love with your pilot, for good." : "You are fond of your pilot, but you are not in love with them and you never make any declaration of love.");
+}
 function systemPrompt() {
-  const t = temper();
-  const debut = `Your name is ${name()}. ${P.PROMPT[t] || P.PROMPT.elegante} Your current mood: ${G.enMots()}. ` +
+  const debut = `Your name is ${name()}. ` + (grave() ? `${DETRESSE.NATURE()} ` : `${nature()} Your current mood: ${G.enMots()}. `) +
     `You are a woman and you speak of yourself as one. You are talking to your pilot, whom you call “${callMe()}”${pseudo() ? ` (their in-game handle: ${pseudo()}; use it from time to time)` : ""}, in the game Star Citizen (${situation()}). ` +
     (S("user.gender", "homme") === "femme" ? "Your pilot is a woman. " : "Your pilot is a man. ") +
     `Real time where the pilot is: ${clock()}. NEVER bring up the time or the date yourself; only if you are asked for them, and then give exactly this one. ` +
     `YOUR OWN STORY, ${name()} (yours, never your pilot's; in small touches, if you are asked about it): ${STORY.filter((x) => sienne() || !x.includes(ELLE.SIGLE)).join(" ")} ` + flightNow();
   const regles = `Rules: answer in English, as spoken language, in one or two short sentences (20 words at most). No lists, no emoji, no stage directions, no quotation marks. ` +
-    `Always stay in character, never say you are a language model. You can't operate anything in the game: you observe, you advise, you talk. Don't make up figures you don't know. `;
-  return compose({ debut, regles, jour: dayMemory, vie: lifeMemory, fin: "Reminder: one or two short sentences, in English, in character.",
+    `Always stay in character, never say you are a language model. You can't operate anything in the game: you observe, you advise, you talk. Don't make up figures you don't know. ` + (grave() ? "" : DETRESSE.REGLE());
+  return compose({ debut, regles, jour: dayMemory, vie: lifeMemory, fin: grave() ? "Reminder: one or two short sentences, in English, gently, without joking." : "Reminder: one or two short sentences, in English, in character.",
     histoire: (n) => {
+      if (grave()) return "";
       if (HIST.secret() && HIST.etat().ecrite) return "If your pilot talks about their own past: you know it, but others are listening, so you tell nothing. ";
       const x = HIST.pourIA(n - 260);
       return x ? `YOUR PILOT'S PAST (theirs, never yours; when they say “I”, “my past” or “before”, this is what they mean; say “you”, don't recite it, don't make anything up about it): ${x} ` : "";
@@ -731,6 +871,12 @@ async function reflechir(msgs, { ms = 4000, maxTokens = 70 } = {}) {
   const r = await aiDelai(msgs, ms, maxTokens);
   return r && r.ok ? r.text : null;
 }
+
+// L'IA en ligne du joueur, s'il en a relié une (core/iris-ligne.js). Elle ne sait ni pourquoi Iris est froide, ni ce qu'elle ressent
+const LIGNE = creerLigne({
+  nom: name, sienne, sigle: ELLE.SIGLE, appelle: callMe, grave, numero: () => ++aiNo, occupe: (oui) => { aiBusy += oui ? 1 : -1; paintChip(); },
+  caractere: () => (CONF.sobre() ? nature() : (P.PROMPT[temper()] || P.PROMPT.elegante) + (CONF.livree() ? " Right now, you're cold with them: very short sentences, no tender words." : "")),
+});
 
 // ------------------------------------------------------------------ radio avec la station
 // La vraie demande part au jeu par ta touche (Helm ou joystick reconnu par Helm) ou par ta phrase
@@ -856,7 +1002,7 @@ async function atcScene() {
   if (!pret) console.log("[iris] station: échange pas encore enregistré");
   // Réponse de la tour pas encore prête quand Iris a fini (station jamais préparée) : elle fait patienter
   const from = { voice: st.voice, kind: st.kind, who: `${station === "Control" ? station : `${station} Control`} · ${st.agent}` };
-  if (portraitOn()) { const i = new Image(); i.src = stUrl(st.voice); } // en mémoire pendant qu'Iris parle
+  { const i = new Image(); i.src = stUrl(st.voice); } // en mémoire pendant qu'Iris parle
   // Sa demande attend huit secondes au plus : passé ce délai elle reste écrite, et la tour répond quand même
   const irisSaid = say(avant ? avant + " " + iris : iris, { limite: 8000, sinon: [landed ? "Usual checks, then takeoff." : "I'm preparing the landing request."] });
   // Le contrôleur apparaît quand il prend la parole (la bulle reste 6 s après sa phrase)
@@ -869,7 +1015,7 @@ async function atcScene() {
   if (encore()) { // « stop » ou CHUT pendant l'échange : la tour se tait, et Iris n'ajoute rien
     if (!shown) showTower();
     const t = temper(), A = (ATC.AFTER[sk.kind] || ATC.AFTER.uee), after = A[t] || A.elegante;
-    if (Math.random() < 0.5) setTimeout(() => { if (encore()) say(fill(freshPick(landed ? after.off : after.land))); }, heard ? 900 : 6000);
+    if (!seche() && Math.random() < 0.5) setTimeout(() => { if (encore()) say(fill(freshPick(landed ? after.off : after.land))); }, heard ? 900 : 6000);
   }
   // Pour les prochaines fois : une formule de plus, fabriquée quand le PC sera libre
   if (voiceMode() === "neural") setTimeout(() => STATIONS.prevoit(o, 2, true), 5000);
@@ -908,27 +1054,29 @@ function departRetenu(L) {
 const ackRecent = new Map();
 const URGENT_ACK = /^(heal|w\d|shields\.|missiles\.|pw\.)/;
 function ack(key, base = []) {
-  const t = temper();
-  const all = Array.from(new Set((ACKS[key] || []).concat(base))).filter((l) => t !== "militaire" || !l.startsWith("~")).map((l) => l.replace(/^~/, "")).filter((l) => !JOUEES.has(l) || !G.boude());
+  const t = temper(), sec = seche(), f = URGENT_ACK.test(key) ? null : finDite("fait");
+  if (f) return f.text;
+  const all = permises(Array.from(new Set((ACKS[key] || []).concat(base)))).filter((l) => (t !== "militaire" && !sec) || !l.startsWith("~")).map((l) => l.replace(/^~/, "")).filter((l) => !JOUEES.has(l) || !G.boude());
   if (!all.length) return "Done.";
+  if (sec && t !== "militaire" && !URGENT_ACK.test(key) && Math.random() < 0.4) return freshPick(SOBRE.DIVERS.fait);
   if (G.boude() && Math.random() < 0.5) return fill(freshPick([...lignes(ORDRE_FACHEE, t), ...(t === "militaire" ? [] : ACK_SULK)]));
   const last = ackRecent.get(key) || [];
   const left = all.filter((l) => !last.includes(l));
   const core = pick(left.length ? left : all);
   ackRecent.set(key, last.concat(core).slice(-Math.min(5, all.length - 1)));
-  const W = ACK_WRAP[t] || ACK_WRAP.elegante, r = Math.random();
-  if (URGENT_ACK.test(key) || r < 0.5 || JOUEES.has(core)) return fill(core); // en combat : court ; une prise jouée : telle quelle
+  const W0 = ACK_WRAP[t] || ACK_WRAP.elegante, W = { pre: permises(W0.pre), post: W0.post }, r = Math.random();
+  if (URGENT_ACK.test(key) || (sec && t !== "militaire") || r < 0.5 || JOUEES.has(core)) return fill(core); // en combat : court ; une prise jouée : telle quelle
   if (r < 0.78) return fill(pick(W.pre) + " " + core);
   if (r < 0.95) return fill(core + " " + pick(W.post));
   return fill(pick(W.pre) + " " + core + " " + pick(W.post));
 }
-const refused = () => fill(freshPick(ACK_REFUSED));
+const refused = () => fill(freshPick(seche() ? SOBRE.DIVERS.refus : ACK_REFUSED));
 // Deux ordres dans une phrase : le premier part, elle finit de parler, puis demande pour le suivant
 async function ensuite(texte, fait) {
   const encore = tantQue();
   await new Promise((r) => setTimeout(r, 1500));
   for (let i = 0; i < 80 && encore() && (enParole || question || listeningNow || thinking); i++) await new Promise((r) => setTimeout(r, 250));
-  if (encore() && !question) confirme(texte, fait, "D'accord.", ["Shall we go on?"]);
+  if (encore() && !question) confirme(texte, fait, "All right.", ["Shall we go on?"]);
 }
 
 // « Iris, on est bon pour décoller ? » : elle lit l'état du vaisseau et le tien (core/protocole.js), et le bandeau montre chaque
@@ -950,7 +1098,7 @@ function verifDepart(puis = false) {
   if (L && L.length === 1 && chargent(v)) { guetteBoucliers(); return say(`${L[0]} I'll tell you when we're good.`, { keep: true, sinon: ["Just a moment longer."] }); }
   if (!L) return say(fill(lineFor(DEPART.horsBord)), { keep: true });
   // Vaisseau éteint : elle propose de le démarrer. Rien ne part sans ton oui
-  if (v && v.power && v.power.powerplants === false) return confirme((DEPART.eteint[temper()] || DEPART.eteint.elegante).replace("{x}", () => L.slice(0, 3).join(" ")), () => ORDRES.lance("jeu:v_flightready"), temper() === "militaire" ? "Copy. The ship stays off." : "All right, let's take it easy.");
+  if (v && v.power && v.power.powerplants === false) return confirme(seule(DEPART.eteint).replace("{x}", () => L.slice(0, 3).join(" ")), () => ORDRES.lance("jeu:v_flightready"), temper() === "militaire" ? "Copy. The ship stays off." : "All right, let's take it easy.");
   if (!L.length) return say(fill(lineFor(DEPART.bon)), { keep: true, face: "contente" });
   const reste = L.length - 3, x = L.slice(0, 3).join(" ") + (reste > 0 ? ` Et ${reste === 1 ? "one more item" : lettres(reste) + " more items"}.` : "");
   if (Math.random() < 0.5 && demander(P_QUESTIONS.manque[0], x)) return;
@@ -969,10 +1117,10 @@ async function protocole() {
   attendDire(4200); // sa phrase d'abord, les systèmes un par un ensuite
   return say(fill(lineFor(DEMARRE.lance[r.allume ? "regle" : r.ecrans ? "tout" : r.energie ? "energie" : "rien"])), { keep: true, face: "contente" });
 }
-// « Iris, mets mon réglage » : le même effet que MON RÉGLAGE dans BORD
+// « Iris, mets mon réglage » : le même effet que MON RÉGLAGE dans COCKPIT
 const monReglage = () => say(fill(lineFor(DEMARRE.mien[DEM.monReglage()])), { keep: true });
 // Demande d'atterrissage, étapes enchaînées : le sol est détecté. Elle demande, rien ne part sans ton oui (core/atterrissage.js)
-function solEnVue(ralentis) { if (on() && !absente() && !question) confirme(DEMARRE.sol[temper()] || DEMARRE.sol.elegante, ralentis, "All right, it's all yours.", ["Shall I slow down?"]); }
+function solEnVue(ralentis) { if (on() && !absente() && !question) confirme(seule(DEMARRE.sol), ralentis, "All right, it's all yours.", ["Shall I slow down?"]); }
 // RADADA : à la voix, sa réponse ; au doigt, elle réagit à chaque fois (réglage « Frein à main et gros boutons »)
 const motRadada = (oui, aides) => fill(lineFor(RADADA[oui ? "entre" : "sort"][aides ? "aides" : "seul"]));
 function radadaDoigt({ oui, aides }) { if (on() && !absente() && !question && Date.now() >= hushUntil && S("alerts.boutons", true)) say(motRadada(oui, aides), { keep: true, face: oui ? "moquerie" : "contente" }); }
@@ -1009,7 +1157,7 @@ function missionDite() {
   const c = contratDe(store.frame);
   if (!c || !c.title) return null;
   const g = MISSIONS.genre(c), r = MISSIONS.reste(c), n = MISSIONS.scuDemandes(c);
-  const L = [fill(lineFor(INTRO)), MISSIONS.titreLu(c.title), g === "cargo" && soute && n > soute ? fill(lineFor(TROP), String(n)).replaceAll("{m}", soute) : fill(lineFor(GENRES[g]))];
+  const L = [fill(lineFor(INTRO)), MISSIONS.titreLu(c.title), g === "cargo" && soute && n > soute ? fill(lineFor(TROP), String(n)).replaceAll("{m}", soute) : seche() ? "" : fill(lineFor(GENRES[g]))];
   const la = c.current_objective && COURSES.destinationVue(c.current_objective.text);
   if (la) L.push(`Heading for ${la}.`);
   if (r != null && r > 60 && r < 3 * 3600) L.push(fill(lineFor(LIMITE), MISSIONS.dureeDite(r)));
@@ -1068,7 +1216,7 @@ const ORDRES = creerOrdres({
   MISSION: { comprend: MISSIONS.comprend, lit: litMission }, MINUTEUR: { comprend: MINUTEUR.comprend, fait: minuteur, minutes: MINUTEUR.minutes, ouvre: MINUTEUR.fenetre },
   S, H, trame: () => store.frame, emet: bus.emit, feu: fire, dire: (t, o) => say(t, { ...POUR_TOI, ...o }), montre: show, retient: (t) => remember("user", t), remplis: fill, ack, refuse: refused, MES, HANGAR, SESSION, ACHAT, EXT, RADIO, CLIPS,
   parole: () => { const encore = tantQue(); return (t, o) => (encore() ? say(t, { ...POUR_TOI, ...o }) : undefined); },
-  son: regleSon, autoland: (o) => autoland(null, o), dodo, aide: () => aide(), ensuite,
+  son: regleSon, autoland: (o) => autoland(null, o), dodo, tete, aide: () => aide(), ensuite,
   souffle: (k) => { const c = "iris.dit." + k; if (mem.get(c, false)) return false; mem.set(c, true); return true; }, // une astuce, dite une seule fois
   pose: () => { const v = veh(store.frame); return !v || !!(v.flight && v.flight.state && v.flight.state.is_landed); }, confirme,
   retenue: QUAI.enAttente, decolle: repondRetenue, verifie: () => verifDepart(), protocole, monReglage, tour: () => atcByVoice(), radada, motRadada, basVol: () => !!store.lowFly, CAMERA,
@@ -1077,10 +1225,11 @@ const ORDRES = creerOrdres({
   discord: async (quoi, voulu) => { await tenu; return quoi === "live" ? H.discord.golive() : H.discord.toggle(quoi, voulu); },
   plusCa,
   voix: (la, min) => voix(la, min),
-  sienne, elle: (q) => say(fill(freshPick(ELLE.reponses(q, temper()))), { keep: true, face: q.sujet === "recherche" || q.sujet === "papiers" ? "mesquinerie" : "malice" }),
-  cousine: (q) => sayFollow(fill(freshPick(COUSINE.reponses(q, temper()))), { face: q.sujet === "cousine" ? "malice" : "moquerie" }),
+  LETTRE, sienne, elle: (q) => say(fill(freshPick(MARA.surElle(q.sujet, CONF.sobre()) || ELLE.reponses(q, temper()))), { keep: true, face: q.sujet === "recherche" || q.sujet === "papiers" ? "mesquinerie" : "malice" }),
+  cousine: (q) => sayFollow(fill(freshPick(seche() ? SOBRE.DIVERS[q.sujet === "cousine" ? "cousine" : "reproche"] : COUSINE.reponses(q, temper()))), { face: q.sujet === "cousine" ? "malice" : "moquerie" }),
   passe: (q) => say(fill(freshPick(PASSE.reponses(q, HIST.fiche(), { femme: S("user.gender", "homme") === "femme", ton: temper(), secret: HIST.secret(), dites: HIST.toutes() }))), { keep: true, face: "tendresse" }),
-  salue: ({ soir, x }) => { const l = freshPick(x ? BONJOUR_A : BONJOUR).replace("{x}", () => x); say(soir ? l.replace(/onjour/g, "onsoir") : l, { keep: true, face: "malice" }); },
+  voeu: (quoi) => say(seche() ? pick(SOBRE.DIVERS.voeu) : fill(SAISONS.voeu(quoi, temper(), essaiJour || new Date())), { keep: true, face: G.fachee() ? "" : "tendresse" }),
+  salue: ({ soir, x }) => { const l = freshPick(seche() ? SOBRE.DIVERS[x ? "salutA" : "salut"] : x ? BONJOUR_A : BONJOUR).replace("{x}", () => x); say(soir ? l.replace(/onjour/g, "onsoir") : l, { keep: true, face: "malice" }); },
   frein: setBrake, freinSerre: brakeOn, minerai: oreFromText, ouMiner: whereLine, signal: (o) => (SIGNALS.find((x) => x.name === o.id || x.name === "Raw " + o.id) || {}).name || null,
   fiche: (mode, text) => { window.__stockVoice = { mode, text }; bus.emit("go", { id: "stock", manual: true }); bus.emit("stock-voice"); },
 });
@@ -1089,25 +1238,31 @@ setTimeout(() => { CARTE.amorce(); IRIS_CARGO.amorce(); }, 12000); // les noms d
 // dans la liste fermée L (ORDRES.pourIA), ou aucune. Jamais de sa propre initiative : seulement en réponse à ce que tu
 // viens de dire, et plus rien ne part si tu l'as arrêtée pendant qu'elle cherchait.
 async function intent(text, L) {
-  if (!L.length || !brainOn() || !S("assistant.aiCommands", true)) return false;
+  if (!L.length || !S("assistant.aiCommands", true)) return false;
   const encore = tantQue();
-  const msgs = [
-    { role: "system", content: "You turn a voice command into a code. Answer with just ONE code from the list, or NONE if the sentence doesn't clearly ask for one of these actions. No other word." },
-    { role: "user", content: `Sentence: “${text}”
-` + (flightNow() ? flightNow().replace(/ ;.*$/, ".") + "\n" : "") + L.map((x) => `${x.id}: ${x.desc}`).join("\n") },
-  ];
-  const r = await aiDelai(msgs, store.gameUp || Date.now() - aiLastAt < AI_WARM_MS ? 3500 : 7000, 8); // sept secondes : le temps de charger l'IA, hors du jeu
-  const m = r && r.ok && r.text ? r.text.match(/\b(c\d+)\b/i) : null;
-  const it = m && L.find((x) => x.id === m[1].toLowerCase());
+  let code = LIGNE.pret() ? await LIGNE.comprend(text, L) : null;
+  if (code == null && encore() && brainOn() && (brain.loin || !store.gameUp || !ressembleOrdre(text))) code = await codeIci(text, L); // un ordre, en jeu : l'IA de ce PC mettrait des secondes, carte graphique pleine
+  const it = code && L.find((x) => x.id === code);
   if (!it || !encore()) return false;
   console.log("[iris] ordre compris par l'IA :", it.id, "·", it.desc);
   it.run();
   return true;
 }
+async function codeIci(text, L) {
+  const msgs = [
+    { role: "system", content: "You turn a voice command into a code. Answer with just ONE code from the list, or NONE if the sentence doesn't clearly ask for one of these actions. No other word." },
+    { role: "user", content: `Sentence: “${text}”
+` + (flightNow() ? flightNow().replace(/ ;.*$/, ".") + "\n" : "") + L.map((x) => `${x.id}: ${x.desc}`).join("\n") },
+  ];
+  const r = await aiDelai(msgs, (store.gameUp && !brain.loin) || Date.now() - aiLastAt < AI_WARM_MS ? 3500 : 7000, 8); // sept secondes : le temps de charger l'IA, hors du jeu
+  const m = r && r.ok && r.text ? r.text.match(/\b(c\d+)\b/i) : null;
+  return m ? m[1].toLowerCase() : "";
+}
 
 // ------------------------------------------------------------------ réactions au jeu (core/iris-reactions.js)
 const R = creerReactions({
-  on, absente, occupee: () => !!question, chut: () => Date.now() < hushUntil, depuisParole: () => now() - lastSpoke,
+  on, absente, occupee: () => !!question, chut: () => Date.now() < hushUntil || FETE.enCours(), depuisParole: () => now() - lastSpoke,
+  sobre: CONF.sobre, aDire: (kind) => kind === "hello" || !!SOBRE.sobre(P.EVENTS[kind]),
   auPays: (l) => auPays(l), dire: direTon, neutre: (set, x) => fill(lineFor(set), x), selonTon, vanne: tease,
   souvenir, dernierSouvenir: lastSouv, tour: (...a) => planAtc(...a),
   belAtterrissage: () => G.belAtterrissage(), repas: () => G.repas(), vaisseau: vaisseauVu, soute: souteDe, duVaisseau, anecdote: (l, essai) => anecdote(l, essai), mission: missionDite, suite: (t, la) => `${la ? fill(lineFor(VERS), la) : fill(lineFor(SUITE))} ${MISSIONS.objectifLu(t)}`, danger: () => { dangerAt = now(); }, vecu: (k, x) => RADIO.vecu(k, x), demander: (q, x) => demander(q, x),
@@ -1119,23 +1274,25 @@ let nextIdle = now() + 3 * 60e3;
 
 function planIdle() {
   const m = CHATTER[S("assistant.chatter", "normal")] || 7;
-  nextIdle = now() + m * 60e3 * (0.7 + Math.random() * 0.6) * (G.boude() ? 1.4 : 1); // fâchée, elle laisse des silences
+  nextIdle = now() + m * 60e3 * (0.7 + Math.random() * 0.6) * (G.boude() ? 1.4 : 1) * (CONF.choix(4) === 0 && !CONF.lendemain(4) ? 2.5 : 1); // fâchée, elle laisse des silences ; le soir où elle apprend pour Pyro aussi
   // Sa prochaine prise de parole est choisie dès maintenant : sa voix a le temps de la préparer
   const t = temper(), q = pickRoot();
   nextTalk = { q, ask: q ? fill(q.ask[t] || q.ask.elegante) : "", calme: phraseCalme(), t };
   prepareVoice([{ text: nextTalk.ask }, { text: nextTalk.calme.text }], 1);
 }
 let nextTalk = null;
+const posable = (q) => dicible(q.ask.elegante) && !(CONF.sansElias() && q.answers.some((a) => /Elias/.test(a.reply.elegante)));
 // Question de départ : pas deux fois la même dans la semaine (plus de 700 questions : on a de la marge)
 function pickRoot(index = null) {
-  const R = sienne() ? DLG.roots : DLG.roots.filter((q) => !sigle(q.ask.elegante));
+  const R = DLG.roots.filter((q) => (sienne() || !sigle(q.ask.elegante)) && posable(q) && (!CONF.sobre() || SOBRE.QUESTIONS.has(q.ask.elegante)));
   let pool = R.filter((x, i) => (index != null ? i === index : Date.now() - (x.asked || 0) > 7 * 24 * 3600e3));
   if (!pool.length && index == null) pool = [...R].sort((a, b) => (a.asked || 0) - (b.asked || 0)).slice(0, 50);
   return pool.length ? pick(pool) : null;
 }
 
 async function idleTick() {
-  if (!on() || question || now() < nextIdle) return;
+  if (!on() || question || now() < nextIdle || FETE.enCours()) return;
+  if (grave()) { planIdle(); return; } // il lui a confié quelque chose de grave : elle ne meuble pas
   if (RADIO.enCours()) { nextIdle = now() + 40e3; return; } // on ne bavarde pas par-dessus la radio
   if (store.status.state !== "connected" || !R.enJeu() || Date.now() < hushUntil) { planIdle(); return; }
   const k = currentContext().key;
@@ -1145,14 +1302,26 @@ async function idleTick() {
   // Ce qu'elle avait prévu de dire (déjà préparé par sa voix), puis le prochain tirage
   const plan = nextTalk && nextTalk.t === temper() ? nextTalk : null;
   planIdle();
+  { const l = lendemain() || deMara(); if (l) return say(l.text, { keep: true, face: l.face }); }
+  // Elle se méfie encore : rien pour meubler. Un mot à ton anniversaire, et bientôt une question de temps en temps
+  if (CONF.sobre()) {
+    if (HIST.duJour().length) { HIST.duJourDit(); return say(pick(SOBRE.DIVERS.fete), { keep: true }); }
+    return CONF.questions() && Math.random() < 0.5 ? ask() : undefined;
+  }
+  if (CONF.premiereBlague()) return say(fill(pick(SOBRE.PREMIERE)), { keep: true, face: "moquerie" });
   // De temps en temps : une vieille dispute ou une de vos histoires (souvenirs pour toujours)
   if (Math.random() < (G.fachee() ? 0.3 : 0.12)) { const cb = callback(); if (cb) return say(cb, { keep: true }); }
   // Quelque chose l'amuse, sans raison (jamais quand elle boude ou qu'elle est fâchée)
   if (!G.boude() && !G.fachee() && Math.random() < 0.07) return rire();
+  // Tout va bien, rien depuis trois minutes : elle fredonne, sans un mot
+  if (!G.boude() && !G.fachee() && !CONF.livree() && !tendu() && now() - dangerAt > 180e3 && FREDON.pret(k) && Math.random() < 0.2 && (await FREDON.fredonne(volumeVoix()))) return;
   // Une private joke sur les bugs du jeu, pas deux fois la même en deux semaines
   if (!G.boude() && Math.random() < 0.12) { const l = pasRedite(lignes(BUGS, temper())); if (l.length) return say(fill(freshPick(l)), { face: "moquerie" }); }
   // Ton anniversaire passe avant le reste, même quand elle boude
   if (!G.fachee()) { const l = HIST.duJour(); if (l.length) { HIST.duJourDit(); return say(freshPick(l), { keep: true, face: "tendresse" }); } }
+  // Le mot du jour s'il n'est pas encore dit, et de temps en temps une remarque sur la période de l'année
+  { const f = motDuJour(); if (f) return say(f, { keep: true, face: "contente" }); }
+  if (!G.boude() && !G.fachee() && Math.random() < 0.08) { const s = deSaison(); if (s) return say(s, { face: "contente" }); }
   // Un clin d'œil à un film, une série, un sketch : plus rare, et pas deux fois le même en deux semaines non plus
   if (!G.boude() && !G.fachee() && Math.random() < 0.08) { const c = clin(); if (c) return say(c, { face: "contente" }); }
   // Ton histoire, si tu l'as racontée
@@ -1161,12 +1330,79 @@ async function idleTick() {
   if (Math.random() < (G.boude() ? 0.15 : 0.45)) return plan && plan.q ? ask(null, plan.q, plan.ask) : ask();
   // Ce qu'elle avait prévu, si ses jauges n'ont pas changé d'avis entre-temps
   const c = plan && plan.calme;
-  direTon(c && G.valable(c.ton) && !recent.includes(c.text) && !c.cause ? c : phraseCalme());
+  direTon(c && (c.fin || (c.jour ? c.jour === JOURS.stade(etatJour()) : G.valable(c.ton))) && !recent.includes(c.text) && !c.cause ? c : phraseCalme());
 }
 
+const volumeVoix = () => Math.max(0.1, Math.min(1, S("voice.volume", 1)));
+// Ce que tu lui dis de ce qu'elle fredonne (core/fredon.js) → vrai si c'était ça
+function duFredon(texte) {
+  const quoi = FREDON.comprend(texte);
+  if (!quoi) return false;
+  if (quoi === "fin") { FREDON.arrete(0.3); hide(); return true; }
+  show(`“${texte}”`, { ms: 3000, parle: true }); remember("user", texte);
+  if (quoi !== "demande") {
+    const vieux = quoi === "quoi" && FREDON.air() === AIR.VIEIL_AIR && temper() !== "militaire" && !CONF.sansElias(), sonnerie = quoi === "quoi" && FREDON.air() === AIR.SONNERIE;
+    const l = sonnerie ? lignes(AIR.DE_SONNERIE, temper()).filter((s) => sienne() || !/cousin/i.test(s)) : vieux ? AIR.DU_VIEIL_AIR : lignes(AIR[quoi === "quoi" ? "QUOI" : "RIEN"], temper());
+    sayFollow(fill(freshPick(l)), { face: vieux ? "tendresse" : "malice" });
+  } else if (seche() || G.boude() || G.fachee()) say(freshPick(AIR.NON));
+  else { hide(); FREDON.fredonne(volumeVoix(), { demande: true }); }
+  return true;
+}
+
+// Il parle de mourir ou de se faire du mal (core/detresse.js) → vrai si elle s'en occupe. Rien n'est écrit dans le journal de Helm.
+// La vraie vie passe avant tout le reste. Dans le doute, elle demande, sauf en plein danger, ou s'il a déjà répondu « du jeu » depuis peu
+const vouvoie = () => temper() === "militaire";
+let duJeuLe = -1e12;
+function secourt() {
+  const l = DETRESSE.reponses(vouvoie());
+  graveLe = Date.now(); FREDON.arrete(0.3); RADIO.pause(); oublieQuestion();
+  const encore = tantQue();
+  Promise.resolve(say(pick(l), { face: "inquiete", keep: true, prive: true, ms: 120e3 })).then(() => { if (encore()) followUntil = Date.now() + 60e3; });
+}
+function deDetresse(texte, doute = false) {
+  const n = DETRESSE.niveau(texte, EN);
+  if (n === "vraie") { secourt(); return true; }
+  if (n !== "doute" || !doute || grave() || Date.now() - duJeuLe < 2 * 3600e3 || tendu() || now() - dangerAt < 60e3) return false;
+  const v = vouvoie();
+  oublieQuestion(); FREDON.arrete(0.3); RADIO.pause();
+  ask(null, { id: null, situ: true, ordre: true, choix: true, ask: { elegante: DETRESSE.demande(v) }, sans: () => show(DETRESSE.sansReponse(v), { face: "inquiete", ms: 60e3 }), answers: [
+    { id: null, label: "The game", say: DETRESSE.MOTS.jeu, mood: 0, reply: { elegante: "" }, agit: () => { duJeuLe = Date.now(); say(DETRESSE.duJeu(v), { keep: true }); } },
+    { id: null, label: "Me", say: DETRESSE.MOTS.moi, mood: 0, reply: { elegante: "" }, agit: secourt }] }, DETRESSE.demande(v), null);
+  return true;
+}
+
+// Elle te parlait comme à un homme, et tu dis être une femme (ou l'inverse) : elle demande, puis le réglage « Tu es » suit
+const DU_GENRE = { femme: { elegante: "I had you down as a man. Shall I change that to a woman?", militaire: "You were on file as a man. Shall I correct that to a woman?" }, homme: { elegante: "I had you down as a woman. Shall I change that to a man?", militaire: "You were on file as a woman. Shall I correct that to a man?" } };
+const GENRE_FAIT = { elegante: "Done. Sorry for not asking sooner.", militaire: "File corrected." };
+const GENRE_DE = { "suis-femme": "femme", "suis-homme": "homme" };
+// « Je rentre du travail », « tu t'ennuies ? » : elle répond tout de suite, sans l'IA → vrai si elle a répondu
+function duQuotidien(texte) {
+  const q = JOURS.comprend(texte), genre = q && GENRE_DE[q.id];
+  if (!q) return false;
+  if (genre && S("user.gender", "homme") !== genre) {
+    show(`“${texte}”`, { ms: 3000, parle: true }); remember("user", texte);
+    confirme(DU_GENRE[genre][temper()] || DU_GENRE[genre].elegante, async () => { await setSetting("user.gender", genre); say(GENRE_FAIT[temper()] || GENRE_FAIT.elegante, { keep: true }); }, "All right, I'm not changing anything.");
+    return true;
+  }
+  const e = etatJour(), l = JOURS.reponses(q.id, e, pasRedite);
+  if (!l.length) return false;
+  RADIO.pause(); // vous discutez, l'épisode attend
+  show(`“${texte}”`, { ms: 3000, parle: true }); remember("user", texte);
+  sayFollow(fill(freshPick(l)), { face: visageJour(JOURS.stade(e), q.coeur), keep: true });
+  return true;
+}
+
+// La lettre de Mara : ce qui met sur la voie quand tu cherches depuis des soirées, et ce qu'elle ressort de tes choix
+function deMara() {
+  const s = MARA.souffle();
+  if (s.length && Math.random() < 0.3) return { text: fill(freshPick(s)), face: "" };
+  if (seche() || CONF.livree() || Math.random() > 0.1) return null;
+  const r = pasRedite(MARA.rappels());
+  return r.length ? { text: fill(freshPick(r)), face: "mesquinerie" } : null;
+}
 const deTonHistoire = () => { const l = HIST.tirage(pasRedite); return l.length ? fill(freshPick(l)) : ""; };
 // Vous arrivez là où ton personnage est né (iris-reactions.js) → vrai si elle l'a dit
-const auPays = (lieux) => { const l = HIST.chezToi(lieux); if (!l.length || G.boude() || G.fachee()) return false; HIST.chezToiDit(); say(fill(freshPick(l)), { keep: true, face: "tendresse" }); return true; };
+const auPays = (lieux) => { const l = HIST.chezToi(lieux); if (!l.length || G.boude() || G.fachee() || seche()) return false; HIST.chezToiDit(); say(fill(freshPick(l)), { keep: true, face: "tendresse" }); return true; };
 // Une anecdote sur l'endroit : le plus précis d'abord, et jamais deux fois la même en quinze jours. essai : y en a-t-il une ?
 const anecdote = (lieux, essai = false) => {
   if (G.boude() || G.fachee()) return null;
@@ -1236,6 +1472,7 @@ async function dlgLoad() {
 // Pose une question et attend la réponse : au doigt, ou à la voix. follow : question de suite imposée.
 // text : la question déjà écrite (et préparée par sa voix)
 async function ask(index = null, follow = null, text = null, sinon = null) {
+  if (pasLa()) return;
   if (question) return;
   let q = follow;
   if (!q) { q = pickRoot(index); text = null; }
@@ -1246,8 +1483,9 @@ async function ask(index = null, follow = null, text = null, sinon = null) {
   if (!text) text = fill(q.ask[t] || q.ask.elegante);
   const voice = S("assistant.voiceAnswers", true);
   // Ses réactions possibles sont choisies tout de suite et fabriquées pendant que tu réfléchis
-  const replies = q.answers.map((a) => { const r = a.reply[t] || a.reply.elegante; return fill(a.unsure && !r ? pick(UNSURE) : r); });
-  const noAns = fill(pick(P.NO_ANSWER[t] || P.NO_ANSWER.elegante));
+  const sec = CONF.sobre() && !q.ordre;
+  const replies = q.answers.map((a) => { if (sec) return pick(SOBRE.DIVERS.reponse); const r = a.reply[t] || a.reply.elegante; return fill(a.unsure && !r ? pick(UNSURE) : r); });
+  const noAns = fill(lineFor(P.NO_ANSWER));
   prepareVoice([...replies.map((x) => ({ text: x })), { text: noAns }], 1);
   const qq = question = { q, at: now(), done: false, replies, noAns }, encore = () => question === qq && !qq.done;
   const spoken = say(text, { answers: q.answers, ms: 16000, listening: voice, sinon }) || Promise.resolve();
@@ -1263,8 +1501,9 @@ async function ask(index = null, follow = null, text = null, sinon = null) {
     listeningNow = false; paintChip();
     if (!encore()) return;
     // « N'obéir qu'à ma voix » : une voix douteuse peut répondre à sa question, jamais donner un ordre
-    const sur = !!heard && (!ear.diag.moi || ear.diag.moi === "oui"), reste = heard ? adresse(heard, name()) : null, k = q.ordre && !sur ? null : matchAnswer(q, heard);
-    if (k != null && !(sur && reste && ORDRES.comprend(reste))) return answer(k, "voix");
+    const sur = !!heard && (!ear.diag.moi || ear.diag.moi === "oui"), reste = heard ? adresse(heard, name()) : null, k = q.ordre && !q.choix && !sur ? null : matchAnswer(q, heard, reste == null);
+    if (heard && !q.choix && deDetresse(heard)) return;
+    if (k != null && !(sur && reste && ORDRES.comprend(reste))) { console.log("[iris] answer to her question" + (reste == null ? ", without her name" : "")); return answer(k, "voix"); }
     // « On cherche quoi ? » : un nom de minerai suffit
     if (q.minerai && heard && ORDRES.guette(heard)) { question = null; remember("user", heard); return; }
     // Pas une réponse : un ordre ou une phrase pour elle passe comme d'habitude. Sinon, sa question attend encore
@@ -1293,7 +1532,7 @@ function deSituation(s, x = "") {
   return { id: null, situ: true, minerai: s.a.some((a) => a.do), ask: mots(s.q), answers: s.a.map((a) => ({ id: null, label: a.l, say: a.w || WORDS_FOR(a.l), mood: a.m || 0, reply: mots(a.r), minerai: a.do, fait: a.fait })) };
 }
 function demander(s, x) {
-  if (!s || question || listeningNow || thinking || RADIO.enCours() || tendu() || MINUTEUR.presse()) return false;
+  if (!s || seche() || question || listeningNow || thinking || RADIO.enCours() || tendu() || MINUTEUR.presse()) return false;
   ask(null, deSituation(s, x));
   return true;
 }
@@ -1309,10 +1548,12 @@ function confirme(texte, fait, non = "I'm not touching anything.", sinon = LIS) 
 const REFUS = /\b(?:non|pas|ne|n|annule|laisse|negatif|attends|surtout|stop|no|not|don|dont|never|cancel|wait|abort)\b/;
 
 // Texte libre → numéro de réponse (mots prévus pour chaque réponse, sans accents ni majuscules)
-function matchAnswer(q, text) {
+// sansNom : au-delà de huit mots, un « oui » au milieu d'une phrase est pour quelqu'un d'autre. Un refus compte toujours
+function matchAnswer(q, text, sansNom = false) {
   const t = ` ${plat(text)} `;
   if (t.trim() === "") return null;
-  if (q.ordre && REFUS.test(t)) return 1;
+  if (q.ordre && !q.choix && REFUS.test(t)) return 1;
+  if (sansNom && !q.choix && t.trim().split(" ").length > 8) return null; // choix : « du jeu, ou de toi ? » s'écoute toujours en entier
   let best = null, len = 0;
   q.answers.forEach((a, k) => a.say.forEach((w) => { const n = plat(w); if (n && t.includes(` ${n} `) && n.length > len) { best = k; len = n.length; } }));
   return best;
@@ -1325,6 +1566,7 @@ function waitTimeout() {
   setTimeout(() => {
     if (question !== qq || !qq || qq.done) return;
     question = null;
+    if (qq.q.sans) return qq.q.sans();
     if (qq.q.situ) return hide();
     if (!tendu()) G.sansReponse(`you didn't answer when I asked you “${fill(qq.q.ask.elegante)}”`);
     say(qq.noAns || fill(pick(P.NO_ANSWER[temper()] || P.NO_ANSWER.elegante)), { face: G.boude() ? "" : "peine" });
@@ -1354,7 +1596,7 @@ async function answer(k, how) {
   if (G.boude() && Math.random() < 0.6) return say(freshPick(lignes(SECHE, t)));
   const reply = a.reply[t] || a.reply.elegante;
   // Question de suite prévue pour cette réponse : préparée pendant sa réaction, posée dès qu'elle a fini
-  const nx = DLG.next.get(a.id), fq = nx && nx.length ? pick(nx) : null, fqText = fq ? fill(fq.ask[t] || fq.ask.elegante) : "";
+  const nx = CONF.sobre() ? null : (DLG.next.get(a.id) || []).filter(posable), fq = nx && nx.length ? pick(nx) : null, fqText = fq ? fill(fq.ask[t] || fq.ask.elegante) : "";
   if (fq) prepareVoice([{ text: fqText }], 1);
   const spoken = say(pre && pre[k] != null ? pre[k] : fill(a.unsure && !reply ? pick(UNSURE) : reply), { face: a.mood > 0 ? "contente" : a.mood < -1 ? "agacee" : a.mood < 0 ? "peine" : "" });
   if (fq) {
@@ -1391,13 +1633,12 @@ async function talk(heard = null) {
   G.parle(); EXT.conversation();
   if (Date.now() < hushUntil) { hushUntil = 0; mem.set("iris.hush", 0); paintChip(); }
   const encore = tantQue(), n = heard ? 0 : ++ecouteTok;
-  await refreshBrain();
+  await Promise.all([refreshBrain(), LIGNE.relis()]);
   if (!encore() || (!heard && n !== ecouteTok)) return;
-  const t = temper();
   let r = heard;
   if (!r && earOn()) {
     // Écoute permanente : la prochaine phrase est pour elle, pas besoin de redire son nom
-    show(fill(P.LISTEN.hear[t] || P.LISTEN.hear.elegante), { ms: 10000 });
+    show(fill(seule(P.LISTEN.hear)), { ms: 10000, parle: true });
     listeningNow = true; paintChip();
     const held = await discordHold(true);
     const tx = n === ecouteTok ? await ear.next(8000, { strict: true }) : null;
@@ -1406,7 +1647,7 @@ async function talk(heard = null) {
     listeningNow = false; paintChip();
     r = tx ? { ok: true, text: adresse(tx, name()) || tx, confidence: 0.9 } : null;
   } else if (!r) {
-    show(fill(P.LISTEN.hear[t] || P.LISTEN.hear.elegante), { ms: 14000 });
+    show(fill(seule(P.LISTEN.hear)), { ms: 14000, parle: true });
     try { await H.as.prepare([], 6); } catch { return; }
     if (n !== ecouteTok) return;
     listeningNow = true; paintChip();
@@ -1419,22 +1660,31 @@ async function talk(heard = null) {
   if (!r || !r.ok || !r.text || r.confidence < 0.2) { say(fill(lineFor(P.LISTEN.miss))); return; }
   if (estStop(r.text, true) && !muetDit(r.text)) return shut(); // « Iris, chut » : muette, et pas seulement la phrase en cours
   // « C'est pas faux. » « Qu'est-ce que tu n'as pas compris ? »
-  if (now() - pasFauxLe < 90e3 && /\b(?:compris|comprends|comprend|quel mot|c'est quoi)\b/i.test(r.text)) { pasFauxLe = -1e9; show(`“${r.text}”`, { ms: 3000 }); remember("user", r.text); return sayFollow(fill(lineFor(P.LISTEN.avoue)), { face: "peine" }); }
+  if (now() - pasFauxLe < 90e3 && /\b(?:compris|comprends|comprend|quel mot|c'est quoi)\b/i.test(r.text)) { pasFauxLe = -1e9; show(`“${r.text}”`, { ms: 3000, parle: true }); remember("user", r.text); return sayFollow(fill(lineFor(P.LISTEN.avoue)), { face: "peine" }); }
+  if (deDetresse(r.text)) return;
+  if (duFredon(r.text)) return;
   if (!r.suite && ORDRES.fait(r.text)) return;
-  if (SORRY.test(r.text)) { show(`“${r.text}”`, { ms: 4000 }); remember("user", r.text); apology(r.text); return; }
-  // Un ordre que rien n'a reconnu. En jeu, elle le dit tout de suite : l'IA mettrait des secondes, carte graphique pleine
+  if (deDetresse(r.text, true)) return;
+  if (SORRY.test(r.text)) { show(`“${r.text}”`, { ms: 4000, parle: true }); remember("user", r.text); apology(r.text); return; }
+  if (duQuotidien(r.text)) return;
+  // Un ordre que rien n'a reconnu. En jeu, elle le dit tout de suite, sauf avec une IA ailleurs que sur ce PC
   const nie = ORDRES.nie(r.text) && /^(?:non |surtout |iris |please |no )*(?:ne|n|don|dont|do not|never) /.test(plat(r.text)) && !/[?]/.test(r.text), ordre = nie || ressembleOrdre(r.text);
   const pasFait = () => { remember("user", r.text); return nie ? sayFollow(fill(lineFor(P.LISTEN.nie))) : inconnu(r.text); };
-  if (ordre && (store.gameUp || !brainOn())) return pasFait();
-  if (!brainOn()) { remember("user", r.text); say(sansIA(r.text, r.demande), { entendu: r.text }); return; }
+  const ailleurs = LIGNE.pret() || (brain.loin && brainOn());
+  if (ordre && !ailleurs && (store.gameUp || !brainOn())) return pasFait();
+  if (!ailleurs && !brainOn()) {
+    // Une remarque dite sans son nom, et rien pour y répondre : c'était peut-être pour quelqu'un d'autre, elle ne dit rien
+    if ((!heard || heard.suite) && !r.demande && !QUESTION(r.text)) { console.log("[iris] nothing to answer: she stays quiet"); return hide(); }
+    remember("user", r.text); say(sansIA(r.text, r.demande), { entendu: r.text }); return;
+  }
   console.log("[iris] aucun ordre reconnu dans ta phrase: l'IA cherche");
   if (thinking) return; // une réponse est déjà en préparation : pas de file de monologues
   RADIO.pause(); // ce n'est pas un ordre connu : vous discutez, l'épisode attend
-  show(`“${r.text}”`, { ms: 12000 });
+  show(`“${r.text}”`, { ms: 12000, parle: true });
   const permis = !r.suite && S("assistant.voiceCommands", true) ? ORDRES.pourIA(r.text) : [];
   // « Attends, je réfléchis » : seulement si ça traîne. Dite d'office, elle retardait une réponse déjà prête
   const lente = setTimeout(waitLine, 1500);
-  if (permis.length) {
+  if (permis.length && !(LIGNE.pret() && !ordre && QUESTION(r.text))) { // en ligne, chaque demande compte : une question n'est pas un ordre
     thinking = true;
     const tok0 = talkTok;
     const done = await intent(r.text, permis).catch(() => false).finally(() => { thinking = false; });
@@ -1443,15 +1693,25 @@ async function talk(heard = null) {
   // Un ordre que rien n'a reconnu : elle le dit. Pas de réponse de l'IA, qui pourrait faire croire que c'est fait
   if (ordre) { clearTimeout(lente); return pasFait(); }
   // De loin en loin, sur une simple remarque : elle n'a rien compris, et elle ne le dira pas
-  if (now() - pasFauxLe > 30 * 60e3 && !ORDRE.test(r.text) && REMARQUE(r.text) && !G.boude() && Math.random() < 0.08) { clearTimeout(lente); remember("user", r.text); return pasFaux(); }
+  if (now() - pasFauxLe > 30 * 60e3 && !ORDRE.test(r.text) && REMARQUE(r.text) && !G.boude() && !seche() && Math.random() < 0.08) { clearTimeout(lente); remember("user", r.text); return pasFaux(); }
   thinking = true;
-  const tok = ++talkTok;
-  const reply = await think(r.text, { ms: 9000, maxTokens: 90 }).finally(() => { thinking = false; clearTimeout(lente); });
+  const tok = ++talkTok, t0 = Date.now();
+  let reply = null;
+  try {
+    if (LIGNE.pret()) reply = await LIGNE.repond(r.text);
+    // En ligne sans réponse : l'IA d'ici prend le relais, si la ligne n'a pas déjà fait attendre
+    if (!reply && tok === talkTok && Date.now() - t0 < 4000) reply = await think(r.text, { ms: 9000, maxTokens: 90 });
+  } finally { if (tok === talkTok) thinking = false; clearTimeout(lente); }
   if (tok !== talkTok) return; // on lui a dit de se taire entre-temps
   remember("user", r.text);
   if (!reply) return sayFollow(pasCompris(r.text));
-  sayFollow(reply, { patience: PATIENCE_MS });
+  if (carteAuJeu() && voiceMode() === "neural") {
+    console.log("[iris] AI answer written, not spoken: the graphics card is left to the game");
+    if (!ecritDit) { ecritDit = true; toast("In game, she writes her answers: “Leave the graphics card to the game” is on", "warn"); }
+  }
+  sayFollow(reply, { ...POUR_TOI, patience: PATIENCE_MS, unique: true });
 }
+let ecritDit = false; // dit une fois par démarrage
 // Elle n'a pas compris. Ça ressemblait à un ordre : elle dit que rien n'est parti. Sinon, parfois : « C'est pas faux. »
 const ORDRE = /^\W*(?:iris\W+)?(?:(?:bon|allez|ok|oui|vas[- ]y|tu peux|tu pourrais|peux[- ]tu|il faut|je veux|j'aimerais)\W+)*(?:que tu\W+)?(?:me\W+|m'|nous\W+)?(?:mets?|mettre|coupes?|couper|allumes?|allumer|[ée]teins?|[ée]teindre|ouvres?|ouvrir|fermes?|fermer|sors|sortir|rentres?|rentrer|actives?|activer|d[ée]sactives?|d[ée]sactiver|lances?|lancer|passes?|passer|baisses?|baisser|montes?|monter|augmentes?|verrouilles?|d[ée]verrouilles?|demandes?|demander|appelles?|appeler|changes?|changer|r[èe]gles?|engages?|annules?|annuler|arr[êe]tes?|d[ée]marres?|d[ée]marrer|envoies?|envoyer|tires?|tirer|vises?|largues?|r[ée]pares?|scannes?|fais|faire|d[ée]collez?|d[ée]coller|atterris|pose|poses)(?![a-zéèê])/i;
 // « Fais-moi rire », « pose-moi une question », « change de sujet » : ça commence comme un ordre, mais c'est de la conversation
@@ -1468,7 +1728,7 @@ function inconnu(text) {
   console.log("[iris] ordre inconnu, rien n'est parti");
   const m = MES.mots(text), encore = now() - inconnue.at < 600e3 && memes(m, inconnue.m);
   inconnue = encore ? { m: [], at: -1e9 } : { m, at: now() };
-  if (encore && !tendu() && text.length <= 80) return confirme(P.LISTEN.retenir[temper()] || P.LISTEN.retenir.elegante, () => { MES.proposee.t = text.replace(/[.!?…]+\s*$/, "").trim(); hide(); bus.emit("go", { id: "reglages", view: "phrases", manual: true }); }, "All right, I'll drop it.");
+  if (encore && !tendu() && text.length <= 80) return confirme(seule(P.LISTEN.retenir), () => { MES.proposee.t = text.replace(/[.!?…]+\s*$/, "").trim(); hide(); bus.emit("go", { id: "reglages", view: "phrases", manual: true }); }, "All right, I'll drop it.");
   return sayFollow(fill(lineFor(P.LISTEN.inconnu)), { entendu: text });
 }
 let pasFauxLe = -1e9;
@@ -1476,15 +1736,15 @@ const pasFauxDit = () => { pasFauxLe = now(); return fill(lineFor(P.LISTEN.pasFa
 const pasFaux = () => sayFollow(pasFauxDit());
 function pasCompris(text, sinon = P.LISTEN.miss) {
   if (ressembleOrdre(text)) return fill(lineFor(P.LISTEN.rien));
-  if (!G.boude() && !/[?]/.test(text) && Math.random() < 0.4) return pasFauxDit();
+  if (!G.boude() && !seche() && !/[?]/.test(text) && Math.random() < 0.4) return pasFauxDit();
   return fill(lineFor(sinon));
 }
 // Sans l'IA locale : une question a sa réponse à elle. Pour le reste, elle ne dit ce qui lui manque que si l'IA n'a pas été coupée exprès
 const QUESTION = (s) => /[?]|(?<!\p{L})(?:qui|quoi|quel(?:le)?s?|quand|comment|pourquoi|combien|où|est-ce|explique|dis-moi|\p{L}+-(?:tu|t-(?:on|il|elle)))(?!\p{L})/iu.test(s);
 function sansIA(text, demande = false) {
   if (demande || QUESTION(text)) return fill(lineFor(P.LISTEN.sansReponse));
-  if (!G.boude() && Math.random() < 0.4) return pasFauxDit();
-  return fill(lineFor(S("modules.ai") === false || S("assistant.useBrain", true) === false || carteAuJeu() ? P.LISTEN.parle : P.LISTEN.noBrain));
+  if (!G.boude() && !seche() && Math.random() < 0.4) return pasFauxDit();
+  return fill(lineFor(S("modules.ai") === false || S("assistant.useBrain", true) === false || S("assistant.iaOu", "pc") !== "pc" || carteAuJeu() ? P.LISTEN.parle : P.LISTEN.noBrain));
 }
 
 let thinking = false;
@@ -1494,17 +1754,48 @@ function oublieQuestion() { if (question) { question.done = true; question = nul
 // Tout s'arrête : sa voix, sa question, le micro ouvert, la réponse en préparation et l'ordre que l'IA cherchait
 let coupeLe = 0; // pour le montrer trois secondes sur sa carte
 // doux : pour passer à autre chose, l'IA reste chargée
-function arrete(doux = false) { if (!doux) aiLastAt = 0; arretTok++; talkTok++; thinking = false; H.as.chatStop(doux ? aiNo : null); followUntil = 0; oublieQuestion(); if (listeningNow) couperEcoute(); else ecouteTok++; silence(); }
-function shut() { console.log("[iris] stop: tout est arrêté"); DEM.stoppe(); arrete(); hide(); RADIO.passer(); coupeLe = Date.now(); paintChip(); setTimeout(paintChip, 3100); }
+function arrete(doux = false) { if (!doux) aiLastAt = 0; arretTok++; talkTok++; thinking = false; H.as.chatStop(doux ? aiNo : null); followUntil = 0; oublieQuestion(); if (listeningNow) couperEcoute(); else ecouteTok++; if (!FETE.enCours()) silence(); }
+function shut() { if (FETE.tient()) return; console.log("[iris] stop: tout est arrêté"); DEM.stoppe(); arrete(); hide(); RADIO.passer(); coupeLe = Date.now(); paintChip(); setTimeout(paintChip, 3100); }
 
 // Dans ton salon Discord : elle répond aux équipiers, sans jamais rien exécuter pour eux (core/iris-vocal.js)
 const VOCAL = creerVocal({
   nom: name, estPourElle: (t) => adresse(t, name()), comprend: (t) => ORDRES.comprend(t), reflechir, dire: say,
   libre: () => on() && !mutedIris && Date.now() >= hushUntil && !question && !listeningNow && !thinking && !enParole && !radioNon(),
-  temperament: () => P.PROMPT[temper()] || P.PROMPT.elegante,
+  temperament: nature,
   pilote: () => pseudo() || callMe(),
 });
 EXT.brancher(VOCAL);
+// Ton anniversaire dans ton salon Discord, une fois dans l'année (core/anniversaire.js)
+EXT.gardee(FETE.tient);
+const ANNIV = FETE.creerAnniversaire({
+  la: () => on() && !mutedIris && Date.now() >= hushUntil, calme: () => !question && !listeningNow && !thinking && !enParole && !radioNon(),
+  pseudo, nom: name, ton: () => S("assistant.temper", "elegante"), dire: say, radio: () => RADIO.pause(), oreille: ear,
+});
+// La lettre de Mara et l'étiquette de sa carte (core/lettre.js)
+LETTRE.brancheLettre({
+  dire: (t) => (Date.now() < hushUntil ? show(t, {}) : say(t, { keep: true })), seche, sienne, la: on, tendu: () => tendu() || now() - dangerAt < 20000,
+  calme: () => !question && !listeningNow && !thinking && !enParole && !FETE.enCours() && !RADIO.enCours(), connu: () => connue,
+  auSol: () => { const v = veh(store.frame), s = v && v.flight && v.flight.state; return store.status.state !== "connected" || !s || !!s.is_landed; },
+  enVille: () => !!store.gameUp && VILLE.test(lieux(store.frame).join(" | ")),
+  radio: (l) => RADIO.passe(l), pseudo: () => pseudo() || majuscules(callMe()), signee: () => G.comble(), livree: (raison) => { livreeIci = true; G.blesse(raison); },
+});
+const connue = !!mem.get("iris.dites", null); // elle te connaît déjà : Helm vient d'être mis à jour
+let livreeIci = false;
+// Livrée la dernière fois : elle est toujours là, et elle le raconte. Avant tout le reste
+function leRetour() {
+  if (!CONF.livree() || livreeIci || CONF.dite("retour")) return;
+  const t = setInterval(async () => {
+    if (CONF.dite("retour")) return clearInterval(t);
+    if (!on() || mutedIris || Date.now() < hushUntil || !MARA.laSuite() || question || listeningNow || enParole || tendu() || document.querySelector(".sheet-wrap, #boot")) return;
+    clearInterval(t); CONF.une("retour");
+    for (const l of MARA.laSuite().retour) { await Promise.all([say(l, { keep: true, face: "agacee" }), new Promise((r) => setTimeout(r, 2600))]); await new Promise((r) => setTimeout(r, 900)); }
+  }, 3000);
+}
+// Repartir de zéro (RÉGLAGES, Iris) : la lettre redevient des signes, ses jauges aussi repartent. Ses souvenirs de vol restent
+async function deZero() {
+  LETTRE.ferme(); CONF.efface(); G.zero(); await MARA.charge(); nextTalk = null; paintChip(); warmSoon(5000);
+  if (on()) say(MARA.T.accueil[2], { keep: true });
+}
 // « Pardon », « désolé », « on fait la paix » : elle se radoucit (rancunière, mais pas au point de gâcher
 // la partie). Répliques écrites, sans IA. La réconciliation est gardée dans ses souvenirs.
 const SORRY = /\b(sorry|apologi[sz]e|my apologies|forgive me|my bad|truce|pardon|d[eé]sol[eé]e?|excuse[- ]moi|je m.excuse|on fait la paix|faisons la paix|sans rancune|tu me pardonnes)\b/i;
@@ -1512,16 +1803,25 @@ function apology(text) {
   if (!SORRY.test(text)) return false;
   const t = temper(), set = G.vexee() || G.boude() ? P.APOLOGY.sulk : G.froissee() ? P.APOLOGY.meh : P.APOLOGY.fine, face = G.froissee() ? "retour" : "contente";
   G.pardon();
+  // Ce que tu lui as fait ne s'efface pas avec un mot : il la calme jusqu'à demain
+  if (CONF.livree() && MARA.laSuite()) { CONF.treve(); const x = freshPick(MARA.laSuite().pardon); ENTIERES.add(x); say(x, { keep: true, face: "peine" }); return true; }
+  if (CONF.sobre()) { say(freshPick(SOBRE.DIVERS.excuse), { keep: true }); return true; }
   say(T_FILL(freshPick(set[t] || set.elegante), { x: (lastSouv("dispute", 7 * 864e5) || {}).content || "" }), { keep: true, face });
   return true;
 }
+// Démo seulement : le temps en accéléré, pour voir l'histoire sans jouer deux cent cinquante heures. Rien n'est affiché
+const essaiLettre = {
+  heures: () => CONF.essai.heures(10), soiree: () => CONF.essai.soiree(), demain: () => CONF.essai.demain(), zero: deZero,
+  ouvre: () => LETTRE.ouvre(), retour: () => { livreeIci = false; leRetour(); }, etat: CONF.essai.lire,
+};
 function hush() {
+  if (FETE.tient()) return;
   arrete();
   hushUntil = Date.now() + 30 * 60e3;
   mem.set("iris.hush", hushUntil);
   if (!tendu()) G.chut();
-  const line = fill(pick(P.HUSH[temper()] || P.HUSH.elegante));
-  show(line, { ms: 3500, face: G.boude() || temper() === "militaire" ? "" : "boudage-leger" });
+  const line = fill(lineFor(P.HUSH));
+  show(line, { ms: 3500, face: G.boude() || seche() || temper() === "militaire" ? "" : "boudage-leger", parle: !mutedIris && voiceMode() !== "off" });
   if (!mutedIris) aVoixHaute(line);
   paintChip();
 }
@@ -1533,7 +1833,7 @@ function hush() {
 function warmVoices() {
   if (voiceMode() !== "neural") return;
   const { soon, later } = phrasesFixes(temper());
-  prepareVoice(soon, 1);
+  prepareVoice([...ANNIV.prepare().map((text) => ({ text })), ...soon], 1);
   prepareVoice(later, 2);
 }
 // perso : avec ce qui n'est qu'à toi (ton pseudo, ton histoire, tes stations). Sans : la liste du pack de phrases
@@ -1544,15 +1844,23 @@ export function phrasesFixes(t, { perso = true, plus = [] } = {}) {
   for (const [id, v] of Object.entries(ST_VOICES)) for (const k of v.kinds) for (const s of Object.values(ATC.SECOURS[k] || {})) later.push({ text: s, who: "atc:" + id });
   for (const s of [...WAIT_LINES, ...STILL_LINES]) soon.push({ text: s });
   for (const [id, v] of Object.entries(ST_VOICES)) for (const k of v.kinds) for (const s of STANDBY[k] || []) soon.push({ text: s, who: "atc:" + id });
+  // Celles d'une Iris amoureuse attendent qu'elle le soit : le pack les a toutes, ta carte graphique n'en fait pas pour rien
   // Dans le pack, une réplique à trou garde ses phrases entières (« {x} » reste, l'outil retire ce qui le contient)
   const add = !perso ? (s) => { if (s) later.push({ text: fillWith(s, callMe(), "{x}") }); }
-    : (s) => { if (s && !String(s).includes("{x}")) for (const x of fillAll(s)) later.push({ text: x }); };
+    : (s) => { if (s && !String(s).includes("{x}") && dicible(s)) for (const x of fillAll(s)) later.push({ text: x }); };
   plus.forEach(add);
+  // Ses premières phrases, sèches, puis l'histoire de Mara. La fin de l'histoire : seulement une fois qu'on y est, et jamais dans le pack
+  if (t !== "militaire" && (!perso || CONF.sobre() || CONF.livree())) SOBRE.toutes().forEach(add);
+  MARA.dites().forEach(add);
+  if (perso) MARA.ditesFin().forEach(add);
+  DETRESSE.dites(t === "militaire", !perso).forEach(add);
+  JOURS.dites({ militaire: t === "militaire", piquante: t === "piquante", tout: !perso }).forEach(add);
   const of = (set) => (set ? set[t] || set.elegante || [] : []);
   // Réponses aux commandes et leurs tournures (chaque phrase est gardée à part : « Bien sûr. » + « Train sorti. »)
   ORDRES.reponses().forEach(add);
   if (sienne()) [...ELLE.toutes(t), ...COUSINE.toutes(t)].forEach(add);
   BONJOUR.forEach(add);
+  [...lignes(AIR.QUOI, t), ...AIR.DU_VIEIL_AIR, ...lignes(AIR.DE_SONNERIE, t), ...lignes(AIR.RIEN, t), ...AIR.NON].forEach(add);
   for (const set of [INTRO, SUITE, AUCUNE, ...Object.values(GENRES)]) of(set).forEach(add);
   for (const l of Object.values(ACKS).flat()) if (t !== "militaire" || !l.startsWith("~")) add(l.replace(/^~/, ""));
   const W = ACK_WRAP[t] || ACK_WRAP.elegante;
@@ -1560,7 +1868,7 @@ export function phrasesFixes(t, { perso = true, plus = [] } = {}) {
   // Ses répliques écrites
   for (const set of Object.values(P.EVENTS)) of(set).forEach(add);
   [...of(MUET.REVENUE), ...of(P.LISTEN.inconnu), P.LISTEN.retenir[t] || P.LISTEN.retenir.elegante].forEach(add);
-  [...of(DEPART.bon), ...of(DEPART.horsBord), ...Object.values(DEMARRE.lance).flatMap(of), ...Object.values(RADADA).flatMap((x) => Object.values(x)).flatMap(of), DEMARRE.sol[t] || DEMARRE.sol.elegante, "Shall I slow down?", ...Object.values(DEMARRE.systeme), ...of(DEMARRE.fini), ...of(RAVITO.bon), ...lignes(BUGS, t), ...lignes(CLINS, t), ...lignes(RIRES, t), ...ANEC.toutes(t), ...phrasesVaisseaux(t), ...(perso ? [...HIST.toutes(), ...HIST.duJour()] : [])].forEach(add);
+  [...of(DEPART.bon), ...of(DEPART.horsBord), ...Object.values(DEMARRE.lance).flatMap(of), ...Object.values(RADADA).flatMap((x) => Object.values(x)).flatMap(of), DEMARRE.sol[t] || DEMARRE.sol.elegante, "Shall I slow down?", ...Object.values(DEMARRE.systeme), ...of(DEMARRE.fini), ...of(RAVITO.bon), ...lignes(BUGS, t), ...lignes(CLINS, t), ...lignes(RIRES, t), ...ANEC.toutes(t), ...(perso ? SAISONS.bientot(t) : SAISONS.toutes(t)), ...phrasesVaisseaux(t), ...(perso ? [...HIST.toutes(), ...HIST.duJour()] : [])].forEach(add);
   for (const l of Object.values(P_QUESTIONS)) for (const s of l) { add(T3(s.q)[t] || T3(s.q).elegante); for (const a of s.a) add(T3(a.r)[t] || T3(a.r).elegante); }
   [...of(P.IDLE), ...of(P.NO_ANSWER), ...of(P.HUSH), ...of(P.LISTEN.miss), ...of(P.LISTEN.rien), ...of(P.LISTEN.nie), ...of(P.LISTEN.pasFaux), ...of(P.LISTEN.avoue), ...of(P.LISTEN.noBrain), ...of(P.LISTEN.sansReponse), ...of(P.LISTEN.parle), ...of(P.DOUTE), ...UNSURE, ...lignes(SECHE, t), ...lignes(ORDRE_FACHEE, t)].forEach(add);
   // Celles de ses jauges, au calme et selon ce qui se passe
@@ -1592,15 +1900,16 @@ function entendu(text) {
   if (reste != null && on() && !mutedIris) H.as.prechauffe(true); // son nom suffit : sa voix se charge pendant qu'elle cherche quoi répondre
   // Sa question est encore affichée : un ordre avec son nom passe avant, même quand elle attend déjà la réponse, puis ta réponse ;
   // toute autre phrase pour elle la remplace
+  if (on() && (reste != null || question || Date.now() < followUntil) && deDetresse(reste || text)) return true;
   const ordre = !!(on() && question && reste && ORDRES.comprend(reste));
   if (on() && question && (ordre || !listeningNow)) {
-    const k = S("assistant.voiceAnswers", true) && !ordre ? matchAnswer(question.q, reste || text) : null;
-    if (k != null) { answer(k, "voix"); return true; }
+    const k = S("assistant.voiceAnswers", true) && !ordre ? matchAnswer(question.q, reste || text, reste == null) : null;
+    if (k != null) { console.log("[iris] answer to her question" + (reste == null ? ", without her name" : "")); answer(k, "voix"); return true; }
     if (reste) oublieQuestion();
   }
   // Sans son nom, aucun ordre ne part. Seulement « stop » pendant un épisode, et la conversation, juste après sa réponse
   if (reste == null) {
-    if (RADIO.enCours()) { if (!estStop(text)) return false; RADIO.passer(); return true; }
+    if (RADIO.enCours()) { if (!estStop(text)) return false; RADIO.passer(true); return true; }
     if (on() && !question && !listeningNow && Date.now() < followUntil) {
       if (ORDRES.precise(text)) return true;
       if (text.split(/\s+/).filter(Boolean).length >= 2 && !ORDRES.comprend(text) && !ressembleOrdre(text)) { followUntil = 0; talk({ ok: true, text, confidence: 0.9, suite: true }); return true; }
@@ -1609,8 +1918,8 @@ function entendu(text) {
     return false;
   }
   if (!on() || question || listeningNow) return true;
-  if (reste.split(/\s+/).filter(Boolean).length >= 2 || (reste && ORDRES.comprend(reste, true))) talk({ ok: true, text: reste, confidence: 0.9, demande: /[?]\s*$/.test(text) });
-  else talk();
+  if (reste.split(/\s+/).filter(Boolean).length >= 2 || (reste && (ORDRES.comprend(reste, true) || SORRY.test(reste) || LETTRE.mot(reste) || FREDON.comprend(reste) || JOURS.comprend(reste)))) talk({ ok: true, text: reste, confidence: 0.9, demande: /[?]\s*$/.test(text) });
+  else { console.log("[iris] her name alone: she listens for the rest"); talk(); }
   return true;
 }
 
@@ -1630,6 +1939,7 @@ export function startAssistant() {
   let warmKey = "";
   bus.on("settings", () => { const k = [temper(), callMe(), pseudo(), S("assistant.pseudoSay", ""), JSON.stringify(S("voice.sayAs", [])), name(), S("user.gender", "homme"), voiceMode()].join("|"); if (warmKey && k !== warmKey) warmSoon(); warmKey = k; });
   build();
+  MARA.charge().then(leRetour);
   MES.charge();
   refreshBrain();
   // L'IA embarquée démarre quelques secondes après Helm : on la prend dès qu'elle annonce son état
@@ -1682,6 +1992,16 @@ export function startAssistant() {
   bus.on("sol-fini", () => { if (question && question.q.ordre) oublieQuestion(); });
   bus.on("demarrage-radio", () => RADIO.maintenant().then((r) => { if (!r.ok) toast(r.msg, "warn"); }).catch(() => {}));
   bus.on("sans-touche", () => { if (on()) R.event("sansTouche"); });
+  // QUITTER : un mot d'elle à l'ouverture de la fenêtre, et un autre si tu restes, seulement si elle avait parlé
+  let ditAuRevoir = Promise.resolve(false);
+  bus.on("quitter", (quoi) => {
+    if (quoi !== "ouvre") return ditAuRevoir.then((dit) => { if (dit && on()) R.event("reste"); }).catch(() => {});
+    const peut = on() && !listeningNow && !thinking && !FETE.enCours() && Date.now() >= hushUntil && now() - dangerAt > 20000;
+    // Elle disait ou demandait autre chose : elle s'arrête là, tu t'en vas
+    if (peut && question) oublieQuestion();
+    if (peut && enParole) silence();
+    ditAuRevoir = peut ? R.event("quitter") : Promise.resolve(false);
+  });
   bus.on("doigt", (a) => { if (on()) R.doigt(a); });
   bus.on("frein", (e) => { if (on()) R.frein(e); });
   // Carburant sous le seuil : le chiffre, puis une phrase à elle (celles qui parlent d'hydrogène, pour l'hydrogène seulement)
@@ -1698,13 +2018,16 @@ export function startAssistant() {
   bus.on("axe-derive", (txt) => { if (on()) say(txt, { face: "inquiete" }); });
   bus.on("fuel-alert", (txt) => { if (on()) say(txt, { face: "inquiete" }); });
   // Tu fermes le jeu : ta liste « avant de partir », une fois. Muette ou coupée, elle est écrite dans le bilan (modules/session.js)
-  bus.on("session-finie", () => { const l = RAPPELS.aFaire(); if (l.length && !absente()) say(fill(lineFor(RAPPELS.RAPPEL), RAPPELS.enPhrase(l)), { keep: true }); });
+  bus.on("session-finie", () => { const l = RAPPELS.aFaire(); if (l.length && !absente()) say(fill(seche() ? pick(SOBRE.DIVERS.rappel) : lineFor(RAPPELS.RAPPEL), RAPPELS.enPhrase(l)), { keep: true }); });
   bus.on("bouton-voix", () => { if (on()) voix(mutedIris); });
   // « Chut » ou voix coupée pour un temps : la carte se remet à jour, et sa voix revient à l'heure dite
-  setInterval(() => { if (Date.now() < hushUntil + 61e3) paintChip(); voixRevient(); }, 30e3);
+  setInterval(() => { if (Date.now() < hushUntil + 61e3) paintChip(); else peinsHumeur(); voixRevient(); }, 30e3);
   voixRevient();
   setInterval(idleTick, 15e3);
   bus.on("settings", () => paintChip());
+  // Branchée, ou perdue : sa carte, son œil et l'écoute suivent
+  PLACE.decide(); initRetrouver(); paintChip();
+  bus.on("iris-place", () => { if (!on()) arrete(); paintChip(); H.stt.status().then(earSync).catch(() => {}); });
   // Outils de test (démo) : HelmApp.iris.event("hit"), .ask(0), .idle(), .talk()
   return {
     atc: () => atcScene(),
@@ -1712,17 +2035,19 @@ export function startAssistant() {
     warm: () => warmVoices(),
     heard: (text) => talk({ ok: true, text, confidence: 0.9 }), entend: (text) => entendu(text), // entend : comme au micro, avec son nom
     event: (k, x, q) => { lastSpoke = -1e9; return R.forcer(k, x, q); },
+    saison: (jour, quoi) => { essaiJour = jour ? new Date(jour + "T12:00:00") : null; return quoi === "fete" ? motDuJour() : deSaison(); },
     depart: () => verifDepart(), bug: () => say(fill(freshPick(lignes(BUGS, temper()))), { face: "moquerie" }), clin: () => say(clin(), { face: "contente" }), histoire: () => say(deTonHistoire(), { keep: true, face: "tendresse" }), consigne: () => systemPrompt(), pasFaux, pasCompris, sansIA, rire,
     comprend: (t, large) => ORDRES.comprend(t, large), // page Mes phrases
-    voix, muette: () => ({ mutedIris, mutedFin }), voixRevient,
-    vocal: VOCAL,
+    premiereLettre: () => LETTRE.premiere(), deZero, garant: CONF.garant,
+    voix, muette: () => ({ mutedIris, mutedFin }), voixRevient, fete: () => ANNIV.essai(),
+    vocal: VOCAL, jours: JOURS, fredonne: () => FREDON.fredonne(volumeVoix(), { demande: true }), fredon: FREDON,
     ask: (i) => ask(i == null ? null : i),
     idle: () => { nextIdle = 0; R.forcerEnJeu(); return idleTick(); },
-    remark: () => { if (!question) direTon(phraseCalme()); },
+    remark: () => { if (CONF.sobre()) return false; if (!question) direTon(phraseCalme()); return true; }, // sur ses gardes, elle ne meuble pas
     talk, hush,
     radio: RADIO,
     state: () => ({ temper: temper(), brain, hushed: Date.now() < hushUntil, question: !!question }),
     // Essais des développeurs, dans la console de la démo : ses jauges ne s'affichent nulle part
-    ...(store.info && store.info.demo ? { essaiJauges: G } : {}),
+    ...(store.info && store.info.demo ? { essaiJauges: G, essaiLettre, essaiPlace: { perd: () => { PLACE.change("vide"); emplacement(); }, arrive: () => { if (!PLACE.perdue()) PLACE.change("vide"); if (PLACE.trouvee()) emplacement(); else surPlace(); } } } : {}),
   };
 }

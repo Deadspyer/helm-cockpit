@@ -79,7 +79,7 @@ export async function voixSeules() {
 const attend = async (quoi) => { if (d.attend === quoi) return; d.attend = quoi; await H.histoire.garde(d); annonce(); };
 export async function plusTard(f) { d.fiche = f; d.attend = "tout"; await H.histoire.garde(d); annonce(); }
 async function reprends() {
-  const quoi = d.attend; if (!quoi || cours || store.gameUp || vide(d.fiche) || (quoi === "tout" && S("modules.ai") === false)) return;
+  const quoi = d.attend; if (!quoi || cours || store.gameUp || vide(d.fiche) || (quoi === "tout" && S("modules.ai") === false && !ecrites(d.fiche, ton()).length)) return;
   await attend("");
   if (quoi === "voix") return voixSeules();
   bus.emit("histoire-seule", { debut: true }); const r = await ecrire(); if (r.annule) return;

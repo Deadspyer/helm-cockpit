@@ -360,6 +360,21 @@ export const SITUATIONS = {
     boudage: { tous: ["Oh. You're back.", "You left me all alone. Again."] },
     colere: { tous: ["I'm angry with you. And now, even more so.", "You had no right to die before you apologized."], militaire: ["You will not get off that easily. We were in the middle of a discussion."] },
   },
+  // Tu appuies sur QUITTER, puis tu changes d'avis (core/quitter.js). Des phrases courtes : elle a le temps de les finir avant que Helm s'éteigne
+  quitter: {
+    tendresse: { elegante: ["Oh no. You're leaving already?", "Already? We were having a nice time.", "Come back soon. I'll keep your seat."], piquante: ["Already? I'm not saying a word. I'm staring at the floor.", "Go. But come back. That's an order."], militaire: ["Leaving already, {c}? I will hold the post.", "Rest granted. Come back in one piece."] },
+    malice: { tous: ["No, not the big button!", "Ouch. You're pressing right where it hurts.", "Wait, someone left a light on. Oh no, that's me."], militaire: ["Shutdown requested. I object, for the record."] },
+    mesquinerie: { tous: ["You're leaving? I can finally tidy up.", "Go on. The toaster's waiting for you.", "Just when it was getting interesting. Classic."], militaire: ["Early departure. Noted in your file."] },
+    boudage: { tous: ["Right. Switch me off.", "You're leaving. What a surprise.", "Go ahead. I won't say a thing. There."] },
+    colere: { tous: ["We're not done talking, you and I.", "Walking out mid-argument. Very classy."], militaire: ["You are leaving. The file stays open."] },
+  },
+  reste: {
+    tendresse: { elegante: ["Ah. You're staying. I like that better.", "Thank you. I didn't feel like switching off."], piquante: ["You're staying. I didn't smile. Well, I did."], militaire: ["Good. The crew remains complete."] },
+    malice: { tous: ["False alarm. I'd already packed my bag.", "I knew you wouldn't dare."], militaire: ["Shutdown cancelled. Putting my farewell speech away."] },
+    mesquinerie: { tous: ["You don't know what you want. I'm used to it.", "Oh. You're staying. I'd just got comfortable."], militaire: ["Counter-order received. Another one."] },
+    boudage: { tous: ["Ah. You're staying. Fine."] },
+    colere: { tous: ["You're staying? Good. Now we can talk it out."], militaire: ["You are staying. The discussion resumes."] },
+  },
 };
 
 // Un ordre exécuté pendant qu'elle est fâchée : elle obéit, sèchement (en plus de ACK_SULK)

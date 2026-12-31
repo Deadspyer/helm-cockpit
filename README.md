@@ -8,7 +8,7 @@ Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Rob
 
 > This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners. Official site: [robertsspaceindustries.com](https://robertsspaceindustries.com)
 
-![L'écran BORD](src/aide/images/bord.webp)
+![L'écran COCKPIT](src/aide/images/bord.webp)
 
 ## Où ça en est
 
@@ -18,11 +18,11 @@ Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Rob
 
 ## Ce que fait Helm
 
-- **BORD** : le vaisseau, l'énergie, les boucliers, l'approche, le minage, avec la télémétrie officielle du jeu.
+- **COCKPIT** : le vaisseau, l'énergie, les boucliers, l'approche, le minage, avec la télémétrie officielle du jeu.
 - **CARTE** : où tu es, tes repères, et le cap à suivre.
-- **LOGISTIQUE** : ton stock, tes courses, tes plans, et où poser chaque caisse dans la soute.
+- **LOGISTIQUE** : ton stock, tes courses, tes plans, le CRAFTING, et où poser chaque caisse dans la soute.
 - **HANGAR** : tes vaisseaux et leur équipement.
-- **Iris** : elle répond, prévient, et passe les commandes que tu lui demandes. Sa voix et son IA tournent sur ton PC.
+- **Iris** : elle répond, prévient, et passe les commandes que tu lui demandes. Sa voix et son IA tournent sur ton PC. Tu peux aussi lui relier ta propre IA, à tes frais.
 
 | | |
 |---|---|
@@ -32,7 +32,7 @@ Projet de fan, gratuit et indépendant. Il n'est ni approuvé ni soutenu par Rob
 
 - Il ne lit pas la mémoire du jeu et ne modifie aucun de ses fichiers.
 - Il ne joue pas à ta place : une touche ou une phrase, une commande. Quelques étapes s'enchaînent, comme le démarrage. C'est toi qui les lances, chaque étape s'affiche, et une touche arrête tout.
-- Il n'envoie rien sur toi. Il va seulement chercher des données publiques sur le jeu.
+- Il n'envoie rien sur toi. Il va seulement chercher des données publiques sur le jeu. Seule exception, si tu relies ta propre IA en ligne : elle reçoit la phrase que tu dis à Iris, jamais ta position ni ton vaisseau.
 
 ## Il te faut
 

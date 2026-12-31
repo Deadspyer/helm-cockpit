@@ -17,6 +17,7 @@ import * as MI from "./missions.js";
 import * as OXY from "./oxygene.js";
 import * as P from "../data/persona.js";
 import { QUESTIONS } from "../data/iris-phrases.js";
+import { DIVERS } from "../data/iris-sobre.js";
 import * as ear from "./ear.js";
 
 const now = () => performance.now();
@@ -45,6 +46,8 @@ const EV = {
   qtPret: { cd: 45 }, // moteur en route et destination calibrée : à toi de sauter
   passage: { cd: 600 }, systeme: { cd: 120 }, // devant un point de saut, puis dans l'autre système
   sansTouche: { cd: 420, chance: 0.6 },
+  // QUITTER (core/quitter.js). direct : tout de suite, même si elle vient de parler ou si tu dis au revoir à tes amis
+  quitter: { cd: 45, direct: true, enCombat: true }, reste: { cd: 45, direct: true, enCombat: true, chance: 0.75, face: "contente" },
   boostEmpty: { cd: 300, urgent: true, chance: 0.35 },
   // CrimeStat : un ton par niveau (1-2, 3-4, 5), et une réaction quand il est effacé
   crime1: { cd: 60, face: "reproche" }, crime3: { cd: 60, face: "inquiete" }, crime5: { cd: 60, face: "inquiete" }, crimeFin: { cd: 60, face: "contente" },
@@ -87,7 +90,7 @@ const FAMILLE = { anecdote: "anecdotes", mission: "missions", missionTemps: "mis
 const EMOTES = [[/^\/(salute|attention|atease|bow)/, "emSalut"], [/^\/asl_loveyou/, "emDrague"], [/^\/asl_/, "emSigne"], [/^\/(wave|greet)/, "emCoucou"], [/^\/dance/, "emDanse"], [/^\/(flirt|flex)/, "emDrague"],
   [/^\/(rude|gloat|chicken|threaten|blah|burp|smell|angry)/, "emMoque"], [/^\/(laugh|cheer|clap)/, "emRire"], [/^\/(cry|failure|bored)/, "emTriste"], [/^\/(sit|sleep)/, "emPose"]];
 const DOIGT = { v_deploy_landing_system: "doigtTrainSorti", v_retract_landing_system: "doigtTrainRentre", v_master_mode_set_nav: "doigtNav", v_master_mode_set_scm: "doigtScm", v_flightready: "doigtPret", v_open_all_doors: "doigtPortes" };
-const VILLE = /area ?18|lorville|orison|babbage|levski|grim ?hex|station|harbor|tressler|baijini|seraphim|checkmate|orbituary|ruin|gateway|everus/i;
+export const VILLE = /area ?18|lorville|orison|babbage|levski|grim ?hex|station|harbor|tressler|baijini|seraphim|checkmate|orbituary|ruin|gateway|everus/i;
 // Réactions qui peuvent devenir une question (data/iris-phrases.js) : une fois sur trois
 const QUESTION_DE = { vivres: "vivres", rienSurToi: "rienSurToi", hungry: "hungry", thirsty: "thirsty", produit: "produit", verre: "produit", stylo: "produit", crime1: "crime1", emDrague: "emDrague", minage: "minage", salvage: "salvage", revenu: "dead" };
 const ALERT_KEYS = ["missile", "hit", "shieldsDown", "hullLow", "pullUp", "prox", "boostEmpty", "oxygen"];
@@ -152,25 +155,31 @@ export function creerReactions(I) {
     if (def.chance && Math.random() > def.chance) return false;
     if (!def.urgent) {
       if (I.chut()) return false;
-      if (I.depuisParole() < 8000) return false;
+      if (!def.direct && I.depuisParole() < 8000) return false;
       // Tu parles (vocal Discord, téléphone…) : elle ne te coupe pas
-      if (ear.talkedWithin(20000)) return false;
+      if (!def.direct && ear.talkedWithin(20000)) return false;
       // Pas de bavardage pendant une approche ou un combat : les annonces utiles d'abord
       if (tendu() && !def.enCombat) return false;
     }
+    // Pas encore en confiance : ce qui sert, et rien pour meubler
+    const sec = I.sobre(), utile = sec && (kind === "vivres" ? DIVERS.parti : kind === "rienSurToi" ? DIVERS.mains : null);
+    if (sec && !def.urgent && !utile && kind !== "mission" && !I.aDire(kind)) return false;
+    if (utile) { lastEv[kind] = t; I.dire({ text: I.neutre({ elegante: utile }, x), keep: true }, "inquiete"); return true; }
     let r = kind === "mission" ? I.mission() : kind === "anecdote" ? I.anecdote(x) : null;
     if ((kind === "mission" || kind === "anecdote") && !r) return false;
     lastEv[kind] = t;
     // Une fois sur trois, au calme : une question plutôt qu'une remarque
-    const qs = !def.urgent && QUESTIONS[QUESTION_DE[kind]];
+    const qs = !sec && !def.urgent && QUESTIONS[QUESTION_DE[kind]];
     if (qs && (kind === "revenu" || kind === "vivres" || kind === "rienSurToi" || forceQ || Math.random() < 0.34) && I.demander(qs[Math.floor(Math.random() * qs.length)], x)) return true;
     if (kind === "revenu") return false;
     if (kind === "vivres" || kind === "rienSurToi") { lastEv[kind] = -1e9; return false; } // pas le moment de poser une question : dans un instant
     if (kind === "dead" || kind === "landHard") { const v = I.vanne(x); if (v) r = { text: v, face: "moquerie" }; }
-    if (!r && kind === "place" && VILLE.test(x) && Math.random() < 0.2) r = { text: I.neutre(P.EVENTS.ville, x), face: "moquerie" };
+    if (!r && kind === "place" && VILLE.test(x) && !sec && Math.random() < 0.2) r = { text: I.neutre(P.EVENTS.ville, x), face: "moquerie" };
     // Aux commandes : son avis sur le vaisseau, sauf si elle boude ou qu'elle est fâchée
     if (kind === "seat" && siege) { const s = I.selonTon(kind, x); r = s && /boudage|colere/.test(s.ton) ? s : I.duVaisseau(siege) || s; }
     if (!r && !def.urgent) r = I.selonTon(kind, x);
+    const h = new Date().getHours(), part = kind !== "quitter" ? "" : h >= 18 ? "quitterSoir" : h < 5 && !sec ? "quitterNuit" : ""; // elle te souhaite une bonne soirée, ou une bonne nuit
+    if (part && !(r && (r.fin || /boudage|colere/.test(r.ton))) && Math.random() < 0.6) r = { text: I.neutre(P.EVENTS[part]), face: sec ? "" : "tendresse", keep: true };
     if (!r) r = { text: I.neutre(P.EVENTS[kind], x) };
     if (kind === "contract" && x) r = { ...r, text: `${r.text} ${I.suite(x, K.destinationVue(x))}`, keep: true }; // l'objectif suivant, et où c'est
     if (/^courses/.test(kind)) r = { ...r, keep: true };
@@ -421,7 +430,9 @@ export function creerReactions(I) {
     }
     if (touche && !alerte) event("hit");
     if (missile) { I.danger(); if (!alerte) event("missile"); }
-    if (cur.shields != null && prev.shields != null && prev.shields > 0.2 && cur.shields < 0.03) { I.danger(); if (!alerte) event("shieldsDown"); }
+    // Vaisseau ou boucliers éteints par toi : ils tombent, mais personne ne t'attaque
+    const coupes = !!(v && v.power && (v.power.powerplants === false || v.power.shields === false)) && !cur.hit && !cur.misl;
+    if (!coupes && cur.shields != null && prev.shields != null && prev.shields > 0.2 && cur.shields < 0.03) { I.danger(); if (!alerte) event("shieldsDown"); }
     if (cur.health != null && prev.health != null && prev.health >= 0.35 && cur.health < 0.35) { I.danger(); if (!alerte) event("hullLow"); }
     // Moteurs allumés sur la plateforme d'une station, sans le plein : un rappel, une fois par escale
     if (!cur.landed) departDit = false;

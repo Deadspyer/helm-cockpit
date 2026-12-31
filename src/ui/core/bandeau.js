@@ -58,12 +58,12 @@ function montrer(b) {
   clearTimeout(timer);
   cours = b;
   el.className = b.lv;
-  el.innerHTML = `${icon(b.ico)}<div><b>${esc(b.titre)}</b>${b.detail ? `<span>${esc(b.detail)}</span>` : ""}</div>${b.bouton ? `<button class="bn-b">${esc(b.bouton.label)}</button>` : ""}`;
+  el.innerHTML = `${icon(b.ico)}<div><b>${esc(b.titre)}</b>${b.detail || b.appui ? `<span>${esc([b.detail, b.appui && b.appui.dit].filter(Boolean).join(". "))}</span>` : ""}</div>${b.bouton ? `<button class="bn-b">${esc(b.bouton.label)}</button>` : ""}`;
   void el.offsetWidth; // repart de l'état caché, sinon pas de glissement
   el.classList.add("on");
   document.body.classList.add("bandeau-on"); // les notifications passent dessous
   if (b.bouton) tap(el.querySelector(".bn-b"), () => { fermer(); b.bouton.run(); });
-  tap(el.querySelector("div"), fermer);
+  for (const x of [el.querySelector("div"), el.querySelector(".ico")]) if (x) tap(x, () => { fermer(); if (b.appui) b.appui.run(); }); // un appui le ferme, et fait ce qu'il annonce s'il annonce quelque chose
   timer = setTimeout(fermer, (b.sec || 6) * 1000);
   HUD.alerte(b);
 }

@@ -4,6 +4,85 @@ Numéro de version : le 3e chiffre change pour des nouveautés, le 4e pour des c
 
 Avant le 29/12/2026, les numéros s'écrivaient sans le 0 du début : la 6.21.0 est la 0.6.21.0.
 
+## 0.6.35.0 (31/12/2026)
+
+- **LOGISTIQUE a une page ROUTES** : quoi acheter, où, et où le revendre pour gagner le plus avec ton vaisseau. PROXIMITÉ part de là où tu es et se refait quand tu bouges, GLOBAL compare tous les systèmes. Chaque route a sa durée estimée et son gain à la minute, et tu classes par l'un ou par l'autre. L'option ALLER-RETOUR compte aussi ce que tu rapportes, et le temps de revenir. PRÉPARER la passe dans CARGO. « Iris, affiche les routes commerciales ».
+- **CARGO range mieux ta propre marchandise** : de grosses caisses là où elles entrent, de petites dans ce qui reste. 46 SCU partent en un seul voyage dans un Cutlass, plus en deux.
+- **Corrigé** : posé sur une planète ou une lune, le trajet de COURSES ne comptait pas les vraies distances.
+- **« Bien démarrer » s'ouvre au premier lancement** : relier le jeu, lire les boutons, demander sa position avec un ping, régler l'énergie de son vaisseau, l'allumer. PLUS TARD la ferme, et elle ne revient que deux fois. Pour revoir ces pages : RÉGLAGES, Helm.
+- **Six nouveaux boucliers autour du vaisseau en 3D** : Bulle, Lignes, Points, Facettes, Plasma et Arcs, en plus de Murs, Coque et Barrettes. RÉGLAGES, Star Citizen, JEU, « Vaisseau en 3D ».
+- **Le logo de COCKPIT est l'Arrow quand tu ne pilotes rien**, à pied aussi. Aux commandes, c'est toujours ton vaisseau. Son image est prise une fois chez FleetYards, puis gardée sur ton PC.
+- **Une vidéo est terminée ? Appuie sur la notification** : son dossier s'ouvre, la vidéo déjà choisie dedans.
+- **« Iris, active un suivi vers »** et le nom d'un repère ou d'un lieu de la CARTE : elle te guide, comme le bouton ALLER. **« Arrête le suivi »** l'arrête, comme ARRÊTER.
+- **Éteindre le vaisseau à la voix** : « Iris, coupe tout », « coupe les systèmes », « coupe l'alimentation », « coupe le courant », « tu peux tout couper » et d'autres, en plus de « éteins le vaisseau ». En vol, elle demande d'abord. Elle ne crie plus « Boucliers à zéro » quand c'est toi qui éteins. Et « éteins » n'a plus besoin d'être articulé : en jeu, elle le reconnaît bien mieux.
+- **Corrigé** : Iris répondait alors que tu ne lui parlais pas. Tu peux parler d'elle (« les sous-titres d'Iris », « Iris, elle m'a dit… ») sans qu'elle s'en mêle, et un « oui » glissé dans une longue phrase ne répond plus à sa question. Un « non » compte toujours.
+- **La lettre d'Iris te donne un coup de pouce** après trois mauvaises réponses à la même question.
+- **« Iris, on est où ? »** : elle te dit le lieu que donne le jeu, sans ouvrir la CARTE.
+- **Corrigé** : tant que le jeu n'avait rien envoyé, « Iris, coupe les moteurs », « bilan du vaisseau » ou « protocole de démarrage » restaient sans réponse.
+- **Corrigé** : « coupe tout le son sauf la musique » coupait la musique. Avec « sauf », Iris ne coupe plus rien. Et « stop le suivi » arrête le suivi, comme « arrête le suivi ».
+- **« Avant de partir » est maintenant dans RÉGLAGES, Iris**, ASSISTANTE.
+- **Corrigé** : ses sous-titres décochés, la bulle s'ouvrait encore à chaque ordre, avec ta phrase et sa réponse. Il ne reste que ses questions, les stations, et une réponse qu'elle ne peut pas dire à voix haute.
+- **Corrigé** : avec « Laisser la carte graphique au jeu », les réponses de ton IA (en ligne ou sur une autre machine) restaient muettes en jeu, et invisibles si les sous-titres étaient coupés. Elles s'écrivent toujours, et Iris te dit de regarder. Pour qu'elle les dise, éteins ce réglage : RÉGLAGES, Iris, VOIX.
+- RÉGLAGES, Star Citizen, JEU : les étapes enchaînées s'appellent **Macros**, et « Masquer le chat après FLIGHT READY » s'appelle **Masquage du chat**.
+
+## 0.6.34.0 (30/12/2026)
+
+- **Iris cache un petit jeu** : une lettre à déchiffrer, et des choix à faire. Tout part de l'étiquette collée sur sa carte, dans la colonne de droite. Touche-la, ou dis « Iris, montre-moi l'étiquette ».
+- **Il change vraiment son comportement avec toi**, petit à petit : ça se compte en dizaines d'heures de jeu. Méfiante au début, elle répond à tes demandes, sans plus. La suite dépend de toi. Tes ordres et les alertes, eux, ne changent jamais.
+- Pour tout refaire : RÉGLAGES, Iris, ASSISTANTE, REPARTIR DE ZÉRO. Elle garde ses souvenirs de vol.
+- **Le jour de ton anniversaire**, si tu es dans un salon vocal Discord, Iris l'annonce à tes équipiers et te chante « Joyeux anniversaire », avec sa voix, tout en douceur. En anglais, c'est encore l'ancienne chanson. Une seule fois, moins d'une minute, et « stop » n'y fait rien. Ça se coupe avant, sous ta date de naissance.
+- **Au premier démarrage, Iris veut faire ta connaissance** : la fiche de ton personnage s'ouvre toute seule. PLUS TARD la ferme, et elle ne revient que deux fois. Déjà remplie, elle ne s'ouvre pas.
+- **Helm te prévient quand une nouvelle version sort**, au démarrage, jamais pendant que tu joues. Une fenêtre dit ce qui change, et METTRE À JOUR s'occupe du téléchargement. Rien ne s'installe tout seul. Ça se coupe dans RÉGLAGES, Helm.
+- **Iris réagit quand tu touches QUITTER**, avant le « Maintenir pour quitter », et quand tu changes d'avis. Le soir, elle te souhaite une bonne soirée. Elle finit sa phrase, puis Helm s'éteint. Méfiante, elle dit au revoir, sans plus.
+- **Un rapport de diagnostic**, quand quelque chose ne va pas : RÉGLAGES, Helm. Une fenêtre te dit d'abord tout ce qui est relevé, à chaque fois. Accepte, joue, puis arrête : Helm fait une page avec ton matériel, les charges, les températures, la mémoire et ses propres réglages. Elle dit s'il pèse sur ton PC et quoi faire. Tu la gardes, ou tu la joins à un message. Rien n'est mesuré sans toi, rien n'est envoyé, et rien n'y vient du jeu.
+- **Iris a son iris** : un œil, en grand, à la place du cœur sur sa carte. Il s'éclaire avec sa voix, et ses couleurs et sa pupille suivent son humeur. Un appui court coupe sa voix ou la remet, un appui long la désactive ou la réveille. C'est aussi une nouvelle scène de l'écran de veille : « Iris te regarde ».
+- **Ses sous-titres se coupent** : RÉGLAGES, Iris, ASSISTANTE. Ses questions s'affichent toujours.
+- **Son œil est aussi dans sa bulle**, à la place de son portrait. Tu préfères le portrait ? RÉGLAGES, Iris, ASSISTANTE, « Dans sa bulle ».
+- **Son œil sur l'écran du jeu**, seul, à la place et à la taille que tu veux : RÉGLAGES, Star Citizen, PAR-DESSUS LE JEU. Toujours là, ou quand elle parle. Ses sous-titres s'écrivent dessous si tu les allumes, à part de ceux de sa bulle.
+- **« Iris, tête haute »** : son œil apparaît sur l'écran du jeu, à la place que tu as choisie. « Iris, quitte la tête haute » le fait partir.
+- **Elle change de place** : donne-lui deux ou trois places sur l'écran du jeu, et elle passe de l'une à l'autre toute seule, au calme.
+- **Son œil s'anime** : une nouvelle couleur part de la pupille et gagne le bord. Il s'allume depuis le centre quand tu réveilles Iris, et se referme quand tu la désactives.
+- **Les logs de Helm sont dans le rapport de diagnostic** : ses erreurs d'abord, puis ses dernières lignes. Ce que tu dis, ton nom et tes dossiers en sont retirés.
+- Le réglage « Remettre la souris où elle était » est parti.
+- **La musique à la voix passe par Windows**, et plus par ton compte Spotify, dont les conditions l'interdisent à partir du 7 janvier. « Iris, pause », « lecture », « suivante » et « précédente » fonctionnent même sans compte relié. Une playlist se lance au doigt : si tu la demandes, Iris t'ouvre la fenêtre.
+- La fenêtre Spotify a un bouton OUVRIR SPOTIFY, vers le morceau en cours. Le logo de Spotify est affiché à côté de ses titres, comme ses règles le demandent.
+- **BORD s'appelle maintenant COCKPIT.** Son logo, dans le menu, est le vaisseau que tu pilotes : il change avec lui, et garde le dernier quand tu es à pied.
+- **Tous les logos sont redessinés**, dans le menu et sur les boutons. PC a sa petite tour, et QUITTER sa porte, dans son cadre rouge.
+- **Tu peux relier ta propre IA à Iris**, si tu veux : ton compte ChatGPT, Mistral, Claude ou OpenRouter. Elle sert à comprendre un ordre mal dit, et à répondre quand Iris n'a pas de phrase prête. Rien de plus, et c'est toujours sa voix. C'est payant, et à tes risques : Helm t'explique tout avant, et tu choisis ton plafond par jour. RÉGLAGES, Iris, ASSISTANTE, « Elle te répond librement ».
+- **Tu as deux PC ?** L'IA d'Iris peut tourner sur l'autre, avec Ollama ou LM Studio. Ta carte graphique reste au jeu, et rien ne sort de ton réseau.
+- **Quand tout est calme, tends l'oreille.** Iris a une nouvelle habitude.
+- **L'histoire d'Iris est remise d'aplomb** : c'est toi qui l'as trouvée dans l'épave, et qui as construit Helm autour d'elle.
+- **Chaque marque a sa forme de boutons et de cadres**, en plus de ses couleurs : coins coupés chez Aegis, bandes de chantier chez Drake, marbre noir, or et blanc nacré chez Origin… Rien ne change de place.
+- Le cercle devant le vaisseau en 3D a disparu. Le radar, dessous, reste.
+- Corrigé : Iris et la radio ne prononcent plus le S de « avis ».
+- **Corrigé, en anglais** : la voix naturelle d'Iris ne disait que ses phrases enregistrées, et son moteur redémarrait sans arrêt. Elle dit tout, maintenant, et les années se comprennent.
+- Corrigé : une touche donnée à une vue de caméra n'était pas gardée.
+- **CARTE : COLLER crée un repère avec la ligne du jeu.** Colle le « Coordinates » que le jeu a copié : la fenêtre s'ouvre remplie, il reste à donner un nom. Avant, Helm disait seulement où tu étais. Sur une planète ou une lune, la longitude dépend de l'heure de la lecture : Helm la connaît s'il a vu passer la ligne, sinon il te le dit.
+- **CARTE : une corbeille sur la fiche de ton repère.** Avant, il fallait passer par le crayon et deviner qu'il fallait maintenir. Supprimer un repère vers lequel Helm te guide arrête aussi le guidage.
+- Corrigé, dans CRAFTING : une mission dont le jeu ne donne pas le nom s'appelle « Mission sans nom ».
+
+## 0.6.33.0 (30/12/2026)
+
+- **LOGISTIQUE : l'onglet CRAFTING** remplace BLUEPRINTS. Touche un blueprint : Helm montre chaque ressource avec ses huit qualités, et ce qu'elles changent à l'objet, en direct : dégâts, bouclier, énergie, vitesse quantique, recul…
+- **Avec ton stock** : les qualités que tu as déjà sont marquées, avec leur quantité. Helm dit ce qui manque, et « Mon stock » choisit la meilleure pour chaque partie.
+- Tes choix sont gardés pour chaque objet. PLANIFIER, tes favoris et les missions qui donnent le blueprint n'ont pas bougé.
+- **Le wiki Star Citizen peut tomber en panne** : FleetYards prend le relais tout seul pour les blueprints, l'énergie des vaisseaux et les factions. Rien à régler, et tes coches, tes favoris et tes rangs restent. RÉGLAGES dit quelle source sert.
+- À Iris : « ouvre le crafting ».
+- **CARTE : des repères dans l'espace.** ICI garde l'endroit exact, même loin de toute planète, et dit quelle destination de saut est la plus proche. Pour y retourner : ALLER, puis le saut. À la sortie du quantum, la distance se met à jour toute seule, à peu près.
+- **Sur l'écran du jeu**, une cible dit si tu es dans l'axe de ce repère, ou vers quoi tourner. Son point s'allume quand ta route y mène.
+- **Chaque ping du jeu lance MA POSITION**, au clavier, à la manette ou au joystick. Helm le lit dans ton profil. Un ping, une lecture, et rien ne part tout seul. Un interrupteur le coupe : TOUCHES, HELM, carte Ma position.
+- À pied, l'azimut vers un repère ne s'affiche plus sur l'écran du jeu : il ne bougeait pas avec ton regard. Il reste sur la CARTE.
+- **Iris suit le calendrier** : Noël, le Nouvel An, la Saint-Valentin, le 1er avril, Pâques, le mois d'août, la rentrée, Halloween, et les fêtes du jeu. Un mot le jour même, une remarque de temps en temps, et elle répond à « joyeux Noël, Iris ».
+
+## 0.6.32.0 (30/12/2026)
+
+- **CARTE : des filtres.** Touche FILTRES, puis ce qu'il te faut : freight elevators, sortir un vaisseau ou un véhicule, acheter, vendre, faire le plein, réparer, raffinerie, boutiques, clinique. La carte et la liste ne gardent que les lieux qui ont tout ça, autour de Daymar comme dans tout Stanton.
+- Quand tu touches un lieu, une ligne dit ce qu'on y trouve. Les stations des jump points sont maintenant dans la liste.
+- **HANGAR : les stats du vaisseau.** Dans Loadout, l'onglet STATS donne les dégâts, les boucliers, l'énergie, le moteur quantique et les signatures : d'origine, avec ce que tu as monté, et avec ce que tu as prévu.
+- **Avant d'acheter une pièce**, Helm montre ce qu'elle change sur ton vaisseau, avant et après.
+- Ces données se mettent à jour toutes seules, sans nouvelle version de Helm.
+- Corrigé : en anglais, la taille d'un emplacement s'écrit S1, plus T1.
+
 ## 0.6.31.2 (30/12/2026)
 
 - **Écran de veille** : « Made By The Community » dans le coin des scènes qui montrent des images du jeu, comme CIG le demande.

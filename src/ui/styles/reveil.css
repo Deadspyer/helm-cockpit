@@ -1,0 +1,12 @@
+/* Helm © 2026 Deadspyer. Tous droits réservés. Licence : LICENCE.txt */
+/* Le réveil d'Iris (core/reveil.js) : par-dessus tout Helm, sauf les alertes du vaisseau (#bandeau, #edge) */
+#reveil { position: fixed; inset: 0; z-index: 8300; }
+#reveil canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Son emplacement vide (core/retrouver.js) : un creux et six contacts éteints. Pendant la scène, il le reste jusqu'à ce que l'œil s'y pose */
+.iris-vide .s-irav > *, .iris-vide .s-etq, .iris-vide .s-irt small { visibility: hidden; }
+.s-iris.vide .s-irav, .iris-vide .s-irav { background: url("../images/creux.svg") center / contain no-repeat; }
+#side .s-iris.vide { border-color: var(--line); }
+.raccord .confirm-text { color: var(--text); text-align: center; }
+.rc-lieu { text-align: center; font-family: var(--f-num); font-weight: 600; font-size: 1.45rem; line-height: 1.35; color: var(--acc); padding-bottom: 0.9rem; }
+.rc-b { display: flex; flex-wrap: wrap; gap: 0.7rem; } .rc-b .btn { flex: 1 1 auto; white-space: nowrap; padding: 0 0.8rem; } .rc-b.seul { flex-direction: column; } .rc-b.seul .btn { min-height: 4.8rem; font-size: 1.4rem; }
+.raccord .sheet-foot .btn { flex: 1; min-height: 4.8rem; font-size: 1.6rem; }

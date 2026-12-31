@@ -11,7 +11,7 @@ const { json } = require("./outils");
 const API = "https://api.uexcorp.space/2.0/";
 const JOUR = 24 * 3600e3;
 const RES = -1; // rubrique des ressources (UEX les range à part des objets)
-const FORMAT = 3; // du fichier gardé : un ancien, sans les distances, est repris en ligne avant de servir
+const FORMAT = 5; // du fichier gardé : un ancien, sans les quantités des comptoirs, est repris en ligne avant de servir
 
 // Une table d'UEX (une coupure en pleine réponse est une erreur, pas une attente sans fin)
 async function table(route) {
@@ -74,8 +74,9 @@ class Prix {
     return !!this.d;
   }
   async telecharge() {
-    const rien = () => [], [P, T, V, W, C, D, B, E, Y] = await Promise.all([table("items_prices_all"), table("terminals?type=item"), table("vehicles_purchases_prices_all").catch(() => []), table("terminals?type=vehicle_buy").catch(() => []),
-      table("commodities_prices_all"), table("terminals?type=commodity"), table("commodities_raw_prices_all").catch(rien), table("terminals?type=commodity_raw").catch(rien), table("star_systems").catch(rien)]);
+    const rien = () => [], [P, T, V, W, C, D, B, E, Y, R] = await Promise.all([table("items_prices_all"), table("terminals?type=item"), table("vehicles_purchases_prices_all").catch(() => []), table("terminals?type=vehicle_buy").catch(() => []),
+      table("commodities_prices_all"), table("terminals?type=commodity"), table("commodities_raw_prices_all").catch(rien), table("terminals?type=commodity_raw").catch(rien), table("star_systems").catch(rien), table("commodities").catch(rien)]);
+    const interdites = new Set(R.filter((c) => c.is_illegal).map((c) => c.id));
     // Distances entre les lieux (en Gm), système par système. Sans elles, le trajet se contente de « même planète, même système »
     const km = (await Promise.all(Y.filter((y) => y.is_available_live || y.is_available).map((y) => table("orbits_distances?id_star_system=" + y.id).catch(rien)))).flat(), dist = {}, orbites = {}, codes = {};
     for (const k of km) {
@@ -85,19 +86,19 @@ class Prix {
     }
     for (const p of P) if (p.item_uuid) codes[String(p.item_uuid).toLowerCase()] = String(p.item_name || "").trim();
     const lieux = {}, objets = new Map(), net = (s) => String(s || "").trim();
-    for (const t of [...T, ...W, ...D, ...E]) if (t.is_available !== 0) lieux[t.id] = { b: net(t.name).replace(/^(.*?) - .*$/, "$1"), l: net(t.displayname) || net(t.city_name || t.space_station_name || t.outpost_name), s: net(t.star_system_name), p: net(t.planet_name), f: [t.city_name, t.space_station_name, t.outpost_name].filter(Boolean).length, a: [t.city_name, t.space_station_name, t.outpost_name, t.moon_name, t.orbit_name].map(net).filter(Boolean), r: !!t.is_refinery, or: t.id_orbit || 0, m: !!t.is_food };
+    for (const t of [...T, ...W, ...D, ...E]) if (t.is_available !== 0) lieux[t.id] = { b: net(t.name).replace(/^(.*?) - .*$/, "$1"), l: net(t.displayname) || net(t.city_name || t.space_station_name || t.outpost_name), s: net(t.star_system_name), p: net(t.planet_name), f: [t.city_name, t.space_station_name, t.outpost_name].filter(Boolean).length, a: [t.city_name, t.space_station_name, t.outpost_name, t.moon_name, t.orbit_name].map(net).filter(Boolean), r: !!t.is_refinery, or: t.id_orbit || 0, m: !!t.is_food, c: t.max_container_size || 0, g: t.id_city > 0 ? 2 : t.id_outpost > 0 ? 1 : 0 };
     const met = (cle, n, c, p) => {
       if (!(p.price_buy > 0 || p.price_sell > 0) || !lieux[p.id_terminal]) return;
       let o = objets.get(cle);
       if (!o) objets.set(cle, (o = { n: net(n), c, o: [], v: [] }));
       const at = p.date_modified || p.date_added || 0;
-      // Le stock du comptoir, de 1 (vide) à 7 (plein), pour les ressources seulement
-      if (p.price_buy > 0) o.o.push([p.id_terminal, Math.round(p.price_buy), at, p.status_buy || 0]);
-      if (p.price_sell > 0) o.v.push([p.id_terminal, Math.round(p.price_sell), at, p.status_sell || 0]);
+      // Pour les ressources seulement : le stock du comptoir, de 1 (vide) à 7 (plein), puis ses SCU à vendre, ou ceux qu'il demande
+      if (p.price_buy > 0) o.o.push([p.id_terminal, Math.round(p.price_buy), at, p.status_buy || 0, p.scu_buy || 0]);
+      if (p.price_sell > 0) o.v.push([p.id_terminal, Math.round(p.price_sell), at, p.status_sell || 0, p.scu_sell || 0]);
     };
     for (const p of P) met("i" + p.id_item, p.item_name, p.id_category, p);
     for (const p of V) met("v" + p.id_vehicle, p.vehicle_name, 0, p);
-    for (const p of [...C, ...B]) met("r" + p.id_commodity, p.commodity_name, RES, p);
+    for (const p of [...C, ...B]) { met("r" + p.id_commodity, p.commodity_name, RES, p); const o = interdites.has(p.id_commodity) && objets.get("r" + p.id_commodity); if (o) o.x = 1; }
     if (objets.size < 500) throw new Error("incomplete table");
     const d = { f: FORMAT, at: Date.now(), lieux, objets: [...objets.values()], dist, orbites, codes };
     fs.mkdirSync(path.dirname(this.fichier), { recursive: true });
@@ -235,8 +236,7 @@ class Prix {
     });
     // D'où tu pars : le lieu lui-même, sinon la planète ou le point de Lagrange
     const tous = [...noeuds.values()], depart = tous.find((n) => n.rang === 0) || null, noms = [...(ici || [])].reverse().map(serre).filter(Boolean);
-    const orbDe = () => { for (const n of noms) for (const [id, [o, s]] of Object.entries(this.d.orbites || {})) if (serre(o) === n && (!noms.length || serre(s) === noms[noms.length - 1] || noms.length === 1)) return Number(id); return 0; };
-    const la = depart ? depart : noms.length ? { k: "", or: orbDe(), systeme: ici[0] } : null;
+    const la = depart ? depart : noms.length ? { k: "", or: this.orbite(ici), systeme: ici[0] } : null;
     const gm = (a, b) => this.gm(a, b);
     const etapes = this.chemin(tous.filter((n) => n.vend.size), cherches.length, la, gm, ETAPE);
     // Chaque article s'achète à l'étape la moins chère parmi celles où tu passes de toute façon
@@ -248,6 +248,20 @@ class Prix {
       return { lieu: n.lieu, systeme: n.systeme, planete: n.planete, gm: la ? g : null, ici: !!(depart && n.k === depart.k), articles };
     });
     return { ok: true, at: this.d.at, etapes: out, sans, gm: somme, total, depuis: depart ? depart.lieu : noms.length ? ici[ici.length - 1] : "" };
+  }
+  // La planète ou le point de Lagrange où tu te trouves, d'après les comptoirs qui s'y trouvent aussi : dans la table des distances,
+  // UEX range parfois une planète dans le système d'en face
+  orbite(ici = []) {
+    const serre = (s) => plat(s).replace(/ /g, ""), rang = this.rang(ici), L = Object.values(this.d.lieux).filter((t) => rang(t) < 3);
+    for (const n of [...(ici || [])].slice(1).reverse().map(serre).filter(Boolean)) { const t = L.find((x) => x.or && x.a.slice(x.f).some((y) => serre(y) === n)); if (t) return t.or; }
+    return 0;
+  }
+  // Où tu es : le lieu lui-même, sinon la planète ou le point de Lagrange, sinon le système → { k, or, systeme, lieu }, ou null
+  ou(ici = []) {
+    const serre = (s) => plat(s).replace(/ /g, ""), noms = [...(ici || [])].reverse().map(serre).filter(Boolean); if (!noms.length) return null;
+    const rang = this.rang(ici), t = noms.length > 1 && Object.values(this.d.lieux).find((x) => x.l && rang(x) === 0);
+    if (t) return { k: serre(t.s) + "|" + serre(t.l), or: t.or, systeme: t.s, lieu: t.l };
+    return { k: "", or: this.orbite(ici), systeme: ici[0], lieu: ici[ici.length - 1] };
   }
   // Entre deux lieux { k, or (son orbite), systeme }, en Gm
   gm(a, b) {
@@ -304,4 +318,4 @@ class Prix {
   romains() { this.charge(); return this.d ? this.d.objets.map((o) => o.n).filter((n) => / (I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XV)\b/.test(n)) : []; }
 }
 
-module.exports = { Prix, RES };
+module.exports = { Prix, RES, plat };
